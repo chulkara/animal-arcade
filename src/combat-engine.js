@@ -189,11 +189,14 @@
     }
     function allBigNow(p){return state.allBig[p]||(state.tieCharge>0&&fx(p,'bigOnTie').length>0);}
     function reel(player,phase=state.phase){return reelInfo(player,phase).strip;}
-    // The CPU does not time a reel: it lands its best face some of the time
-    // (less often when jammed), otherwise wherever the reel happens to be.
+    // The CPU does not time a reel: some of the time it lands its highest
+    // NUMBER (less often when jammed); otherwise wherever the reel happens to
+    // be. It never aims for ✦: an aimed ✦ made a Gold Change most turns and
+    // the solo run nearly unwinnable (balance sim, 2026-11-29).
     function cpuPick(strip,phase){
       if(phase==='POWER'&&cpuAim>0&&Number(rng())<(state.jammed[1]?cpuAim*.4:cpuAim)){
-        return strip.reduce((best,v)=>rank(v)>rank(best)?v:best,strip[0]);
+        const nums=strip.filter(v=>typeof v==='number');
+        if(nums.length)return nums.reduce((a,b)=>b>a?b:a);
       }
       return selectFrom(strip,rng);
     }

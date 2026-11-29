@@ -298,6 +298,13 @@ Forwarded spec, built on G/T/P (not rules v2); ✦ stays the Gold Change.
   the film never sees them (card call-outs were silently missing).
 - Pills hang from a zero-size `.fight-pill-anchor`: the P2 side box is
   `position:static` on purpose (its ::after draws the deck rail).
+- Playtest fixes (2026-11-29, full solo match on the rigs + 3,000-run sim):
+  the CPU aims for its highest NUMBER, never ✦ (an aimed ✦ cut a decent
+  player's solo clear rate from 71% to 8%); the film title shows the real
+  move level (`rankLine`, event `level`); a trait that a hit switches on
+  lights only after the drain (`is-on-after` under `data-hp-hold`).
+  Smoke tests wait for `.is-spinning-live` after the stakes beat, never a
+  fixed delay (the game clock runs slower than wall time under load).
 Full notes: docs/phase4-cards.md.
 
 ## Delivering work to the user

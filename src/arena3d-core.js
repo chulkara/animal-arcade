@@ -154,6 +154,7 @@
       focusGuard:Boolean(hit.focusGuard),guarded:hit.guarded||0,resurrected:Boolean(hit.resurrected),
       goldChange:Boolean(hit.goldChange),superMiracle:Boolean(hit.superMiracle),
       // slot modifiers + passive (film call-outs, see combat-cinematics.js)
+      level:Number.isInteger(hit.level)?hit.level:null,
       passive:hit.passive||null,mult:hit.mult?Object.freeze({...hit.mult}):null,
       // card effects that fired (film call-outs)
       tieBreak:hit.tieBreak||null,pierced:hit.pierced||null,reviveCard:hit.reviveCard||null,

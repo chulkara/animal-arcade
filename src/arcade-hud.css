@@ -286,6 +286,7 @@
 /* trait badge beside the name: dim until it is in effect */
 .ark-hud-trait{display:inline-block;margin:0 6px;padding:2px 6px 1px;vertical-align:middle;font:400 9px/1 'Russo One',sans-serif;
   letter-spacing:.08em;font-style:normal;color:#cfd8e0;background:rgba(10,16,24,.72);border:1px solid rgba(207,216,224,.45)}
+.ark-reference-layout:not([data-hp-hold]) .ark-hud-trait.is-on-after,
 .ark-hud-trait.is-on{color:#1a0800;background:linear-gradient(180deg,#fff1b0,#ffb52e 55%,#e0640c);border-color:#000;
   box-shadow:0 0 10px rgba(255,150,40,.85);animation:ark-trait 1.2s ease-in-out infinite alternate}
 @keyframes ark-trait{to{box-shadow:0 0 3px rgba(255,150,40,.5)}}

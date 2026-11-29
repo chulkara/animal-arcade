@@ -163,7 +163,7 @@ function draw(time){
    if(heading)heading.textContent=panel.title;
    overlay.dataset.solo=panel.solo?'1':'';
    const rank=overlay.querySelector('[data-ark-solo-rank]'),name=overlay.querySelector('[data-ark-solo-name]');
-   if(rank)rank.textContent=!panel.solo?'':event.superMiracle?'SUPER MIRACLE!':event.goldChange?'GOLD CHANGE!':api.soloSpec(event).rank;
+   if(rank)rank.textContent=!panel.solo?'':event.superMiracle?'SUPER MIRACLE!':event.goldChange?'GOLD CHANGE!':(api.rankLine?.(event)??api.soloSpec(event).rank);
    overlay.dataset.gold=panel.solo&&event.goldChange?'1':'';
    if(name)name.textContent=panel.solo?panel.title:'';
    if(panel.solo){

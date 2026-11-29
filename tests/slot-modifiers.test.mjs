@@ -180,10 +180,11 @@ test('passives: Bear DESPERATION, Shark BLOODTHIRSTY, Moose ALL BIG SURGE',()=>{
   for(const id of ['bear','moose','shark'])assert.match(combat.PASSIVES[id].text,/.+/);
 });
 
-test('the solo CPU aims: with cpuAim it lands its best face; jammed, less often',()=>{
+test('the solo CPU aims for its highest number (never ✦) some of the time',()=>{
   const b=combat.createBattle({mode:'SOLO',picks:['bear','moose'],rng:()=>0,cpuAim:.3});
-  b.stop('G');b.stop(50);
-  assert.equal(b.getState().lastEvent.power,'MARK','rng 0 < aim: the CPU takes its ✦');
+  b.stop('G');b.stop(40);
+  const e=b.getState().lastEvent;
+  assert.equal(e.attacker,1);assert.equal(e.power,50,'rng 0 < aim: the CPU lands its 50, not its ✦');
   const off=combat.createBattle({mode:'SOLO',picks:['bear','moose'],rng:()=>0});
   off.stop('G');off.stop(50);
   assert.equal(off.getState().lastEvent.attacker,0,'no aim: rng 0 is the first face, 10');
@@ -201,4 +202,15 @@ test('the attack film gets every call-out field: card effects, modifiers, passiv
   const e2=core.battleEvent({...g.getState(),session:{bout:1}});
   assert.deepEqual(e2.jam,{name:'STATIC FIN',target:1});
   assert.equal(e2.cardGuard.name,'OAKEN GUARD');
+});
+
+test('the film title shows the real move level, not a fixed one',()=>{
+  const core=require('../src/arena3d-core.js');
+  const cine=require('../src/combat-cinematics-core.js');
+  const b=duel({modifiers:[mods('bear'),{}]});
+  swing(b,['P','G'],[50,10]);
+  const ev=core.battleEvent({...b.getState(),session:{bout:1}});
+  assert.equal(ev.level,5);
+  assert.equal(cine.rankLine(ev),'LV.5 SIGNATURE');
+  assert.equal(cine.rankLine({...ev,level:null}),cine.soloSpec(ev).rank);
 });

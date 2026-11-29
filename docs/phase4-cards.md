@@ -110,8 +110,12 @@ timing in `engine/match-state-machine.js`. Tests: `tests/slot-modifiers.test.mjs
   ZERO REVERSAL. Clash: a doubled number shows ×2!; ZERO REVERSAL! call-out.
   The attack film calls out reversal / doubling / passive over the title and
   jammer / surge after the landing.
-- **Solo CPU** aims: it lands its best number 30% of the time (+10% a bout,
-  less when jammed), otherwise wherever its reel is.
+- **Solo CPU** aims: it lands its highest number (never ✦) 30% of the time
+  (+10% a bout, less when jammed), otherwise wherever its reel is.
+- **Balance sim (2026-11-29, 3,000 solo runs each, Bear starter deck):**
+  clears the 3-bout run: button-masher 2%, decent timing 67%, expert 94%
+  (yesterday's build: 12% / 71% / 89%). ~5.5 exchanges a bout. ✦ lands on
+  55–65% of a skilled player's hits.
 - Fixed on the way: the film's event copy (`arena3d-core battleEvent`) never
   carried the card fields, so tie-broken / guard / pierce / Iron Heart
   call-outs could not show in a real match. It carries them now.

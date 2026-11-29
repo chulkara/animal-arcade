@@ -105,6 +105,13 @@ const reducedShake=v=>Number.isFinite(v)?v:0;
 // event.film===false forces the older shared-frame grammar (the fallback for
 // animals without a film entry; also how the tests keep covering it).
 function soloSpec(event){return event?.film===false?null:SOLO[event?.attackerId]?.[event?.move]||null;}
+// The title's rank line carries the attacker's real move level (Animal card
+// G/T/P level) when the event has one: "LV.5 SIGNATURE", not a fixed LV.2.
+function rankLine(event){
+  const r=soloSpec(event)?.rank;if(!r)return r;
+  const lv=event?.level;
+  return Number.isInteger(lv)&&lv>=1&&lv<=5?r.replace(/^LV\.\d+/,'LV.'+lv):r;
+}
 // Animals whose attacks are our own keyframes (no native attack clip):
 // exact lengths and contact frames, mirrored from moose-action-core.js and
 // shark-action-core.js (tests keep them in step).
@@ -750,7 +757,7 @@ function panel(event,elapsed,nativeMs){
     b.beat==='VICTORY'?'VICTORY':descriptor.name;
   const focusSub={G:'GATHER THE FORCE',T:'LOW AND PRECISE',
     P:'RISE FOR THE FINISH',S:'UNLEASH THE WILD'};
-  const sub=b.solo&&(b.beat==='TITLE'||b.beat==='FOCUS')?sp.rank:
+  const sub=b.solo&&(b.beat==='TITLE'||b.beat==='FOCUS')?rankLine(event):
     b.solo&&(b.beat==='LAUNCH'||b.beat==='IMPACT')?String(event.damage):
     b.beat==='MIRACLE'?'A WILD FORCE AWAKENS':
     b.beat==='FOCUS'?focusSub[event.move]:
@@ -767,5 +774,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,DISPLAY_SCALE,soloSpec,soloView,panel});
+  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,DISPLAY_SCALE,soloSpec,rankLine,soloView,panel});
 });

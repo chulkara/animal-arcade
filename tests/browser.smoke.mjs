@@ -195,7 +195,7 @@ await run('combat-solo-1440x900',{width:1440,height:900},async page=>{
   assert.match(await page.locator('.combat-reel-label').innerText(),/SET YOUR ATTACK!/);
   await page.keyboard.press('g');
   assert.match(await page.locator('.combat-reel-label').innerText(),/^ATTACK!$/);
-  await page.waitForTimeout(760); // the stakes beat: both picks shown before the numbers spin
+  await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
   for(let turn=0;turn<15;turn++){
     const controls=await page.locator('[data-combat-stop]').count();
     if(!controls)break;
@@ -225,7 +225,7 @@ await run('combat-duel-390x844',{width:390,height:844},async page=>{
   assert.equal(await page.locator('[data-reel-player="0"].is-shuttered').count(),1,'P1 pick is masked');
   await page.keyboard.press('j');
   assert.match(await page.locator('.combat-reel-label').innerText(),/^ATTACK!$/);
-  await page.waitForTimeout(760); // the stakes beat: both picks shown before the numbers spin
+  await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
   assert.equal(await page.locator('[data-reel-player]').count(),2,'both number reels spin together');
   await page.keyboard.press('j');
   assert.equal(await page.locator('[data-reel-player="1"].is-shuttered').count(),1,'P2 pick is masked');
@@ -543,7 +543,7 @@ await run('battle-feel-desktop-1440x900',{width:1440,height:900},async page=>{
   await page.keyboard.press('g');
   assert.equal(await page.locator('.combat-reel').getAttribute('data-reel-type'),'POWER');
   assert.match(await page.locator('.combat-reel-label').innerText(),/^ATTACK!$/);
-  await page.waitForTimeout(760); // the stakes beat: both picks shown before the numbers spin
+  await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
   for(let i=0;i<20;i++){
     if(!await page.locator('[data-combat-stop]').count())break;
     await page.keyboard.press('y');
@@ -598,7 +598,7 @@ await run('battle-feel-reduced-motion-390x844',{width:390,height:844},async page
   assert.ok(await page.locator('[data-combat-stop]').isVisible());
   await page.keyboard.press('g');
   await page.keyboard.press('j');
-  await page.waitForTimeout(760); // the stakes beat
+  await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
   await page.keyboard.press('y');
   await page.keyboard.press('j');
   for(let i=0;i<20;i++){

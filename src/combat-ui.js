@@ -362,9 +362,16 @@
   // Each animal's trait, lit while it is in effect (or armed).
   function trait(s,i){
     const f=s.animals[i],o=s.animals[1-i],ps=api.PASSIVES?.[f.id];if(!ps)return '';
-    const on=ps.id==='desperation'?f.hp>0&&f.hp<=f.maxHp*ps.below:
-      ps.id==='bloodthirst'?o.hp>0&&o.hp<o.maxHp*ps.below:Boolean(s.allBig?.[i]);
-    return `<em class="ark-hud-trait${on?' is-on':''}" title="${ps.text}">${ps.name}</em>`;
+    const lit=(hp,ohp,big)=>ps.id==='desperation'?hp>0&&hp<=f.maxHp*ps.below:
+      ps.id==='bloodthirst'?ohp>0&&ohp<o.maxHp*ps.below:Boolean(big);
+    const on=lit(f.hp,o.hp,s.allBig?.[i]);
+    // Before the hit's film lands the HUD still shows pre-hit health, so a
+    // trait this hit switches on waits for the drain (is-on-after, CSS).
+    const e=s.lastEvent,hit=e?.kind==='HIT'&&['RESULT','FINISHED'].includes(s.phase);
+    const pre=hit?lit(e.defender===i?e.hpBefore:f.hp,e.defender===1-i?e.hpBefore:o.hp,
+      ps.id==='surge'?!(e.surge?.player===i)&&s.allBig?.[i]:null):on;
+    const cls=on&&pre?' is-on':on?' is-on-after':'';
+    return `<em class="ark-hud-trait${cls}" title="${ps.text}">${ps.name}</em>`;
   }
   // The stakes: once both attacks are locked, each side's move and level.
   function stakes(s,i){
