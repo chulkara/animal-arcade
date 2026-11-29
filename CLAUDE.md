@@ -329,8 +329,17 @@ reroll.
   light) with pooled additive `roarRings` from the jaw, P1 green / P2 blue,
   cleared on the cut (`paintRoarRings` runs after the camera).
 - Tiebreak reroll: both animals carry the aura rim (`tieGlow`).
-- Known order difference: the arcade plays a Miracle card's splash AFTER
-  the clash; ours still plays it before (miracleLead first).
+- Pass 2 (same day): the Miracle splash now plays AFTER the clash, as in the
+  arcade (solo timing `miracleAt` = CLASH_MS.hit; shared-frame films keep
+  it first at 0); the Gold Change coat waits for the title. Spin roar opens
+  the Bear's jaw to ~31° (`spinRoar` cap .55; past ~40° the lip mesh tears),
+  darker throat/gum materials, rings are translucent bands (normal blend).
+  'RigJaw' in addRot falls back to the rig's own jaw bone: the Moose's is
+  `RigJaw1` (it never opened before). The Moose muzzle is weighted to its
+  jaw with no mouth interior, so its jaw is capped at .12 (~7°); a true
+  open Moose mouth needs mesh work. Its spin close-up bellows head-up
+  instead of the title's antler toss. Dev hooks for stills:
+  `window.__arkSpinHold={k,age}`, `__arkJawCap`, `__arkJawRoar`.
 
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that

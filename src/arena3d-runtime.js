@@ -698,7 +698,8 @@
     };
     const strikePitch=new THREE.Vector3(),strikeFacing=new THREE.Vector3(),strikeQ=new THREE.Quaternion();
     const addRot=(name,worldAxis,angle)=>{
-      const bone=joint.get(name);
+      // 'RigJaw' means whichever jaw the rig has (the Moose's is RigJaw1)
+      const bone=joint.get(name)||(name==='RigJaw'?jawBone:null);
       if(!bone||!Number.isFinite(angle)||Math.abs(angle)<.0001)return;
       if(!actor.additive.has(bone))actor.additive.set(bone,bone.quaternion.clone());
       bone.updateWorldMatrix(true,false);
@@ -912,14 +913,20 @@
         // the spin close-up roars at the lens: head nearly level, jaws wide
         const sp=actor.spinRoar?1:0;
         addPitch('RigNeck1',(.16-.1*sp)*lvl);addPitch('RigHead',(.26-.2*sp)*lvl);addPitch('RigChest',.07*lvl);
-        addPitch('RigJaw',-(.2+.16*sp)*lvl);
+        addPitch('RigJaw',-(window.__arkJawRoar??(.2+.35*sp))*lvl);
         if(swim){
           // The shark thrashes its head and lashes its tail, jaws agape.
           actor.roarClock=(actor.roarClock||0)+delta;const w=actor.roarClock;
           addRot('RigNeck',UP,.3*lvl*Math.sin(w*8));addPitch('RigJaw',-.3*lvl);
           actor.sharkRoarTail=.55*lvl*Math.sin(w*6.5);
         }
-        if(id==='moose'){
+        if(id==='moose'&&actor.spinRoar){
+          // spin close-up: a bellow at the lens, head raised, mouth wide
+          // (the arcade's Moose close-up), no antler toss turning it away
+          addPitch('RigHead',.16*lvl);addPitch('RigNeck1',.12*lvl);
+          actor.roarClock=(actor.roarClock||0)+delta;
+          addPitch('RigHead',.04*lvl*Math.sin(actor.roarClock*9));
+        }else if(id==='moose'){
           // The Moose is not a statue under its title: it tosses its antlers
           // side to side and rakes the ground with a forehoof.
           actor.roarClock=(actor.roarClock||0)+delta;const w=actor.roarClock;
@@ -964,7 +971,11 @@
         // the roar (our own jaw rig + mouth interior) may open ~29°; a source
         // clip only ~12°, past which its lips stretch into a striped panel
         // (the shark's mouth is modelled for its bites: no cap)
-        const max=swim?Infinity:(actor.howlJaw||0)>.02||lvl>.02?.34:.21;
+        // the spin close-up roar opens to ~31° (the lip mesh tears past ~40°)
+        // (the Moose's muzzle is weighted to its jaw and has no mouth inside:
+        //  past ~7° the whole snout bends and tears, so it only parts its lips)
+        const max=swim?Infinity:id==='moose'?.12:actor.spinRoar&&lvl>.02?(window.__arkJawCap??.55):
+          (actor.howlJaw||0)>.02||lvl>.02?.34:.21;
         if(jawAngle>max){jawBone.quaternion.copy(jawRest).slerp(jawBone.quaternion,max/jawAngle);jawAngle=max;}
       }
       if(actor.mouthBag)actor.mouthBag.visible=Math.max(lvl*.5,actor.howlJaw||0,jawAngle)>.05;
@@ -1139,9 +1150,10 @@
     const timing=cinematics?.duration(event,nativeLength(event));
     const actionTime=elapsed-(timing?.actionLead||0);
     const contact=timing?.contact||900;
-    const focusPhase=elapsed>=(timing?.miracleLead||0)&&elapsed<(timing?.actionLead||0);
+    const focusPhase=elapsed>=(timing?.solo?(timing.miracleAt+timing.miracleLead):(timing?.miracleLead||0))&&elapsed<(timing?.actionLead||0);
     const miracle=cinematics?.miracle(event.miracleName);
-    const miraclePhase=miracle&&elapsed<(timing?.miracleLead||0);
+    const mAt=timing?.miracleAt||0;
+    const miraclePhase=miracle&&elapsed>=mAt&&elapsed<mAt+(timing?.miracleLead||0);
     const soloT=timing?.solo?timing:null;
     const hitPhase=soloT?elapsed>=soloT.landAt&&elapsed<soloT.landAt+650:
       actionTime>=contact&&actionTime<contact+650;
@@ -1163,7 +1175,7 @@
     const target=event.defender===0?-2.02:2.02;
     const kind=miraclePhase?miracle.type:focusPhase?'charge':
       hitPhase?'dust':'triumph';
-    const t=miraclePhase?elapsed/Math.max(1,timing.miracleLead):
+    const t=miraclePhase?(elapsed-mAt)/Math.max(1,timing.miracleLead):
       focusPhase?(elapsed-timing.miracleLead)/Math.max(1,timing.focusLead):
       hitPhase?(soloT?(elapsed-soloT.landAt):(actionTime-contact))/650:
       (elapsed-timing.victoryStart)/4000;
@@ -1505,7 +1517,8 @@
     const stNow=!sequence?window.NoahsCombat?.getState?.():null;
     const tieGlow=stNow?.phase==='POWER'&&stNow.tieCharge>0&&!reduced()?.55+.08*Math.min(4,stNow.tieCharge):0;
     for(const actor of actors){
-      const gold=actor===attacker&&sequence?.event?.goldChange&&(view?.active||victor)?1:0;
+      // the coat turns gold with the title (after the clash and any splash)
+      const gold=actor===attacker&&sequence?.event?.goldChange&&(victor||view?.active&&sequence.elapsed>=(timing?.titleIn??0))?1:0;
       actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):tieGlow,time||0,gold);
       if(actor){actor.roarLevel=actor===attacker&&view?view.roar:0;actor.spinRoar=false;}
     }
@@ -1818,8 +1831,8 @@
     console.info('[arena3d] bear mouth bag',keep.length/3,'triangles');
   }
   function attachMouthBag(skin,bag){
-    const mat=new THREE.MeshStandardMaterial({color:0x7a2629,roughness:.55,metalness:0,side:THREE.BackSide,
-      emissive:new THREE.Color(0x2a0707),emissiveIntensity:1});
+    const mat=new THREE.MeshStandardMaterial({color:0x4a1a1c,roughness:.6,metalness:0,side:THREE.BackSide,
+      emissive:new THREE.Color(0x160404),emissiveIntensity:1});
     const mesh=new THREE.SkinnedMesh(bag,mat);
     mesh.name='MouthBag';mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
     mesh.position.copy(skin.position);mesh.quaternion.copy(skin.quaternion);mesh.scale.copy(skin.scale);
@@ -1868,8 +1881,8 @@
     }
     const count=pick.filter(Boolean).length;
     if(count<8||count>600)return;
-    const gum=new THREE.MeshStandardMaterial({color:0x9a3b3f,roughness:.85,metalness:0,
-      emissive:new THREE.Color(0x3a0c10),emissiveIntensity:1,side:THREE.DoubleSide});
+    const gum=new THREE.MeshStandardMaterial({color:0x7c3a3e,roughness:.85,metalness:0,
+      emissive:new THREE.Color(0x200608),emissiveIntensity:1,side:THREE.DoubleSide});
     mats.push(gum);const gumIndex=mats.length-1;
     const rebuilt=[];
     for(const gr of g.groups){
@@ -2028,8 +2041,9 @@
   function ringTexture(){
     const c=document.createElement('canvas');c.width=c.height=128;
     const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
-    r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.6,'rgba(255,255,255,0)');
-    r.addColorStop(.8,'rgba(255,255,255,.35)');r.addColorStop(.93,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');
+    r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.58,'rgba(255,255,255,0)');
+    r.addColorStop(.7,'rgba(255,255,255,.45)');r.addColorStop(.9,'rgba(255,255,255,.6)');
+    r.addColorStop(.95,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=r;g.fillRect(0,0,128,128);
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
   }
@@ -2038,7 +2052,7 @@
     if(!ring){
       ringTex||=ringTexture();ringGeo||=new THREE.CircleGeometry(1,64);
       const mat=new THREE.MeshBasicMaterial({map:ringTex,transparent:true,depthWrite:false,
-        blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+        side:THREE.DoubleSide});
       ring={mesh:new THREE.Mesh(ringGeo,mat),age:0};ring.mesh.renderOrder=6;ring.mesh.frustumCulled=false;
       scene.add(ring.mesh);roarRings.push(ring);
     }
@@ -2048,7 +2062,7 @@
     const dir=new THREE.Vector3(0,0,1).applyQuaternion(actor.orientation.getWorldQuaternion(new THREE.Quaternion()));
     dir.y=.12;dir.normalize();
     ring.origin=origin;ring.dir=dir;ring.H=H;ring.age=0;ring.owner=actor;
-    ring.mesh.material.color.set(actor.slot===0?0x5cff4a:0x6cc8ff);
+    ring.mesh.material.color.set(actor.slot===0?0x6cf05a:0x8fd2ff);
     ring.mesh.visible=true;
   }
   function paintRoarRings(dt){
@@ -2068,7 +2082,7 @@
       r.mesh.position.copy(r.origin).addScaledVector(r.dir,(.3+.38*o)*r.H);
       r.mesh.lookAt(r.mesh.position.clone().add(r.dir));
       r.mesh.scale.setScalar((.24+.46*o)*r.H);
-      r.mesh.material.opacity=.8*Math.pow(1-u,1.2)*Math.min(1,u*6);
+      r.mesh.material.opacity=.7*Math.pow(1-u,1.1)*Math.min(1,u*6);
     }
   }
   // ---- Power clash (CLASH_MS): both animals charge in, meet head to head
@@ -2128,8 +2142,9 @@
     const actionElapsed=sequence.elapsed-timing.actionLead;
     // The film opens on the power clash (after any Miracle beat).
     if(sequence.solo&&timing.titleIn!=null){
-      const u=sequence.elapsed-timing.miracleLead;
-      if(u>=0&&sequence.elapsed<timing.titleIn&&!sequence.clash?.over){
+      // the clash opens the film; a Miracle card's splash follows it
+      const u=sequence.elapsed;
+      if(u<(timing.miracleAt??timing.titleIn)&&!sequence.clash?.over){
         sequence.clash||={gap:null,over:false};
         clashPose(sequence.clash,u,false,event.attacker);
         return;
@@ -2281,15 +2296,16 @@
     if(key!==spinKey){spinKey=key;spinAt=now;}
     // a tie's clash holds the low side view; the close-ups start after it
     if(tieClash&&!tieClash.over){spinAt=now;return {x:0,y:1.9,z:9.6,targetX:0,targetY:1.15,zoom:1.02,shot:'tieclash'};}
-    const t=now-spinAt;if(t<700)return null;
-    const k=Math.floor((t-700)/1500)%2,age=(t-700)%1500;
+    const t=now-spinAt,hold=window.__arkSpinHold; // (dev/render hook: freeze a close-up)
+    if(t<700&&!hold)return null;
+    const k=hold?hold.k:Math.floor((t-700)/1500)%2,age=hold?hold.age:(t-700)%1500;
     const actor=actors[k],H=cinematics.SOLO_SCALE?.[actor.id]||1,X=k===0?-2.02:2.02,f=k===0?1:-1;
     spinFeature={actor,age};
     // 3/4 front at head height, the roaring head and chest filling the frame
     // (the arcade's spin close-ups): aimed at the live head bone
     const head=actor.joint?.get?.('RigHead')?.getWorldPosition(new THREE.Vector3());
     const hx=Number.isFinite(head?.x)?head.x:X+f*.9*H,hy=Number.isFinite(head?.y)?head.y:1.25*H;
-    const far=actor.id==='moose'?1.3:1; // room for the antlers
+    const far=actor.id==='moose'?1.05:1; // a touch of room for the antlers (the arcade crops them)
     return {x:hx+f*2.3*H*far,y:hy-.1*H+(far-1)*.6,z:2.6*H*far,targetX:hx-f*.35*H,targetY:hy-.28*H+(far-1)*.5,zoom:1,beat:'SPIN',shot:'spin'+k};
   }
   function applyCamera(dt){

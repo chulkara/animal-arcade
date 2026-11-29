@@ -302,7 +302,8 @@ function timeline(event,attack,contact,windup){
     const finish=returnAt+SOLO_MS.ret;
     const victoryStart=event.finished?landAt+SOLO_MS.koHold:Infinity;
     return Object.freeze({solo:true,strike:sp.strike,launch:sp.launch,hitStop:sp.hitStop,attack,contact,windup,
-      cutAt,fireStart,lungeAt,miracleLead,focusLead:SOLO_MS.lead,actionLead,titleIn,
+      // the arcade plays a Miracle card's splash AFTER the clash (miracleAt)
+      cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
       launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
@@ -312,20 +313,21 @@ function timeline(event,attack,contact,windup){
   const actionLead=miracleLead+focusLead;
   const finish=actionLead+Math.max(attack+260,contact+580);
   const victoryStart=event.finished?finish+180:Infinity;
-  return Object.freeze({attack,contact,miracleLead,focusLead,actionLead,finish,
+  return Object.freeze({attack,contact,miracleLead,miracleAt:0,focusLead,actionLead,finish,
     victoryStart,total:event.finished?victoryStart+VICTORY_END_MS:finish+480});
 }
 function shot(event,elapsed,nativeMs){
   const timing=duration(event,nativeMs);
   const t=clamp(Number(elapsed)||0,0,timing.total);
   const descriptor=spec(event.attackerId,event.move);
-  if(t<timing.miracleLead)
+  const mAt=timing.miracleAt||0;
+  if(t>=mAt&&t<mAt+timing.miracleLead)
     return Object.freeze({name:'miracle',beat:'MIRACLE',shot:'wide',pose:POSES.wide,
-      local:t,progress:timing.miracleLead? t/timing.miracleLead:1,timing,
+      local:t-mAt,progress:timing.miracleLead?(t-mAt)/timing.miracleLead:1,timing,
       accent:miracle(event.miracleName)?.accent||'gold'});
-  if(timing.solo&&t>=timing.miracleLead&&t<timing.victoryStart){
+  if(timing.solo&&t<timing.victoryStart){
     const at=t-timing.actionLead;
-    const pick=t<timing.titleIn?['FOCUS','clash']:
+    const pick=t<mAt?['FOCUS','clash']:
       t<timing.actionLead?['TITLE','soloTitle']:
       at<timing.cutAt?['ATTACK','soloRise']:
       at<timing.fireStart?['ATTACK','soloRear']:
@@ -335,7 +337,7 @@ function shot(event,elapsed,nativeMs){
       t<timing.landAt?['LAUNCH','launch']:
       t<timing.returnAt?['IMPACT','landing']:['REACTION','returnWide'];
     return Object.freeze({name:pick[1],beat:pick[0],shot:pick[1],pose:POSES.wide,
-      local:pick[0]==='FOCUS'||pick[0]==='TITLE'?t-timing.miracleLead:at,
+      local:pick[0]==='FOCUS'?t:pick[0]==='TITLE'?t-timing.miracleLead:at,
       progress:clamp(at/timing.attack,0,1),timing,accent:descriptor.accent,solo:true});
   }
   if(t<timing.actionLead)
@@ -372,7 +374,7 @@ function soloView(event,elapsed,nativeMs){
     shake:0,launch:null,pops:0,roar:0,stage:null,strike:null,contact:0,flinch:0,ring:0});
   if(!timing.solo||!sp)return none;
   const t=clamp(Number(elapsed)||0,0,timing.total);
-  if(t<timing.miracleLead||t>=Math.min(timing.finish,timing.victoryStart))return none;
+  if((t>=(timing.miracleAt||0)&&t<(timing.miracleAt||0)+timing.miracleLead)||t>=Math.min(timing.finish,timing.victoryStart))return none;
   const spike=(at,rise,fall)=>t<at?clamp(1-(at-t)/rise,0,1):clamp(1-(t-at)/fall,0,1);
   const A=timing.actionLead,contactAt=A+timing.contact;
   const lungeAt=A+timing.lungeAt,fireAt=A+timing.fireStart;

@@ -233,3 +233,15 @@ test('power clash: charge into a collision, shove, the winner gains ground; a ti
   assert.equal(at(C.tie-C.retreat,true).approach,0,'back on their marks');
   assert.equal(at(C.tie,true).gain,0);assert.ok(at(C.tie,true).done);
 });
+
+test('a Miracle card splash plays after the clash, as in the arcade',()=>{
+  const cine=require('../src/combat-cinematics-core.js');
+  const ev={key:'m',attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',
+    damage:60,knockout:false,finished:false,miracleName:'FALLING STAR'};
+  const t=cine.duration(ev,3000);
+  assert.equal(t.miracleAt,cine.CLASH_MS.hit);
+  assert.equal(cine.shot(ev,200,3000).shot,'clash');
+  assert.equal(cine.shot(ev,cine.CLASH_MS.hit+100,3000).beat,'MIRACLE');
+  assert.equal(cine.shot(ev,t.titleIn+10,3000).beat,'TITLE');
+  assert.equal(cine.soloView(ev,cine.CLASH_MS.hit+100,3000).active,false,'the splash owns the screen');
+});

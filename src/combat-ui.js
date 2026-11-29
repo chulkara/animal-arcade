@@ -547,7 +547,7 @@
       // slams across, the loser shatters into spinning shards.
       const shards=Array.from({length:8},(_,k)=>`<em class="fight-shard" style="--k:${k}"></em>`).join('');
       const hit={...e,powers:s.selected.map(x=>x.power)};
-      out.push(`<div class="fight-clash${e.zeroReversal!=null?' is-reversal':''}" data-winner="${e.attacker}" style="--clash-delay:${(e.miracleName?850:0)+400}ms" aria-hidden="true"><span class="fight-clash-l">${face(hit,0)}${e.attacker===1?shards:''}</span><span class="fight-clash-r">${face(hit,1)}${e.attacker===0?shards:''}</span></div>`);
+      out.push(`<div class="fight-clash${e.zeroReversal!=null?' is-reversal':''}" data-winner="${e.attacker}" style="--clash-delay:400ms" aria-hidden="true"><span class="fight-clash-l">${face(hit,0)}${e.attacker===1?shards:''}</span><span class="fight-clash-r">${face(hit,1)}${e.attacker===0?shards:''}</span></div>`);
       if(e.zeroReversal!=null)out.push(`<div class="fight-callout fight-callout-zero" aria-hidden="true"><b>ZERO REVERSAL!</b></div>`);
     }
     return out.join('');
