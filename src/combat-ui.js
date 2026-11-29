@@ -38,7 +38,7 @@
     const modifiers=picks.map((animalId,i)=>
       mode==='SOLO'&&i===1?(window.ArkadeCardsCore?.cpuModifiers?.(animalId)||{}):
         (window.NoahsCards?.getModifiers(i,animalId)||{}));
-    battle=matchApi.createMatch({mode,picks,modifiers});
+    battle=matchApi.createMatch({mode,picks,modifiers,cpuAim:.3});
     matchReward=null;rewardClaimed=false;
     slotIndex=0;
     open();
@@ -52,6 +52,13 @@
     return battle?.reel?.(p,phase)||(phase==='ATTACK'?api.TECHNIQUES:api.POWERS);
   }
   const bothValues=()=>[activeValues(0),activeValues(1)];
+  // strip + marks (All Big / Zero faces) + jammed, for painting the reel
+  function reelInfo(player){
+    const s=current();if(!s)return null;
+    return battle?.reelInfo?.(player,s.phase==='ATTACK'?'ATTACK':'POWER')||null;
+  }
+  const effectsOf=(s,i,kind)=>(s.modifiers?.[i]?.effects||[]).filter(e=>e.kind===kind);
+  function levelOf(s,i,t){const st=effectsOf(s,i,'stat')[0];return st?.[t]||3;}
   function valueNow(){return activeValues()?.[slotIndex%activeValues().length];}
   function token(value){
     return value==='MARK'?'✦':String(value??'—');
@@ -62,16 +69,23 @@
     const key=flowStateKey(s);
     if(flow&&flowKey===key)return flow;
     flowKey=key;flowAt=now;committing=false;
-    flow=flowApi.start({mode:s.mode,phase:flowPhase(s),seed:s.round*3+s.tieCharge});
+    const phase=flowPhase(s),info=[0,1].map(p=>reelInfo(p)||{});
+    // per-player cadence (tiebreak reroll faster, a jammed reel faster still)
+    const stepMs=[0,1].map(p=>flowApi.stepFor?flowApi.stepFor(phase,{tie:s.tieCharge>0,jammed:info[p].jammed}):flowApi.STEP_MS);
+    // the stakes beat: both picked attacks shown before the first number spin
+    const lead=phase==='NUMBER_SPIN'&&s.tieCharge===0?(flowApi.STAKES_MS||0):0;
+    flow=flowApi.start({mode:s.mode,phase,seed:s.round*3+s.tieCharge,stepMs,lead});
     return flow;
   }
   function paintFlow(){
     const s=current();
     if(!flow||!s||!activeValues(0))return;
+    ui.querySelector('.combat-panel')?.toggleAttribute('data-stakes',Boolean(flowApi.inStakes?.(flow)));
     for(const i of [0,1]){
       const box=ui.querySelector('[data-reel-player="'+i+'"]');
       if(!box)continue;
-      const values=activeValues(i);
+      const values=activeValues(i),info=reelInfo(i),marks=info?.marks||[];
+      box.classList.toggle('is-jammed',Boolean(info?.jammed));
       const v=flowApi.view({...flow,elapsed:Math.max(0,flow.elapsed)},i,values);
       const at=v.index%values.length;
       // Drum roll: each new symbol slides down into the window from above
@@ -81,10 +95,11 @@
         if(!first&&v.spinning){box.classList.remove('is-rolling');void box.offsetWidth;box.classList.add('is-rolling');}
       }
       const cur=box.querySelector('[data-reel-current]');
-      if(cur){cur.textContent=token(values[at]);cur.dataset.mark=values[at]==='MARK'?'true':'false';cur.dataset.v=String(values[at]);}
+      if(cur){cur.textContent=token(values[at]);cur.dataset.mark=values[at]==='MARK'?'true':'false';cur.dataset.v=String(values[at]);cur.dataset.face=marks[at]||'';}
       const prev=box.querySelector('[data-reel-prev]'),nxt=box.querySelector('[data-reel-next]');
-      if(prev)prev.textContent=token(values[(at+values.length-1)%values.length]);
-      if(nxt)nxt.textContent=token(values[(at+1)%values.length]);
+      const pi=(at+values.length-1)%values.length,ni=(at+1)%values.length;
+      if(prev){prev.textContent=token(values[pi]);prev.dataset.face=marks[pi]||'';}
+      if(nxt){nxt.textContent=token(values[ni]);nxt.dataset.face=marks[ni]||'';}
       box.classList.toggle('is-shuttered',v.shutter);
       box.classList.toggle('is-spinning-live',v.spinning&&flow.elapsed>=0);
     }
@@ -201,9 +216,10 @@
       const s=current();
       // cap each frame's share: a long main-thread stall never eats the clock
       const dt=paused()?0:Math.min(100,Math.max(0,time-flowAt));flowAt=time;
-      const step=Math.floor(Math.max(0,flow.elapsed)/flowApi.STEP_MS);
+      const ms=flow.stepMs?.[0]||flowApi.STEP_MS;
+      const step=Math.floor(Math.max(0,flow.elapsed)/ms);
       flow=flowApi.tick(flow,dt,bothValues());
-      if(Math.floor(Math.max(0,flow.elapsed)/flowApi.STEP_MS)!==step&&step%3===0)window.NoahsAudio?.cue('reelTick');
+      if(Math.floor(Math.max(0,flow.elapsed)/ms)!==step&&step%3===0)window.NoahsAudio?.cue('reelTick');
       paintFlow();
       const node=ui.querySelector('[data-combat-countdown]');
       if(node){
@@ -248,10 +264,12 @@
     updateCountdown(reelStart);
     interval=requestAnimationFrame(frame);
   }
-  function stopSlot(player){
+  function stopSlot(player,{skipStakes=false}={}){
     if(flowApi){
       const s=current();
       if(s&&['ATTACK','POWER'].includes(s.phase))ensureFlow(s,performance.now());
+      // scripts (window.NoahsCombat.stopSlot) do not sit through the stakes beat
+      if(skipStakes&&flow&&flowApi.inStakes?.(flow))flow=Object.freeze({...flow,elapsed:0});
       // No player given (stop button, scripts): the first human still spinning.
       if(!Number.isInteger(player))player=flow?.locks?.[0]==null||s?.mode!=='DUEL'?0:1;
       lockPlayer(player);return;
@@ -329,18 +347,42 @@
     return `<div class="ark-arena-hud-player ark-arena-hud-player-${i}" aria-label="${actorName(s,i)} ${a.label}, ${SHOW(f.hp)} of ${SHOW(f.maxHp)} health">
       <div class="ark-hud-nameplate">
         <span class="ark-hud-side">${actorName(s,i)}</span>
-        <strong>${a.label}</strong>
+        <strong>${a.label}</strong>${trait(s,i)}
         <span class="ark-hud-health-value${struck?' is-struck':''}">${struck?`<i class="hp-before">${SHOW(before)}</i><i class="hp-zero">0</i>`:''}<i class="hp-after">${SHOW(f.hp)}</i> / ${SHOW(f.maxHp)}</span>
       </div>
       <div class="ark-hud-meter${struck?' is-struck':''}" aria-hidden="true"><span style="--held:${held}%;--from:${from}%;width:${remaining}%"></span></div>
       ${s.regen?.[i]&&s.phase==='ATTACK'?`<span class="ark-hud-heal" role="status">+${SHOW(s.regen[i].heal)} ${s.regen[i].name}</span>`:''}
+      ${stakes(s,i)}
       <div class="ark-hud-techniques" aria-hidden="true">
-        <span>G ${s.selected[i].technique==='G'?'◆':'·'}</span>
-        <span>T ${s.selected[i].technique==='T'?'◆':'·'}</span>
-        <span>P ${s.selected[i].technique==='P'?'◆':'·'}</span>
+        ${['G','T','P'].map(t=>`<span${s.selected[i].technique===t?' class="is-picked"':''}>${t} ${s.selected[i].technique===t?'◆':'·'}</span>`).join('')}
         <span>${s.selected[i].power==='MARK'?'✦':token(s.selected[i].power)}</span>
       </div>
     </div>`;
+  }
+  // Each animal's trait, lit while it is in effect (or armed).
+  function trait(s,i){
+    const f=s.animals[i],o=s.animals[1-i],ps=api.PASSIVES?.[f.id];if(!ps)return '';
+    const on=ps.id==='desperation'?f.hp>0&&f.hp<=f.maxHp*ps.below:
+      ps.id==='bloodthirst'?o.hp>0&&o.hp<o.maxHp*ps.below:Boolean(s.allBig?.[i]);
+    return `<em class="ark-hud-trait${on?' is-on':''}" title="${ps.text}">${ps.name}</em>`;
+  }
+  // The stakes: once both attacks are locked, each side's move and level.
+  function stakes(s,i){
+    const t=s.selected[i].technique;
+    if(!t||!['POWER','RESULT','FINISHED'].includes(s.phase))return '';
+    const move=MOVES[s.animals[i].id]?.[t]||TECH_LABEL[t];
+    return `<div class="ark-hud-stakes" data-tech="${t}" role="status"><b>LV.${levelOf(s,i,t)}</b> ${move}</div>`;
+  }
+  // Slot modifiers on this side's number reel, as pills above it.
+  function pills(s,i){
+    const out=[],power=s.phase==='POWER',t=s.selected[i].technique;
+    if(s.jammed?.[i])out.push(['jam','SLOT JAMMER']);
+    if(s.allBig?.[i]||(power&&s.tieCharge>0&&effectsOf(s,i,'bigOnTie').length))out.push(['big','ALL BIG']);
+    if(power&&!s.doubleUsed?.[i]&&effectsOf(s,i,'double').some(e=>e.technique===t))out.push(['double','ALL DOUBLING ×2']);
+    if(power&&effectsOf(s,i,'zero').length)out.push(['zero','ZERO REVERSAL']);
+    if(!out.length||!['ATTACK','POWER'].includes(s.phase))return '';
+    // a zero-size anchor beside the reels carries them (the P2 side box is unpositioned)
+    return `<span class="fight-pill-anchor"><span class="fight-pills" role="status" aria-label="Slot modifiers">${out.map(([k,l])=>`<span class="fight-pill" data-pill="${k}">${l}</span>`).join('')}</span></span>`;
   }
   function arenaHUD(s){
     return `<header class="ark-arena-hud" aria-label="Battle status">
@@ -418,14 +460,14 @@
     // The other side's reel is spinning while this phase is open (CPU or the waiting player).
     if(s.phase===type){
       const strip=(battle?.reel?.(i,type)||(type==='ATTACK'?api.TECHNIQUES:api.POWERS)).map(token);
-      return `<div class="fight-slot fight-slot-${kind} is-spinning" aria-hidden="true">
+      return `<div class="fight-slot fight-slot-${kind} is-spinning${type==='POWER'&&s.jammed?.[i]?' is-jammed':''}" aria-hidden="true">
         <span class="fight-strip">${[...strip,...strip].map(v=>`<i>${v}</i>`).join('')}</span><em class="fight-slot-cap">${cap}</em></div>`;
     }
     return `<div class="fight-slot fight-slot-${kind} is-empty" aria-hidden="true"><em class="fight-slot-cap">${cap}</em></div>`;
   }
   function side(s,i){
     return `<div class="fight-side fight-side-${i}${i===1?' ark-reel-opponent':''}${(flowApi?!(s.mode==='SOLO'&&i===1):s.actor===i)&&['ATTACK','POWER'].includes(s.phase)?' is-active':''}" aria-label="${actorName(s,i)} slots">
-      <span class="fight-side-name">${actorName(s,i)}</span>
+      <span class="fight-side-name">${actorName(s,i)}</span>${pills(s,i)}
       ${slot(s,i,'ATTACK')}${slot(s,i,'POWER')}</div>`;
   }
   function controls(s){
@@ -479,19 +521,23 @@
         `<div class="fight-callout fight-callout-fight" aria-hidden="true"><small>BOUT ${s.session.bout}</small><b>FIGHT!</b></div>`:
         `<div class="fight-callout fight-callout-small" aria-hidden="true"><b>SET YOUR ATTACK!</b></div>`);
     }
+    // a doubled number shows its own ×2 before the plates meet
+    const face=(ev,k)=>{const v=token(ev.powers?.[k]??s.selected[k].power);
+      return ev.doubled?.[k]?`<i class="is-doubled"><s>${v}</s>${ev.numbers[k]}<em>×2!</em></i>`:`<i>${v}</i>`;};
     if(s.phase==='POWER'&&e?.kind==='TIE'){
       const [a,b]=(e.powers||[]).map(token);
-      if(a!==undefined)out.push(`<div class="fight-clash is-tie" aria-hidden="true"><span class="fight-clash-l"><i>${a}</i></span><span class="fight-clash-r"><i>${b}</i></span></div>`);
+      if(a!==undefined)out.push(`<div class="fight-clash is-tie" aria-hidden="true"><span class="fight-clash-l">${face(e,0)}</span><span class="fight-clash-r">${face(e,1)}</span></div>`);
       out.push(`<div class="fight-callout fight-callout-tie" aria-hidden="true"><b>TIEBREAKER</b><small>CHARGE ×${e.charge}</small></div>`);
     }else if(s.phase==='POWER'&&s.selected.every(x=>x.power===null)){
       out.push(`<div class="fight-callout fight-callout-small" aria-hidden="true"><b>POWER UP!</b></div>`);
     }
     if(['RESULT','FINISHED'].includes(s.phase)&&e?.kind==='HIT'){
-      const p=s.selected.map(x=>token(x.power));
       // Reference clash: both octagons slam in, hold, the winner swells and
       // slams across, the loser shatters into spinning shards.
       const shards=Array.from({length:8},(_,k)=>`<em class="fight-shard" style="--k:${k}"></em>`).join('');
-      out.push(`<div class="fight-clash" data-winner="${e.attacker}" aria-hidden="true"><span class="fight-clash-l"><i>${p[0]}</i>${e.attacker===1?shards:''}</span><span class="fight-clash-r"><i>${p[1]}</i>${e.attacker===0?shards:''}</span></div>`);
+      const hit={...e,powers:s.selected.map(x=>x.power)};
+      out.push(`<div class="fight-clash${e.zeroReversal!=null?' is-reversal':''}" data-winner="${e.attacker}" aria-hidden="true"><span class="fight-clash-l">${face(hit,0)}${e.attacker===1?shards:''}</span><span class="fight-clash-r">${face(hit,1)}${e.attacker===0?shards:''}</span></div>`);
+      if(e.zeroReversal!=null)out.push(`<div class="fight-callout fight-callout-zero" aria-hidden="true"><b>ZERO REVERSAL!</b></div>`);
     }
     return out.join('');
   }
@@ -612,5 +658,5 @@
   },true);
   window.addEventListener('arkade:screenchange',syncTimer);
   document.addEventListener('visibilitychange',syncTimer);
-  window.NoahsCombat={start,render,getState:current,stopSlot,next,nextBout,rematch};
+  window.NoahsCombat={start,render,getState:current,stopSlot:player=>stopSlot(player,{skipStakes:true}),next,nextBout,rematch};
 })();

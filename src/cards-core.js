@@ -43,6 +43,23 @@
       technique:'G',bonusDamage:10,effects:[{kind:'revive',share:.4}],
       rules:['GUTS hits +10.','Resurrection brings you back on 40% instead of 25%.'],
       description:'A spirit that refuses to bend.'},
+    // Slot modifiers (2026-11-28): cards that change a number reel
+    {id:'strong:static',type:'strong',name:'STATIC FIN',tag:'GUTS · +7 · JAMMER',symbol:'≋',
+      technique:'G',bonusDamage:7,effects:[{kind:'jam',technique:'G'}],
+      rules:['GUTS hits +7.','SLOT JAMMER: land a Guts hit and the opponent\'s next number reel spins faster.'],
+      description:'A crackle in the water before the strike.'},
+    {id:'strong:twin',type:'strong',name:'TWIN HORN',tag:'POWER · +5 · DOUBLING',symbol:'∥',
+      technique:'P',bonusDamage:5,effects:[{kind:'double',technique:'P'}],
+      rules:['POWER hits +5.','ALL DOUBLING: once a bout, the first time you attack with Power your number doubles (30 → 60).'],
+      description:'Two crowns of bone, one blow.'},
+    {id:'strong:still',type:'strong',name:'STILL WATER',tag:'TECHNIQUE · +6 · ZERO',symbol:'○',
+      technique:'T',bonusDamage:6,effects:[{kind:'zero'}],
+      rules:['TECHNIQUE hits +6.','ZERO REVERSAL: one 10 on your number reel is a 0. Land it to beat any number but ✦ and turn it back on them.'],
+      description:'The calmest pool hides the deepest current.'},
+    {id:'miracle:summit',type:'miracle',name:'SUMMIT ROAR',tag:'✦ +11 · ALL BIG',symbol:'▲',
+      affinity:'highland',fits:['moose','bear'],bonusDamage:11,effects:[{kind:'bigOnTie'}],
+      rules:['✦ hits +11.','ALL BIG: on a tiebreak reroll every 10 / 20 on your number reel becomes 40 / 50.'],
+      description:'An echo that comes back louder.'},
     {id:'miracle:meteor',type:'miracle',name:'FALLING STAR',tag:'✦ +10 · DOUBLE STAR',symbol:'✷',
       affinity:'forest',fits:['bear'],bonusDamage:10,effects:[{kind:'reel',phase:'POWER',add:['MARK']}],
       rules:['✦ hits +10.','A second ✦ on your power reel.'],
@@ -75,7 +92,7 @@
   const CPU_DECKS=Object.freeze({
     bear:Object.freeze({strong:'strong:fang',miracle:'miracle:meteor'}),
     moose:Object.freeze({strong:'strong:guard',miracle:'miracle:dawn'}),
-    shark:Object.freeze({strong:'strong:wind',miracle:'miracle:tidal'})
+    shark:Object.freeze({strong:'strong:static',miracle:'miracle:tidal'})
   });
   const fits=(miracle,animalId)=>Boolean(miracle?.fits?.includes(animalId));
   // Rare FINISHES for Animal cards: cosmetic only (no rules change). A

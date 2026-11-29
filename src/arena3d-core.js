@@ -153,6 +153,14 @@
       hits:Object.freeze(Array.isArray(hit.hits)&&hit.hits.length?[...hit.hits]:[hit.damage||0]),
       focusGuard:Boolean(hit.focusGuard),guarded:hit.guarded||0,resurrected:Boolean(hit.resurrected),
       goldChange:Boolean(hit.goldChange),superMiracle:Boolean(hit.superMiracle),
+      // slot modifiers + passive (film call-outs, see combat-cinematics.js)
+      passive:hit.passive||null,mult:hit.mult?Object.freeze({...hit.mult}):null,
+      // card effects that fired (film call-outs)
+      tieBreak:hit.tieBreak||null,pierced:hit.pierced||null,reviveCard:hit.reviveCard||null,
+      cardGuard:hit.cardGuard?Object.freeze({...hit.cardGuard}):null,
+      zeroReversal:Number.isInteger(hit.zeroReversal)?hit.zeroReversal:null,
+      doubled:Array.isArray(hit.doubled)?Object.freeze([...hit.doubled]):null,
+      jam:hit.jam?Object.freeze({...hit.jam}):null,surge:hit.surge?Object.freeze({...hit.surge}):null,
       perfect:s.animals[hit.attacker].hp>=(s.animals[hit.attacker].maxHp||Infinity)
     });
   }

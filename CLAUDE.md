@@ -110,8 +110,7 @@ Each turn both players secretly pick one action; both resolve simultaneously.
   `tests/match-flow.test.mjs`): both reels spin at once, each player locks
   with their own button (P1: Left Shift / Space / F (+G/Y); P2: Right Shift /
   Enter / J), a LOCKED shutter masks a pick until both lock, 5 s flame timer
-  auto-locks. Commits go to the existing `combat-engine.js` in P1→P2 order, so
-  rules/damage are unchanged. Space/Shift never skip a playing film.
+  auto-locks. Commits go to the existing `combat-engine.js` in P1→P2 order. Space/Shift never skip a playing film.
 - `src/arcade-hud.css` (loaded last): lime health bars that drain when the
   HUD returns, metal octagon reels with G/T/P/✦ emblems, flame countdown,
   glossy cabinet button, "SET YOUR ATTACK!" / "ATTACK!" banners.
@@ -283,6 +282,23 @@ and porcelain, Toon + ink hull for doodle), applied in `syncScene` from
 `NoahsCards.getFinish(slot,id)`; Solo CPU stays standard. Any traversal
 that tints/collects coat materials must skip `ArkInk` (the outline hull)
 and `MouthBag`. Full table: docs/phase4-cards.md.
+
+## Reel strips, slot modifiers, passives, damage (2026-11-28, user chose all)
+Forwarded spec, built on G/T/P (not rules v2); ✦ stays the Gold Change.
+- 8-slot strips (`NUMBER_STRIP`, `TYPE_STRIPS` in combat-engine), 155 ms a
+  symbol, 115 tiebreak, 95 jammed, per player (`flow.stepMs`,
+  `NoahsMatchFlow.stepFor`). Stakes beat: the number flow starts at
+  `elapsed=-STAKES_MS` (700); locks are refused while `inStakes`.
+- Damage formula replaced (`BASE_ATTACK`, `LEVEL_MULT`, `slotPowerMult`,
+  `tieMult`, `GOLD_MULT`/`SUPER_MULT`, `PASSIVES`); `event.mult` reports it.
+- Effects `jam`, `double`, `zero`, `bigOnTie` (cards Static Fin, Twin Horn,
+  Still Water, Summit Roar); state `jammed`, `allBig`, `doubleUsed`,
+  `surgeUsed`; `battle.reelInfo(p, phase)` = strip + marks + flags.
+- New event fields must also be copied in `arena3d-core.battleEvent`, or
+  the film never sees them (card call-outs were silently missing).
+- Pills hang from a zero-size `.fight-pill-anchor`: the P2 side box is
+  `position:static` on purpose (its ::after draws the deck rail).
+Full notes: docs/phase4-cards.md.
 
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that

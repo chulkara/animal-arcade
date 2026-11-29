@@ -14,9 +14,39 @@
   const ROSTER_IDS=Object.freeze([...(roster?.ids||['bear','moose','shark'])]);
   const TECHNIQUES=Object.freeze(['G','T','P']);
   const POWERS=Object.freeze([10,20,30,40,50,'MARK']);
+  // Every face a number reel can stop on (0 = a Zero Reversal face).
+  const FACES=Object.freeze([0,...POWERS]);
+  // Reel strips (2026-11-28): fixed 8-slot circles stepped in order, so a
+  // player can learn a strip and time the stop. ✦ sits between a 10 and a
+  // 30: an early or late press costs you.
+  const NUMBER_STRIP=Object.freeze([10,30,50,20,40,10,'MARK',30]);
+  const TYPE_STRIPS=Object.freeze({
+    bear:Object.freeze(['P','G','T','P','G','T','P','G']),
+    moose:Object.freeze(['G','T','P','G','P','G','T','G']),
+    shark:Object.freeze(['T','G','T','P','T','G','P','T'])
+  });
+  const DEFAULT_TYPE_STRIP=Object.freeze(['G','T','P','G','T','P','G','T']);
+  // Damage (2026-11-28), shown ×50 so it lands on multiples of 50:
+  // base × move level × slot power × tiebreak × gold/miracle × passive.
+  const BASE_ATTACK=Object.freeze({G:42,T:40,P:44});
+  const LEVEL_MULT=Object.freeze({1:.75,2:.9,3:1.05,4:1.2,5:1.4});
+  const GOLD_MULT=1.25,SUPER_MULT=1.35;
+  function slotPowerMult(win,lose){
+    const w=Math.min(100,Math.max(0,win)),l=Math.min(100,Math.max(0,lose));
+    return .85+w/100*.45+Math.max(0,w-l)/100*.25;
+  }
+  function tieMult(charge){return 1+Math.min(4,Math.max(0,charge))*.25;}
+  // One visible trait per animal (original, not the arcade's):
+  const PASSIVES=Object.freeze({
+    bear:Object.freeze({id:'desperation',name:'DESPERATION',below:.3,mult:1.2,
+      text:'+20% damage at or below 30% health'}),
+    moose:Object.freeze({id:'surge',name:'ALL BIG SURGE',below:.4,
+      text:'Once a bout, below 40% health: its next number reel turns every 10 / 20 into 40 / 50'}),
+    shark:Object.freeze({id:'bloodthirst',name:'BLOODTHIRSTY',below:.5,mult:1.15,
+      text:'+15% damage while the opponent is below half health'})
+  });
   const BASE_HP=180;
   const ATTACK_NAMES=Object.freeze({G:'GUTS',T:'TECHNIQUE',P:'POWER'});
-  const BONUS=Object.freeze({G:14,T:8,P:18});
   // Comeback layers (original rules, decided 2026-11-25 on top of G/T/P):
   // Focus Guard - the first HEAVY hit (Power, ✦, or >= 60) an animal takes at
   //   or below half health is cut by 35%. Once per bout per animal.
@@ -46,8 +76,16 @@
   //   regen     at each new round, heal while at or below a share of max HP
   //   pierce    your ✦ hits ignore Focus Guard
   //   desperate at or below a share of max HP your power reel becomes a strip
+  //   jam       after you land a hit with that technique, the opponent's next
+  //             number reel is jammed (spins faster, static)
+  //   double    ALL DOUBLING: once a bout, your number doubles the first time
+  //             you attack with that technique
+  //   zero      ZERO REVERSAL: one 10 on your number reel is a 0; landing it
+  //             beats any number (not ✦) and turns their number against them
+  //   bigOnTie  ALL BIG on every tiebreak reroll: 10 / 20 become 40 / 50
   const STAT_STEP=3;
-  const EFFECT_KINDS=Object.freeze(['stat','guard','tieWin','reel','revive','regen','pierce','desperate']);
+  const EFFECT_KINDS=Object.freeze(['stat','guard','tieWin','reel','revive','regen','pierce','desperate',
+    'jam','double','zero','bigOnTie']);
   function cleanEffects(list){
     if(!Array.isArray(list))return [];
     const num=(v,min,max)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):null;
@@ -80,6 +118,10 @@
       }else if(e.kind==='desperate'){
         const below=num(e.below,.1,.5),strip=Array.isArray(e.strip)?e.strip.filter(v=>POWERS.includes(v)).slice(0,6):[];
         if(below!=null&&strip.length>=2)out.push({kind:'desperate',below,strip,source});
+      }else if(e.kind==='jam'||e.kind==='double'){
+        if(TECHNIQUES.includes(e.technique))out.push({kind:e.kind,technique:e.technique,source});
+      }else if(e.kind==='zero'||e.kind==='bigOnTie'){
+        out.push({kind:e.kind,source});
       }
     }
     return out;
@@ -97,7 +139,7 @@
       effects:cleanEffects(m?.effects)
     };
   }
-  function createBattle({mode='SOLO',picks=['bear','moose'],rng=Math.random,modifiers=[],initialHp=[BASE_HP,BASE_HP]}={}){
+  function createBattle({mode='SOLO',picks=['bear','moose'],rng=Math.random,modifiers=[],initialHp=[BASE_HP,BASE_HP],cpuAim=0}={}){
     assert(mode==='SOLO'||mode==='DUEL','Unsupported battle mode');
     assert(Array.isArray(picks)&&picks.length===2&&picks.every(id=>ROSTER_IDS.includes(id)),'Choose two valid animals');
     assert(typeof rng==='function','RNG must be a function');
@@ -113,25 +155,47 @@
         round:1,phase:'ATTACK',actor:0,selected:[{technique:null,power:null},{technique:null,power:null}],
         tieCharge:0,lastEvent:null,winner:null,history:[],
         focusUsed:[false,false],revived:[false,false],regen:[null,null],
+        // slot modifiers: jammed = this side's next number reel is jammed;
+        // allBig = armed for this side's next number reel; doubleUsed /
+        // surgeUsed are once a bout
+        jammed:[false,false],allBig:[false,false],doubleUsed:[false,false],surgeUsed:[false,false],
         modifiers:initialModifiers.map(m=>({...m,effects:m.effects.map(e=>({...e}))}))
       };
       return getState();
     }
     function getState(){return JSON.parse(JSON.stringify(state));}
     const fx=(p,kind)=>state.modifiers[p].effects.filter(e=>e.kind===kind);
-    // A player's reel strip right now: the standard faces plus any card's
-    // extra faces (spread into the middle), or the desperation strip.
-    function reel(player,phase=state.phase){
-      const p=player===1?1:0;
-      if(phase==='POWER'){
-        const a=state.animals[p];
+    // A player's reel strip right now: the animal's 8-slot strip plus any
+    // card's extra faces (spread into the middle), the desperation strip,
+    // then the slot modifiers (Zero Reversal, All Big).
+    function reelInfo(player,phase=state.phase){
+      const p=player===1?1:0,a=state.animals[p];
+      let strip,marks;
+      if(phase==='ATTACK'){
+        strip=[...(TYPE_STRIPS[a.id]||DEFAULT_TYPE_STRIP)];
+      }else{
         const d=fx(p,'desperate').find(e=>a.hp>0&&a.hp<=a.maxHp*e.below);
-        if(d)return [...d.strip];
+        if(d)return {strip:[...d.strip],marks:d.strip.map(()=>null),desperate:true,allBig:false,jammed:state.jammed[p]};
+        strip=[...NUMBER_STRIP];
       }
-      const strip=phase==='ATTACK'?[...TECHNIQUES]:[...POWERS];
       for(const e of fx(p,'reel'))if(e.phase===phase)
         for(const v of e.add)strip.splice(Math.ceil(strip.length/2)+(strip.length%2?0:1),0,v);
-      return strip;
+      marks=strip.map(()=>null);
+      if(phase!=='ATTACK'){
+        if(fx(p,'zero').length){const z=strip.indexOf(10);if(z>=0){strip[z]=0;marks[z]='zero';}}
+        if(allBigNow(p))strip.forEach((v,i)=>{if(v===10||v===20){strip[i]=v+30;marks[i]='big';}});
+      }
+      return {strip,marks,desperate:false,allBig:phase!=='ATTACK'&&allBigNow(p),jammed:phase!=='ATTACK'&&state.jammed[p]};
+    }
+    function allBigNow(p){return state.allBig[p]||(state.tieCharge>0&&fx(p,'bigOnTie').length>0);}
+    function reel(player,phase=state.phase){return reelInfo(player,phase).strip;}
+    // The CPU does not time a reel: it lands its best face some of the time
+    // (less often when jammed), otherwise wherever the reel happens to be.
+    function cpuPick(strip,phase){
+      if(phase==='POWER'&&cpuAim>0&&Number(rng())<(state.jammed[1]?cpuAim*.4:cpuAim)){
+        return strip.reduce((best,v)=>rank(v)>rank(best)?v:best,strip[0]);
+      }
+      return selectFrom(strip,rng);
     }
     function completeAttack(){
       if(mode==='SOLO'&&state.selected[1].technique===null)
@@ -142,7 +206,7 @@
     }
     function completePower(){
       if(mode==='SOLO'&&state.selected[1].power===null)
-        state.selected[1].power=selectFrom(reel(1,'POWER'),rng);
+        state.selected[1].power=cpuPick(reel(1,'POWER'),'POWER');
       if(state.selected.every(entry=>entry.power!==null))resolve();
     }
     function stop(value){
@@ -154,7 +218,7 @@
         if(mode==='DUEL'&&actor===0)state.actor=1;
         completeAttack();
       }else if(state.phase==='POWER'){
-        assert(POWERS.includes(value),'Power slot accepts 10-50 or MARK');
+        assert(FACES.includes(value),'Power slot accepts 0-50 or MARK');
         const actor=state.actor;
         assert(state.selected[actor].power===null,'Power already stopped');
         state.selected[actor].power=value;
@@ -165,49 +229,77 @@
     }
     function rank(v){return v==='MARK'?60:v;}
     function resolve(){
-      const p0=rank(state.selected[0].power),p1=rank(state.selected[1].power);
+      const sel=state.selected.map(x=>x.power);
+      // ALL DOUBLING: the number doubles (✦ and 0 stay as they are)
+      const doubled=[0,1].map(p=>!state.doubleUsed[p]&&typeof sel[p]==='number'&&sel[p]>0&&
+        fx(p,'double').some(e=>e.technique===state.selected[p].technique));
+      const vals=[0,1].map(p=>doubled[p]?sel[p]*2:rank(sel[p]));
+      // ZERO REVERSAL: a 0 beats any number that is not ✦
+      const zero=[0,1].map(p=>sel[p]===0&&sel[1-p]!==0&&sel[1-p]!=='MARK');
+      const reversal=zero[0]?0:zero[1]?1:null;
+      const p0=vals[0],p1=vals[1];
       // a tie-winning card settles a tie for the side that attacked with its
       // technique (both or neither: the usual reroll)
       const tw=[0,1].map(p=>fx(p,'tieWin').find(e=>e.technique===state.selected[p].technique)||null);
-      const tieTo=p0===p1&&Boolean(tw[0])!==Boolean(tw[1])?(tw[0]?0:1):null;
-      if(p0===p1&&tieTo===null){
+      const tied=reversal===null&&p0===p1;
+      const tieTo=tied&&Boolean(tw[0])!==Boolean(tw[1])?(tw[0]?0:1):null;
+      if(tied&&tieTo===null){
         state.tieCharge=Math.min(5,state.tieCharge+1);
         state.lastEvent={kind:'TIE',round:state.round,charge:state.tieCharge,
-          powers:[state.selected[0].power,state.selected[1].power],
+          powers:[sel[0],sel[1]],numbers:vals,doubled,
           message:'POWER TIE! REROLL FOR A STRONGER STRIKE.'};
         state.history.push(state.lastEvent);
         state.selected.forEach(entry=>{entry.power=null;});
         state.phase='POWER';state.actor=0;
         return;
       }
-      const attacker=tieTo??(p0>p1?0:1),defender=1-attacker;
+      const attacker=reversal??tieTo??(p0>p1?0:1),defender=1-attacker;
       const attack=state.selected[attacker];
-      const rankValue=rank(attack.power);
-      // Purposefully original, lightweight tuning until card and move research is complete.
-      // Strong card only boosts its named attack technique. Miracle only triggers
-      // when the winning roll is the special ✦ fighting-feature mark.
+      const mark=attack.power==='MARK';
+      // Strong card only boosts its named attack technique. Miracle only
+      // adds when the winning roll is the special ✦ fighting-feature mark.
       const card=state.modifiers[attacker];
       const strongBonus=card.strongTechnique===attack.technique?card.strongBonus:0;
-      const miracleBonus=attack.power==='MARK'?card.miracleBonus:0;
-      // Animal card: the attacker's level in this technique
+      const miracleBonus=mark?card.miracleBonus:0;
+      // Animal card: the attacker's level in this technique (1-5)
       const stat=fx(attacker,'stat')[0];
-      const statBonus=stat?(stat[attack.technique]-3)*STAT_STEP:0;
-      const raw=Math.round(18+rankValue*0.5+BONUS[attack.technique]+
-        state.tieCharge*12+(attack.power==='MARK'?20:0)+strongBonus+miracleBonus+statBonus);
-      const victim=state.animals[defender];
+      const level=stat?stat[attack.technique]:3;
+      // slot power: the winning number against the losing one; a reversal
+      // turns the loser's number against it
+      const winNum=reversal!==null?vals[defender]:vals[attacker];
+      const loseNum=reversal!==null?0:vals[defender];
+      const a=state.animals[attacker],victim=state.animals[defender];
+      const passive=PASSIVES[a.id];
+      const ability=passive?.id==='desperation'&&a.hp<=a.maxHp*passive.below?passive.mult:
+        passive?.id==='bloodthirst'&&victim.hp<victim.maxHp*passive.below?passive.mult:1;
+      const passiveName=ability>1?passive.name:null;
+      const mult={level:LEVEL_MULT[level]||LEVEL_MULT[3],slot:slotPowerMult(winNum,loseNum),
+        tie:tieMult(state.tieCharge),gold:mark?GOLD_MULT:1,ability};
+      const base=BASE_ATTACK[attack.technique]+strongBonus+miracleBonus;
+      const rawAt=g=>Math.max(1,Math.round(base*mult.level*mult.slot*mult.tie*g*mult.ability));
+      let raw=rawAt(mult.gold);
+      const statBonus=Math.round(base*(mult.level-LEVEL_MULT[3]));
       const hpBefore=victim.hp;
-      const heavy=attack.technique==='P'||attack.power==='MARK'||raw>=HEAVY_DAMAGE;
-      const pierce=attack.power==='MARK'?fx(attacker,'pierce')[0]||null:null;
+      const heavy=attack.technique==='P'||mark||raw>=HEAVY_DAMAGE;
+      const pierce=mark?fx(attacker,'pierce')[0]||null:null;
       const wouldGuard=heavy&&!state.focusUsed[defender]&&victim.hp<=victim.maxHp/2;
       const focusGuard=wouldGuard&&!pierce;
       if(focusGuard)state.focusUsed[defender]=true;
-      let damage=focusGuard?Math.round(raw*(1-FOCUS_CUT)):raw;
-      // the defender's guard card against this kind of hit
-      const g=fx(defender,'guard').find(e=>e.against===attack.technique||(e.against==='MARK'&&attack.power==='MARK'));
-      const cut=g?Math.min(damage-1,Math.max(g.flat,Math.round(damage*g.cut))):0;
-      damage-=cut;
-      const cardGuard=cut>0?{name:g.source,amount:cut}:null;
+      const g=fx(defender,'guard').find(e=>e.against===attack.technique||(e.against==='MARK'&&mark));
       const revive=fx(defender,'revive')[0]||null;
+      // after Focus Guard and a guard card
+      const land=r=>{
+        let d=focusGuard?Math.round(r*(1-FOCUS_CUT)):r;
+        const cut=g?Math.min(d-1,Math.max(g.flat,Math.round(d*g.cut))):0;
+        return {damage:d-cut,cut};
+      };
+      let {damage,cut}=land(raw);
+      // SUPER MIRACLE: a ✦ that finishes the bout hits at ×1.35
+      let superMiracle=false;
+      if(mark&&victim.hp-damage<=0&&state.revived[defender]){
+        superMiracle=true;mult.gold=SUPER_MULT;raw=rawAt(SUPER_MULT);({damage,cut}=land(raw));
+      }
+      const cardGuard=cut>0?{name:g.source,amount:cut}:null;
       let resurrected=false;
       if(victim.hp-damage<=0&&!state.revived[defender]){
         state.revived[defender]=true;resurrected=true;
@@ -215,19 +307,35 @@
       }else victim.hp=Math.max(0,victim.hp-damage);
       state.winner=victim.hp===0?attacker:null;
       state.phase=state.winner===null?'RESULT':'FINISHED';
+      // this exchange's modifiers are spent; arm the next ones
+      const allBigUsed=[0,1].map(p=>allBigNow(p));
+      const jammedUsed=[...state.jammed];
+      state.jammed=[false,false];state.allBig=[false,false];
+      [0,1].forEach(p=>{if(doubled[p])state.doubleUsed[p]=true;});
+      const jam=fx(attacker,'jam').find(e=>e.technique===attack.technique)||null;
+      if(jam&&state.winner===null)state.jammed[defender]=true;
+      let surge=null;
+      if(PASSIVES[victim.id]?.id==='surge'&&!state.surgeUsed[defender]&&victim.hp>0&&
+        victim.hp<victim.maxHp*PASSIVES[victim.id].below){
+        state.surgeUsed[defender]=true;state.allBig[defender]=true;surge=PASSIVES[victim.id].name;
+      }
       state.lastEvent={
         kind:'HIT',round:state.round,attacker,defender,technique:attack.technique,
         attackName:ATTACK_NAMES[attack.technique],power:attack.power,
         damage,remainingHp:victim.hp,charge:state.tieCharge,
-        special:attack.power==='MARK',winner:state.winner,
+        special:mark,winner:state.winner,
         strongBonus,miracleBonus,strongName:strongBonus?card.strongName:null,
         miracleName:miracleBonus?card.miracleName:null,
         rawDamage:raw,hpBefore,focusGuard,guarded:raw-damage,resurrected,
-        statBonus,cardGuard,tieBreak:tieTo!==null?tw[tieTo].source||'TIE BREAK':null,
+        statBonus,level,cardGuard,tieBreak:tieTo!==null?tw[tieTo].source||'TIE BREAK':null,
         pierced:wouldGuard&&pierce?pierce.source||'PIERCE':null,
         reviveCard:resurrected&&revive?revive.source:null,
-        hits:splitHits(damage,attack.power==='MARK'?'MARK':attack.technique),
-        goldChange:attack.power==='MARK',superMiracle:attack.power==='MARK'&&state.winner!==null
+        hits:splitHits(damage,mark?'MARK':attack.technique),
+        goldChange:mark,superMiracle:superMiracle||(mark&&state.winner!==null),
+        mult,numbers:vals,doubled,zeroReversal:reversal,passive:passiveName,
+        allBig:allBigUsed,jammed:jammedUsed,
+        jam:jam&&state.winner===null?{name:jam.source,target:defender}:null,
+        surge:surge?{name:surge,player:defender}:null
       };
       state.history.push(state.lastEvent);
       if(state.history.length>60)state.history.shift();
@@ -249,8 +357,9 @@
       return getState();
     }
     reset();
-    return Object.freeze({stop,nextRound,reset,getState,reel});
+    return Object.freeze({stop,nextRound,reset,getState,reel,reelInfo});
   }
-  return Object.freeze({createBattle,TECHNIQUES,POWERS,BASE_HP,ATTACK_NAMES,STAT_STEP,EFFECT_KINDS,cleanEffects,
+  return Object.freeze({createBattle,TECHNIQUES,POWERS,FACES,BASE_HP,ATTACK_NAMES,STAT_STEP,EFFECT_KINDS,cleanEffects,
+    NUMBER_STRIP,TYPE_STRIPS,BASE_ATTACK,LEVEL_MULT,GOLD_MULT,SUPER_MULT,slotPowerMult,tieMult,PASSIVES,
     FOCUS_CUT,HEAVY_DAMAGE,REVIVE_SHARE,HIT_SHARES,splitHits});
 });

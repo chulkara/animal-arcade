@@ -37,8 +37,13 @@
     const ok=core.fits(card,id);
     return `<p class="ark-card-fit" data-fit="${ok}">${ok?'✓ FITS '+(all?who:shortName(id)):'✦ DAMAGE ONLY ON '+shortName(id)+' · FITS '+who}</p>`;
   }
+  // the animal's own trait (combat-engine PASSIVES), always on
+  function traitLine(card){
+    const ps=window.ArkadeCombatEngine?.PASSIVES?.[card.animalId];
+    return ps?`<p class="ark-card-trait"><b>${ps.name}</b> ${ps.text}</p>`:'';
+  }
   function rules(card){
-    if(card.type==='animal')return levels(card);
+    if(card.type==='animal')return levels(card)+traitLine(card);
     return `<ul class="ark-card-rules">${card.rules.map(r=>`<li>${escape(r)}</li>`).join('')}</ul>`;
   }
   function open(view='CARDS'){

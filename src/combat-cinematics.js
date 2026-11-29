@@ -273,10 +273,21 @@ function draw(time){
    // happens: a tie won, Focus Guard pierced, a hit cut by a guard card.
    if(!sequence.cardCalls){
      const S=api.DISPLAY_SCALE||1,calls=[];
-     if(event.tieBreak)calls.push({from:timing.titleIn,to:timing.titleIn+1300,side:event.attacker,name:event.tieBreak,text:'TIE BROKEN'});
+     // over the title, one after another: what decided or boosted the clash
+     const title=[];
+     if(event.tieBreak)title.push({side:event.attacker,name:event.tieBreak,text:'TIE BROKEN'});
+     if(event.zeroReversal!=null)title.push({side:event.attacker,name:'ZERO REVERSAL',text:'THEIR NUMBER TURNED BACK'});
+     if(event.doubled?.[event.attacker])title.push({side:event.attacker,name:'ALL DOUBLING',text:'NUMBER ×2'});
+     if(event.passive)title.push({side:event.attacker,name:event.passive,text:'+'+Math.round((event.mult?.ability-1)*100)+'% DAMAGE'});
+     const span=title.length>1?Math.max(650,Math.round(1300/title.length)):1300;
+     title.forEach((c,k)=>calls.push({...c,from:timing.titleIn+k*span,to:timing.titleIn+(k+1)*span}));
      if(event.pierced)calls.push({from:contactAt-520,to:contactAt+260,side:event.attacker,name:event.pierced,text:'PIERCES FOCUS GUARD'});
-     if(event.cardGuard)calls.push({from:timing.landAt+(event.focusGuard?560:120),to:timing.landAt+(event.resurrected?620:1250),
-       side:event.defender,name:event.cardGuard.name,text:'−'+Math.round(event.cardGuard.amount*S)});
+     // after the landing: a guard card, then what this hit sets up next
+     let t=timing.landAt+(event.focusGuard?560:120);
+     if(event.cardGuard){const to=timing.landAt+(event.resurrected?620:1250);
+       calls.push({from:t,to,side:event.defender,name:event.cardGuard.name,text:'−'+Math.round(event.cardGuard.amount*S)});t=to;}
+     if(event.jam){calls.push({from:t,to:t+900,side:event.attacker,name:event.jam.name,text:'SLOT JAMMER NEXT SPIN'});t+=900;}
+     if(event.surge){calls.push({from:t,to:t+900,side:event.surge.player,name:event.surge.name,text:'ALL BIG NEXT SPIN'});t+=900;}
      sequence.cardCalls=calls;
    }
    const call=reduce()?null:sequence.cardCalls.find(c=>elapsed>=c.from&&elapsed<c.to)||null;

@@ -11,7 +11,7 @@ function storage(){
 }
 
 test('catalog has distinct original cards in all three scanned card classes',()=>{
-  assert.equal(cards.CARDS.length,13);
+  assert.equal(cards.CARDS.length,17);
   assert.deepEqual([...new Set(cards.CARDS.map(c=>c.type))].sort(),['animal','miracle','strong']);
   assert.equal(new Set(cards.CARDS.map(c=>c.id)).size,cards.CARDS.length);
   assert.equal(cards.CARDS.filter(c=>c.type==='animal').length,3);
@@ -111,14 +111,18 @@ test('Strong card applies to its G/T/P feature, Miracle only to special mark',()
   };
   const base=sameTechnique({},false);
   const strong=sameTechnique(m,false);
-  // Strong +8 and the Bear card's Power level 5: (5-3)*STAT_STEP
-  const lvl=(5-3)*combat.STAT_STEP;
-  assert.equal(strong.damage-base.damage,8+lvl);
-  assert.equal(strong.statBonus,lvl);
+  // base × level × slot power × gold: Strong +8 on the base, the Bear
+  // card's Power level 5 (×1.40 instead of the default level 3's ×1.05)
+  const dmg=(base,lv,w,l,g=1)=>Math.round(base*combat.LEVEL_MULT[lv]*combat.slotPowerMult(w,l)*g);
+  const P=combat.BASE_ATTACK.P;
+  assert.equal(base.damage,dmg(P,3,50,10));
+  assert.equal(strong.damage,dmg(P+8,5,50,10));
+  assert.equal(strong.level,5);
   assert.equal(strong.miracleBonus,0);
   const specialBase=sameTechnique({},true);
   const special=sameTechnique(m,true);
-  assert.equal(special.damage-specialBase.damage,8+14+lvl);
+  assert.equal(specialBase.damage,dmg(P,3,60,10,combat.GOLD_MULT));
+  assert.equal(special.damage,dmg(P+8+14,5,60,10,combat.GOLD_MULT));
   assert.equal(special.strongBonus,8);
   assert.equal(special.miracleBonus,14);
   const gBattle=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[m,{}]});

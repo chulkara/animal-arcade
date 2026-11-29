@@ -12,7 +12,7 @@
 })(typeof window!=='undefined'?window:null,function(engine){
   'use strict';
   if(!engine?.createBattle)throw Error('Combat engine must load before match coordinator');
-  function createMatch({mode='SOLO',picks=['bear','moose'],modifiers=[],rng=Math.random}={}){
+  function createMatch({mode='SOLO',picks=['bear','moose'],modifiers=[],rng=Math.random,cpuAim=0}={}){
     if(!['SOLO','DUEL'].includes(mode))throw Error('Invalid match mode');
     if(!Array.isArray(picks)||picks.length!==2)throw Error('Match requires two animals');
     const target=mode==='SOLO'?3:2;
@@ -21,7 +21,9 @@
     function newBout(startingHp=[engine.BASE_HP,engine.BASE_HP]){
       battle=engine.createBattle({
         mode,picks:originalPicks,modifiers:originalModifiers,
-        rng,initialHp:startingHp
+        rng,initialHp:startingHp,
+        // the solo CPU lands its best number a little more often each bout
+        cpuAim:mode==='SOLO'&&cpuAim>0?Math.min(.55,cpuAim+.1*(bout-1)):0
       });
       processed=false;
     }
@@ -67,7 +69,8 @@
     reset();
     // a player's reel strip right now (card effects can add faces)
     function reel(player,phase){return battle.reel(player,phase);}
-    return Object.freeze({stop,nextRound,nextBout,reset,getState,reel});
+    function reelInfo(player,phase){return battle.reelInfo(player,phase);}
+    return Object.freeze({stop,nextRound,nextBout,reset,getState,reel,reelInfo});
   }
   return Object.freeze({createMatch});
 });

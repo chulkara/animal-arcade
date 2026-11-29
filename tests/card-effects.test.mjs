@@ -40,7 +40,8 @@ test('Animal cards: G/T/P levels change damage per technique',()=>{
   const shark=mods('shark');
   const t=exchange([shark,{}],['T','G'],[50,10],['shark','bear']).getState().lastEvent;
   const tPlain=exchange([{},{}],['T','G'],[50,10],['shark','bear']).getState().lastEvent;
-  assert.equal(t.damage-tPlain.damage,(5-3)*combat.STAT_STEP,'shark Technique 5');
+  assert.equal(t.level,5);assert.equal(tPlain.level,3);
+  assert.ok(Math.abs(t.damage-tPlain.damage*combat.LEVEL_MULT[5]/combat.LEVEL_MULT[3])<=1,'shark Technique 5 = ×1.40 vs ×1.05');
   const g=exchange([shark,{}],['G','G'],[50,10],['shark','bear']).getState().lastEvent;
   assert.equal(g.damage,plain,'shark Guts 3 is the baseline');
 });
@@ -73,22 +74,24 @@ test('Wind Dancer: a power tie goes to the Technique attacker; otherwise it rero
 
 test('reel cards add faces to that player only; the CPU draws from its own strip',()=>{
   const b=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[mods('bear','strong:ember','miracle:meteor'),{}]});
-  assert.deepEqual(b.reel(0,'ATTACK').filter(v=>v==='P').length,2);
+  assert.deepEqual(b.reel(0,'ATTACK').filter(v=>v==='P').length,combat.TYPE_STRIPS.bear.filter(v=>v==='P').length+1);
   assert.equal(b.reel(0,'POWER').filter(v=>v==='MARK').length,2);
-  assert.deepEqual(b.reel(1,'ATTACK'),['G','T','P']);
-  assert.deepEqual(b.reel(1,'POWER'),[10,20,30,40,50,'MARK']);
+  assert.deepEqual(b.reel(1,'ATTACK'),[...combat.TYPE_STRIPS.moose]);
+  assert.deepEqual(b.reel(1,'POWER'),[...combat.NUMBER_STRIP]);
   // the extra face is not next to its twin at the end of the strip
   const strip=b.reel(0,'POWER');assert.notEqual(strip.indexOf('MARK'),strip.length-2);
   // a Falling Star on the Moose (does not fit) adds no face
   const off=combat.createBattle({mode:'DUEL',picks:['moose','bear'],modifiers:[mods('moose',null,'miracle:meteor'),{}]});
   assert.equal(off.reel(0,'POWER').filter(v=>v==='MARK').length,1);
-  // SOLO CPU stops on its own strip: with rng→last face it lands on the added ✦
-  const solo=combat.createBattle({mode:'SOLO',picks:['moose','bear'],rng:()=>.9999,modifiers:[{},mods('bear',null,'miracle:meteor')]});
+  // SOLO CPU stops on its own strip: aimed at the added ✦'s slot it lands it
+  const cpuStrip=combat.createBattle({mode:'SOLO',picks:['moose','bear'],modifiers:[{},mods('bear',null,'miracle:meteor')]}).reel(1,'POWER');
+  const at=(cpuStrip.indexOf('MARK')+.5)/cpuStrip.length;
+  const solo=combat.createBattle({mode:'SOLO',picks:['moose','bear'],rng:()=>at,modifiers:[{},mods('bear',null,'miracle:meteor')]});
   solo.stop('G');solo.stop(10);
   assert.equal(solo.getState().lastEvent.attacker,1);assert.equal(solo.getState().lastEvent.power,'MARK');
   // the session passes the strip through
   const m=session.createMatch({mode:'DUEL',picks:['bear','moose'],modifiers:[mods('bear','strong:ember'),{}]});
-  assert.equal(m.reel(0,'ATTACK').length,4);
+  assert.equal(m.reel(0,'ATTACK').length,9);
 });
 
 test('Iron Heart: Resurrection returns on 40%',()=>{
@@ -141,7 +144,7 @@ test('Eclipse Oath: at a third of health or less the power reel is 40/50/✦',()
   const low=combat.createBattle({mode:'DUEL',picks:['moose','bear'],modifiers:[ecl,{}],initialHp:[60,180]});
   assert.deepEqual(low.reel(0,'POWER'),[40,50,'MARK']);
   const ok=combat.createBattle({mode:'DUEL',picks:['moose','bear'],modifiers:[ecl,{}],initialHp:[61,180]});
-  assert.equal(ok.reel(0,'POWER').length,6);
+  assert.equal(ok.reel(0,'POWER').length,8);
 });
 
 test('CPU decks fit their animals and the engine accepts every loadout',()=>{

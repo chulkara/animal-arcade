@@ -18,7 +18,11 @@
 })(typeof window!=='undefined'?window:null,function(){
 'use strict';
 const LIMIT_MS=5000;      // flame countdown (reference: 5)
-const STEP_MS=110;        // one reel symbol per 110 ms: too fast to read the other side
+// Reel cadence (2026-11-28): slow enough to learn a strip and time a stop.
+const STEP_MS=155;        // normal spin
+const TIE_STEP_MS=115;    // tiebreak reroll
+const JAM_STEP_MS=95;     // under SLOT JAMMER
+const STAKES_MS=700;      // both picked attacks shown before the numbers spin
 const PHASES=Object.freeze(['TYPE_SPIN','NUMBER_SPIN','REVEAL']);
 // Per-player reel offsets so the two reels never show the same symbol in step.
 const OFFSETS=Object.freeze([0,2]);
@@ -32,25 +36,33 @@ function playerForKey(code,mode){
   if(mode==='DUEL'&&KEYS.p2.includes(code))return 1;
   return -1;
 }
-function start({mode='SOLO',phase='TYPE_SPIN',seed=0}={}){
+// stepMs: each player's ms per symbol ([p1, p2]); lead: a hold before the
+// reels start (the stakes beat), during which nothing can be locked.
+function stepFor(phase,{tie=false,jammed=false}={}){
+  if(phase!=='NUMBER_SPIN')return STEP_MS;
+  return jammed?JAM_STEP_MS:tie?TIE_STEP_MS:STEP_MS;
+}
+function start({mode='SOLO',phase='TYPE_SPIN',seed=0,stepMs=null,lead=0}={}){
   if(!['SOLO','DUEL'].includes(mode))throw new RangeError('Unknown mode');
   if(phase!=='TYPE_SPIN'&&phase!=='NUMBER_SPIN')throw new RangeError('Spin phases only');
-  return Object.freeze({mode,phase,elapsed:0,seed:Math.abs(Math.floor(seed))||0,
+  const step=[0,1].map(i=>{const v=Number(stepMs?.[i]);return v>=40&&v<=400?v:STEP_MS;});
+  return Object.freeze({mode,phase,elapsed:-Math.max(0,Math.min(3000,Number(lead)||0)),
+    stepMs:Object.freeze(step),seed:Math.abs(Math.floor(seed))||0,
     locks:Object.freeze([null,null]),lockedAt:Object.freeze([null,null]),timedOut:false});
 }
 // Which symbol each player's reel shows at this moment.
 function reelIndex(state,player,count){
   if(!count)return 0;
   const locked=state.lockedAt[player];
-  const t=locked==null?state.elapsed:locked;
-  return (state.seed+OFFSETS[player]+Math.floor(t/STEP_MS))%count;
+  const t=Math.max(0,locked==null?state.elapsed:locked);
+  return (state.seed+OFFSETS[player]+Math.floor(t/(state.stepMs?.[player]||STEP_MS)))%count;
 }
 function humans(state){return state.mode==='DUEL'?[0,1]:[0];}
 // `values` is one strip for both players, or [strip0, strip1] when a card
 // gives one player extra faces.
 function stripOf(values,player){return Array.isArray(values?.[0])?values[player]:values;}
 function lock(state,player,values){
-  if(state.phase==='REVEAL'||!humans(state).includes(player)||state.locks[player]!=null)return state;
+  if(state.phase==='REVEAL'||!humans(state).includes(player)||state.locks[player]!=null||state.elapsed<0)return state;
   const locks=[...state.locks],lockedAt=[...state.lockedAt];
   const strip=stripOf(values,player);
   locks[player]=strip[reelIndex(state,player,strip.length)];
@@ -89,12 +101,14 @@ function view(state,player,values){
   return Object.freeze({spinning:!locked,shutter:locked&&!state.ready,
     value:state.ready?state.locks[player]:null,index:reelIndex(state,player,values.length)});
 }
-function secondsLeft(state){return Math.max(0,Math.ceil((LIMIT_MS-state.elapsed)/1000));}
+function secondsLeft(state){return Math.max(0,Math.ceil((LIMIT_MS-Math.max(0,state.elapsed))/1000));}
+function inStakes(state){return state.phase==='NUMBER_SPIN'&&state.elapsed<0;}
 // The order the existing engine expects: player one's stop, then player
 // two's (DUEL). In SOLO the engine answers for the CPU itself.
 function commits(state){
   if(!state.ready)return [];
   return humans(state).map(p=>Object.freeze({player:p,value:state.locks[p]}));
 }
-return Object.freeze({LIMIT_MS,STEP_MS,PHASES,KEYS,playerForKey,start,lock,tick,view,reelIndex,secondsLeft,commits,stripOf});
+return Object.freeze({LIMIT_MS,STEP_MS,TIE_STEP_MS,JAM_STEP_MS,STAKES_MS,PHASES,KEYS,playerForKey,start,stepFor,inStakes,
+  lock,tick,view,reelIndex,secondsLeft,commits,stripOf});
 });

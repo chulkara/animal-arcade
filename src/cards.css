@@ -221,3 +221,7 @@
   .ark-card-emblem{width:28px;height:28px;font-size:15px;right:8px;top:32px;}
 }
 @media(max-height:520px){.game .ark-collection-panel{max-height:96svh}}
+/* the animal's trait (always on in a fight) */
+.ark-card-trait{margin:4px 0 2px;font-size:11px;line-height:1.3;color:inherit;opacity:.92}
+.ark-card-trait b{display:inline-block;margin-right:4px;padding:1px 5px;font-size:9px;letter-spacing:.08em;color:#1a0800;
+  background:linear-gradient(180deg,#fff1b0,#ffb52e 55%,#e0640c);border:1px solid #000}
