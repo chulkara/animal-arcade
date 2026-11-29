@@ -57,6 +57,8 @@
     const s=current();if(!s)return null;
     return battle?.reelInfo?.(player,s.phase==='ATTACK'?'ATTACK':'POWER')||null;
   }
+  const reducedMotion=()=>Boolean(window.__arkade?.getSettings?.()?.reducedMotion||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const effectsOf=(s,i,kind)=>(s.modifiers?.[i]?.effects||[]).filter(e=>e.kind===kind);
   function levelOf(s,i,t){const st=effectsOf(s,i,'stat')[0];return st?.[t]||3;}
   function valueNow(){return activeValues()?.[slotIndex%activeValues().length];}
@@ -73,14 +75,16 @@
     // per-player cadence (tiebreak reroll faster, a jammed reel faster still)
     const stepMs=[0,1].map(p=>flowApi.stepFor?flowApi.stepFor(phase,{tie:s.tieCharge>0,jammed:info[p].jammed}):flowApi.STEP_MS);
     // the stakes beat: both picked attacks shown before the first number spin
-    const lead=phase==='NUMBER_SPIN'&&s.tieCharge===0?(flowApi.STAKES_MS||0):0;
+    // a tie: the animals charge and shove under the plates before the reroll
+    const lead=phase!=='NUMBER_SPIN'?0:s.tieCharge===0?(flowApi.STAKES_MS||0):
+      (reducedMotion()?300:(flowApi.TIE_LEAD_MS||0));
     flow=flowApi.start({mode:s.mode,phase,seed:s.round*3+s.tieCharge,stepMs,lead});
     return flow;
   }
   function paintFlow(){
     const s=current();
     if(!flow||!s||!activeValues(0))return;
-    ui.querySelector('.combat-panel')?.toggleAttribute('data-stakes',Boolean(flowApi.inStakes?.(flow)));
+    ui.querySelector('.combat-panel')?.toggleAttribute('data-stakes',Boolean(flowApi.inStakes?.(flow))&&!(s.tieCharge>0));
     for(const i of [0,1]){
       const box=ui.querySelector('[data-reel-player="'+i+'"]');
       if(!box)continue;
@@ -543,7 +547,7 @@
       // slams across, the loser shatters into spinning shards.
       const shards=Array.from({length:8},(_,k)=>`<em class="fight-shard" style="--k:${k}"></em>`).join('');
       const hit={...e,powers:s.selected.map(x=>x.power)};
-      out.push(`<div class="fight-clash${e.zeroReversal!=null?' is-reversal':''}" data-winner="${e.attacker}" aria-hidden="true"><span class="fight-clash-l">${face(hit,0)}${e.attacker===1?shards:''}</span><span class="fight-clash-r">${face(hit,1)}${e.attacker===0?shards:''}</span></div>`);
+      out.push(`<div class="fight-clash${e.zeroReversal!=null?' is-reversal':''}" data-winner="${e.attacker}" style="--clash-delay:${(e.miracleName?850:0)+400}ms" aria-hidden="true"><span class="fight-clash-l">${face(hit,0)}${e.attacker===1?shards:''}</span><span class="fight-clash-r">${face(hit,1)}${e.attacker===0?shards:''}</span></div>`);
       if(e.zeroReversal!=null)out.push(`<div class="fight-callout fight-callout-zero" aria-hidden="true"><b>ZERO REVERSAL!</b></div>`);
     }
     return out.join('');

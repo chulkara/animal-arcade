@@ -221,24 +221,24 @@
 /* fight-deck.css paints the winner span itself yellow; the octagon i carries the colour now */
 .game.painted-enabled .ark-reference-layout .fight-clash[data-winner] :is(.fight-clash-l,.fight-clash-r){background:none}
 /* slam in from the screen edges (0–16 %), hold (to 50 %) */
-.game.painted-enabled .ark-reference-layout .fight-clash .fight-clash-l{animation:ark-clash-in-l 1.1s cubic-bezier(.2,.9,.3,1.2) both}
-.game.painted-enabled .ark-reference-layout .fight-clash .fight-clash-r{animation:ark-clash-in-r 1.1s cubic-bezier(.2,.9,.3,1.2) both}
+.game.painted-enabled .ark-reference-layout .fight-clash .fight-clash-l{animation:ark-clash-in-l 1.1s cubic-bezier(.2,.9,.3,1.2) var(--clash-delay,0ms) both}
+.game.painted-enabled .ark-reference-layout .fight-clash .fight-clash-r{animation:ark-clash-in-r 1.1s cubic-bezier(.2,.9,.3,1.2) var(--clash-delay,0ms) both}
 @keyframes ark-clash-in-l{0%{transform:translateX(-55vw)}16%,100%{transform:none}}
 @keyframes ark-clash-in-r{0%{transform:translateX(55vw)}16%,100%{transform:none}}
 /* the winner swells to 1.8× and slams across onto the loser (50–68 %):
    one animation on the whole plate (slide in → hold → swell → slam) */
-.game.painted-enabled .ark-reference-layout .fight-clash[data-winner="0"] .fight-clash-l{z-index:2;animation:ark-win-l 1.1s cubic-bezier(.3,.8,.3,1) both}
-.game.painted-enabled .ark-reference-layout .fight-clash[data-winner="1"] .fight-clash-r{z-index:2;animation:ark-win-r 1.1s cubic-bezier(.3,.8,.3,1) both}
+.game.painted-enabled .ark-reference-layout .fight-clash[data-winner="0"] .fight-clash-l{z-index:2;animation:ark-win-l 1.1s cubic-bezier(.3,.8,.3,1) var(--clash-delay,0ms) both}
+.game.painted-enabled .ark-reference-layout .fight-clash[data-winner="1"] .fight-clash-r{z-index:2;animation:ark-win-r 1.1s cubic-bezier(.3,.8,.3,1) var(--clash-delay,0ms) both}
 @keyframes ark-win-l{0%{transform:translateX(-55vw);opacity:1}16%,50%{transform:none}60%{transform:scale(1.8)}68%,90%{transform:translateX(var(--slam)) scale(1.7);opacity:1}100%{transform:translateX(var(--slam)) scale(1.7);opacity:0}}
 @keyframes ark-win-r{0%{transform:translateX(55vw);opacity:1}16%,50%{transform:none}60%{transform:scale(1.8)}68%,90%{transform:translateX(calc(-1 * var(--slam))) scale(1.7);opacity:1}100%{transform:translateX(calc(-1 * var(--slam))) scale(1.7);opacity:0}}
 /* the loser's plate vanishes as it is struck; 8 metal shards spin away */
 .game.painted-enabled .ark-reference-layout .fight-clash[data-winner="0"] .fight-clash-r i,
-.game.painted-enabled .ark-reference-layout .fight-clash[data-winner="1"] .fight-clash-l i{animation:ark-lose 1.1s steps(1) both;filter:grayscale(.6) brightness(.7)}
+.game.painted-enabled .ark-reference-layout .fight-clash[data-winner="1"] .fight-clash-l i{animation:ark-lose 1.1s steps(1) var(--clash-delay,0ms) both;filter:grayscale(.6) brightness(.7)}
 @keyframes ark-lose{0%,67%{opacity:1}68%,100%{opacity:0}}
 .game.painted-enabled .ark-reference-layout .fight-shard{
   --a:calc(var(--k) * 45deg + 20deg);position:absolute;left:50%;top:50%;width:34%;height:30%;margin:-15% 0 0 -17%;
   background:linear-gradient(160deg,#ffffff,#b9c0c9 55%,#6d7480);
-  clip-path:polygon(0 30%,60% 0,100% 55%,40% 100%);opacity:0;animation:ark-shard 1.1s cubic-bezier(.15,.7,.3,1) both}
+  clip-path:polygon(0 30%,60% 0,100% 55%,40% 100%);opacity:0;animation:ark-shard 1.1s cubic-bezier(.15,.7,.3,1) var(--clash-delay,0ms) both}
 @keyframes ark-shard{0%,67%{opacity:0;transform:none}
   68%{opacity:1;transform:rotate(var(--a)) translateX(10%) rotate(0deg)}
   100%{opacity:0;transform:rotate(var(--a)) translateX(380%) rotate(540deg)}}
@@ -246,8 +246,8 @@
 .game.reduce-motion .ark-reference-layout .fight-clash :is(span,i,.fight-shard){animation:none!important}
 /* tie: both silver plates slide in, butt heads, bounce apart and fade (no debris) */
 .game.painted-enabled .ark-reference-layout .fight-clash.is-tie{top:42%}
-.game.painted-enabled .ark-reference-layout .fight-clash.is-tie .fight-clash-l{animation:ark-tie-l .75s cubic-bezier(.2,.9,.3,1.1) both}
-.game.painted-enabled .ark-reference-layout .fight-clash.is-tie .fight-clash-r{animation:ark-tie-r .75s cubic-bezier(.2,.9,.3,1.1) both}
+.game.painted-enabled .ark-reference-layout .fight-clash.is-tie .fight-clash-l{animation:ark-tie-l .75s cubic-bezier(.2,.9,.3,1.1) .4s both}
+.game.painted-enabled .ark-reference-layout .fight-clash.is-tie .fight-clash-r{animation:ark-tie-r .75s cubic-bezier(.2,.9,.3,1.1) .4s both}
 @keyframes ark-tie-l{0%{transform:translateX(-55vw)}16%{transform:translateX(18%)}24%,55%{transform:none;opacity:1}72%{transform:translateX(-34%) rotate(-8deg);opacity:1}100%{transform:translateX(-40%) rotate(-8deg);opacity:0}}
 @keyframes ark-tie-r{0%{transform:translateX(55vw)}16%{transform:translateX(-18%)}24%,55%{transform:none;opacity:1}72%{transform:translateX(34%) rotate(8deg);opacity:1}100%{transform:translateX(40%) rotate(8deg);opacity:0}}
 .game.reduce-motion .ark-reference-layout .fight-clash.is-tie{display:none}

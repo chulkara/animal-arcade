@@ -561,6 +561,7 @@
     // targets, the howl visibly opens the mouth. All changes are reversible.
     const jawBone=(asset.aliases?.RigJaw&&joint.get('RigJaw'))||[...joint.entries()].find(([name])=>
       /(?:^|rig)(?:lower)?jaw|mandible/i.test(name))?.[1]||null;
+    actor.jawBone=jawBone;
     // The source Bear has no modelled mouth interior: opening the jaw only
     // stretches lip skin around an empty hole, which reads as a black box.
     // Build a back-faced "mouth bag" from the muzzle's own triangles, inset a
@@ -908,8 +909,10 @@
       const lvl=reduced()?0:(actor.roarLevel||0);
       if(lvl>0.001){
         updateFacing();
-        addPitch('RigNeck1',.16*lvl);addPitch('RigHead',.26*lvl);addPitch('RigChest',.07*lvl);
-        addPitch('RigJaw',-.2*lvl);
+        // the spin close-up roars at the lens: head nearly level, jaws wide
+        const sp=actor.spinRoar?1:0;
+        addPitch('RigNeck1',(.16-.1*sp)*lvl);addPitch('RigHead',(.26-.2*sp)*lvl);addPitch('RigChest',.07*lvl);
+        addPitch('RigJaw',-(.2+.16*sp)*lvl);
         if(swim){
           // The shark thrashes its head and lashes its tail, jaws agape.
           actor.roarClock=(actor.roarClock||0)+delta;const w=actor.roarClock;
@@ -932,11 +935,19 @@
         updateFacing();addPitch('RigHead',.38*fl);addNeck(strikePitch,.24*fl);
         addPitch('RigLFLeg1',.42*fl);addPitch('RigRFLeg1',.34*fl);
       }
+      // power clash shove (set by clashPose): head and neck driven down into
+      // the other animal (Moose: antlers lowered), chest low, forelegs braced
+      const pu=actor.pushLevel||0;
+      if(pu>.001&&!reduced()){
+        updateFacing();addPitch('RigNeck1',-.2*pu);addPitch('RigHead',-(id==='moose'?.42:.3)*pu);
+        addPitch('RigChest',-.08*pu);addPitch('RigLFLeg1',-.16*pu);addPitch('RigRFLeg1',-.12*pu);
+      }
       // The title roar's mouth light must sit in the mouth: it was never
       // positioned, so it lit a pale disc on the ground at the world origin
       // in every title shot. Leave it to the victory howl while that runs.
       if(actor.mouthLight&&!(actor.howlJaw>0.01)){
-        actor.mouthLight.intensity=2.0*lvl;
+        // (dimmer in the spin close-up: lit from the front, the muzzle washed grey)
+        actor.mouthLight.intensity=(actor.spinRoar?.7:2.0)*lvl;
         if(lvl>0.001&&jawBone)actor.mouthLight.position.copy(jawBone.getWorldPosition(new THREE.Vector3())
           .addScaledVector(strikeFacing,.06).addScaledVector(UP,.04));
         else if(lvl<=0.001)actor.mouthLight.intensity=0;
@@ -1490,15 +1501,20 @@
     if(defender)defender.pivot.visible=view?view.showDefender:true;
     const timing=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
     const victor=Boolean(sequence?.event?.finished&&timing&&sequence.elapsed>=timing.victoryStart&&!reduced());
+    // a tiebreak reroll: both animals glow with the stored charge (arcade)
+    const stNow=!sequence?window.NoahsCombat?.getState?.():null;
+    const tieGlow=stNow?.phase==='POWER'&&stNow.tieCharge>0&&!reduced()?.55+.08*Math.min(4,stNow.tieCharge):0;
     for(const actor of actors){
       const gold=actor===attacker&&sequence?.event?.goldChange&&(view?.active||victor)?1:0;
-      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):0,time||0,gold);
-      if(actor)actor.roarLevel=actor===attacker&&view?view.roar:0;
+      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):tieGlow,time||0,gold);
+      if(actor){actor.roarLevel=actor===attacker&&view?view.roar:0;actor.spinRoar=false;}
     }
     // the animal in the spin close-up growls (head up, jaw parted / antler toss)
     if(!sequence&&spinFeature&&!reduced()){
       const a=spinFeature.age;
-      spinFeature.actor.roarLevel=.55*Math.min(1,a/260)*(a>1150?Math.max(0,1-(a-1150)/300):1);
+      // a full open-mouthed roar at the lens (arcade spin close-ups)
+      spinFeature.actor.roarLevel=Math.min(1,a/180)*(a>1150?Math.max(0,1-(a-1150)/300):1);
+      spinFeature.actor.spinRoar=true;
     }
     // Super Miracle keeps its full cosmic sky; the ordinary launch is a warm
     // half-strength wash so the forest still reads as the same daylight place.
@@ -2005,11 +2021,121 @@
   // Blocking is separate from each native/model animation: a repeatable
   // signature strike brings the attacker to the contact point, then lets the
   // victim react on its own rig, whatever animal is defending.
+  // ---- Roar rings (arcade spin close-ups): soft translucent rings burst
+  // from the roaring animal's mouth and travel out along its gaze; P1 green,
+  // P2 blue. World-space, pooled, additive; nothing when motion is reduced.
+  const roarRings=[];let ringTex=null,ringGeo=null;
+  function ringTexture(){
+    const c=document.createElement('canvas');c.width=c.height=128;
+    const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
+    r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.6,'rgba(255,255,255,0)');
+    r.addColorStop(.8,'rgba(255,255,255,.35)');r.addColorStop(.93,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=r;g.fillRect(0,0,128,128);
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+  }
+  function spawnRing(actor){
+    let ring=roarRings.find(r=>!r.mesh.visible);
+    if(!ring){
+      ringTex||=ringTexture();ringGeo||=new THREE.CircleGeometry(1,64);
+      const mat=new THREE.MeshBasicMaterial({map:ringTex,transparent:true,depthWrite:false,
+        blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+      ring={mesh:new THREE.Mesh(ringGeo,mat),age:0};ring.mesh.renderOrder=6;ring.mesh.frustumCulled=false;
+      scene.add(ring.mesh);roarRings.push(ring);
+    }
+    const H=cinematics.SOLO_SCALE?.[actor.id]||1;
+    const origin=(actor.jawBone||actor.joint?.get?.('RigHead'))?.getWorldPosition(new THREE.Vector3())||
+      actor.pivot.getWorldPosition(new THREE.Vector3()).setY(1.2*H);
+    const dir=new THREE.Vector3(0,0,1).applyQuaternion(actor.orientation.getWorldQuaternion(new THREE.Quaternion()));
+    dir.y=.12;dir.normalize();
+    ring.origin=origin;ring.dir=dir;ring.H=H;ring.age=0;ring.owner=actor;
+    ring.mesh.material.color.set(actor.slot===0?0x5cff4a:0x6cc8ff);
+    ring.mesh.visible=true;
+  }
+  function paintRoarRings(dt){
+    if(!THREE||!scene)return;
+    const a=!sequence&&spinFeature&&!reduced()?spinFeature.actor:null;
+    if(a&&(a.roarLevel||0)>.55){
+      a.ringClock=(a.ringClock??.2)+dt;
+      if(a.ringClock>=.2){a.ringClock=0;spawnRing(a);}
+    }else if(a)a.ringClock=.2;
+    for(const r of roarRings){
+      if(!r.mesh.visible)continue;
+      r.age+=dt;const u=r.age/.8;
+      // a cut to the other animal takes this one's rings with it
+      if(u>=1||!a||r.owner!==a){r.mesh.visible=false;continue;}
+      const o=1-Math.pow(1-u,2.2);
+      // born just clear of the muzzle (a bright rim on the face washed it out)
+      r.mesh.position.copy(r.origin).addScaledVector(r.dir,(.3+.38*o)*r.H);
+      r.mesh.lookAt(r.mesh.position.clone().add(r.dir));
+      r.mesh.scale.setScalar((.24+.46*o)*r.H);
+      r.mesh.material.opacity=.8*Math.pow(1-u,1.2)*Math.min(1,u*6);
+    }
+  }
+  // ---- Power clash (CLASH_MS): both animals charge in, meet head to head
+  // and shove under the number plates. A hit plays it in the film's first
+  // titleIn ms; a tie plays it on its own before the reroll. Absolute
+  // positions from the clash clock, never accumulated per frame.
+  let tieClash=null,tieClashKey='',clashImpact=0;
+  function clashPose(state,u,tie,winner){
+    const a0=actors[0],a1=actors[1];
+    if(!a0?.model||!a1?.model||!cinematics?.powerClash)return false;
+    const P=cinematics.powerClash(u,{tie});
+    if(state.gap==null){
+      // measured once, at the marks: the leading bone + snout/antler margin
+      for(const a of [a0,a1])a.pivot.position.x=a.baseX;
+      const s0=cinematics.SOLO_SCALE?.[a0.id]||1,s1=cinematics.SOLO_SCALE?.[a1.id]||1;
+      const front=extent(a0,1,'max')+REACH[a0.id]*s0,near=extent(a1,1,'min')-REACH[a1.id]*s1;
+      state.gap=Number.isFinite(near-front)?Math.max(0,near-front):0;
+    }
+    const half=state.gap/2+.03,wdir=winner===0?1:winner===1?-1:0;
+    [a0,a1].forEach((a,i)=>{
+      const dir=i===0?1:-1;
+      a.pivot.position.x=a.baseX+dir*(P.approach*half+P.recoil)+P.sway+wdir*P.gain;
+      a.pushLevel=P.pushing?Math.min(1,(u-cinematics.CLASH_MS.charge)/160):P.approach>.7?(P.approach-.7)/.3*.5:0;
+      // legs churn on the charge, then dig in slowly while they shove
+      const want=P.approach<=0?'idle':P.running?'run':'push';
+      if(a.clashClip!==want){
+        if(want==='idle')a.native('idle',.12);
+        else if(a.clashClip!=='run'&&a.clashClip!=='push')a.native('run',.1);
+        if(a.current)a.current.timeScale=want==='push'?.38:1.15;
+        a.clashClip=want;
+      }
+    });
+    clashImpact=P.impact;
+    return !P.done;
+  }
+  function endClash(state,{attacker=null}={}){
+    for(const a of actors){if(!a)continue;a.pivot.position.x=a.baseX;a.pushLevel=0;
+      if(a.clashClip){a.clashClip=null;a.native(a===attacker&&a.asset?.clips?.angry?'angry':'idle',.1);}}
+    clashImpact=0;if(state)state.over=true;
+  }
+  function applyTieClash(dt){
+    const st=window.NoahsCombat?.getState?.(),e=st?.lastEvent;
+    if(sequence||reduced()||!st){if(tieClash&&!tieClash.over)endClash(tieClash);tieClash=null;return;}
+    if(st.phase==='POWER'&&e?.kind==='TIE'){
+      const key=[st.session?.bout,e.round,e.charge].join(':');
+      if(key!==tieClashKey){tieClashKey=key;tieClash={u:0,gap:null,over:false};}
+    }
+    if(!tieClash||tieClash.over)return;
+    // game time (frame dt), like the film clock: in step on a slow machine
+    tieClash.u+=dt*1000;
+    if(st.phase!=='POWER'||!clashPose(tieClash,tieClash.u,true,null))endClash(tieClash);
+  }
   function applyBlocking(){
     if(!sequence||reduced())return;
     const {event}=sequence,attacker=actors[event.attacker],defender=actors[event.defender];
     const timing=cinematics.duration(event,nativeLength(event));
     const actionElapsed=sequence.elapsed-timing.actionLead;
+    // The film opens on the power clash (after any Miracle beat).
+    if(sequence.solo&&timing.titleIn!=null){
+      const u=sequence.elapsed-timing.miracleLead;
+      if(u>=0&&sequence.elapsed<timing.titleIn&&!sequence.clash?.over){
+        sequence.clash||={gap:null,over:false};
+        clashPose(sequence.clash,u,false,event.attacker);
+        return;
+      }
+      if(sequence.clash&&!sequence.clash.over)endClash(sequence.clash,{attacker});
+    }
     // Before a signature hit, hold weight low and settle into the pose.
     if(actionElapsed<0){
       if(attacker)bodyHalf(attacker);if(defender)bodyHalf(defender); // measured standing
@@ -2153,12 +2279,18 @@
     if(!st||st.phase!=='POWER'||screen()!=='BATTLE_PLAY'||bearReview||!actors[0]?.model||!actors[1]?.model)return null;
     const key=[st.session?.bout,st.round,st.tieCharge].join(':'),now=performance.now();
     if(key!==spinKey){spinKey=key;spinAt=now;}
+    // a tie's clash holds the low side view; the close-ups start after it
+    if(tieClash&&!tieClash.over){spinAt=now;return {x:0,y:1.9,z:9.6,targetX:0,targetY:1.15,zoom:1.02,shot:'tieclash'};}
     const t=now-spinAt;if(t<700)return null;
     const k=Math.floor((t-700)/1500)%2,age=(t-700)%1500;
     const actor=actors[k],H=cinematics.SOLO_SCALE?.[actor.id]||1,X=k===0?-2.02:2.02,f=k===0?1:-1;
     spinFeature={actor,age};
-    // low 3/4 front, the head and forequarters filling the frame
-    return {x:X+f*3.1*H,y:1.05*H,z:3.3*H,targetX:X+f*.55*H,targetY:1.2*H,zoom:1,beat:'SPIN',shot:'spin'+k};
+    // 3/4 front at head height, the roaring head and chest filling the frame
+    // (the arcade's spin close-ups): aimed at the live head bone
+    const head=actor.joint?.get?.('RigHead')?.getWorldPosition(new THREE.Vector3());
+    const hx=Number.isFinite(head?.x)?head.x:X+f*.9*H,hy=Number.isFinite(head?.y)?head.y:1.25*H;
+    const far=actor.id==='moose'?1.3:1; // room for the antlers
+    return {x:hx+f*2.3*H*far,y:hy-.1*H+(far-1)*.6,z:2.6*H*far,targetX:hx-f*.35*H,targetY:hy-.28*H+(far-1)*.5,zoom:1,beat:'SPIN',shot:'spin'+k};
   }
   function applyCamera(dt){
     if(!camera||!THREE||!cameraLook)return;
@@ -2218,6 +2350,11 @@
           filmCamera.position.addScaledVector(right,.11*k*sc);filmCamera.position.y+=.07*k*sc*(wants.slam?3:1);}
       }
       else if(wants?.lunge>0)applyLunge(event,wants.lunge);
+      if(clashImpact>0&&(wants?.shot==='clash'||wants?.shot==='tieclash')&&!reduced()){
+        const right=new THREE.Vector3(1,0,0).applyQuaternion(filmCamera.quaternion);
+        filmCamera.position.addScaledVector(right,.06*clashImpact*Math.sin(performance.now()/16));
+        filmCamera.position.y+=.05*clashImpact;
+      }
       if(wants?.angle&&!reduced())filmCamera.rotateZ(wants.angle);
       if(wants?.beat==='VICTORY')fitVictoryInFrame(event,wants);
       applyThump(sequence?.elapsed??0);
@@ -2409,10 +2546,12 @@
       if(sequence.elapsed>=start)winner.sharkVictory(sequence.elapsed-start);
     }
     applyBlocking();
+    applyTieClash(dt);
     // The finishing actor has already received native FBX and additive
     // howl joints at this point. Ground those final posed hind feet now.
     if(winner?.id==='bear'&&sequence.finished)winner.groundHindFeet();
     applyCamera(dt);
+    paintRoarRings(dt); // after the camera: a cut takes the old animal's rings at once
     paintSolo(time);
     paintEffects();
     paintFocusLight();

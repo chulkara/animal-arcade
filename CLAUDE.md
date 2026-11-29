@@ -307,6 +307,31 @@ Forwarded spec, built on G/T/P (not rules v2); ✦ stays the Gold Change.
   fixed delay (the game clock runs slower than wall time under load).
 Full notes: docs/phase4-cards.md.
 
+## Arcade fidelity pass 1 (2026-11-29; USER PRIORITY: look & feel of the
+## animations and fights identical to the arcade first, numbers second)
+Reference: the user's `Downloads/BearandMooseinAnimalKaiser.mp4` (the real
+arcade, Bear vs Moose, 10 s) + `TiedAKanimation.mp4` (Tiger vs Elephant tie).
+Beats there: FIGHT! wide → number spin with close-up ROARS (mouth wide,
+concentric sound rings: Bear green, Moose blue) → both lock → the two
+animals CHARGE into the middle and shove head to head (antlers down) while
+the two silver number plates slam together over them → tie: plates fly
+apart, cut back to both on their marks, both glowing, Tiebreaker Charge,
+reroll.
+- Power clash: `CLASH_MS`/`powerClash(u,{tie})` (cinematics core, pure,
+  tested). A hit film opens with it (`SOLO_MS.titleIn` = 1500, lead +400);
+  a tie plays it on its own (`applyTieClash`, game time) and the reroll
+  waits `TIE_LEAD_MS` 1300. Runtime `clashPose`: gap measured once from
+  live bones + REACH; run clip on the charge, slowed to a dig-in on the
+  shove; `pushLevel` lowers head/neck (Moose antlers); impact shake.
+  DOM plates start 400 ms in (`--clash-delay`, + 850 after a Miracle beat).
+- Spin close-ups: aimed at the live head bone (Moose further back for its
+  antlers); full roar (`spinRoar`: head near level, jaw wide, dim mouth
+  light) with pooled additive `roarRings` from the jaw, P1 green / P2 blue,
+  cleared on the cut (`paintRoarRings` runs after the camera).
+- Tiebreak reroll: both animals carry the aura rim (`tieGlow`).
+- Known order difference: the arcade plays a Miracle card's splash AFTER
+  the clash; ours still plays it before (miracleLead first).
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly

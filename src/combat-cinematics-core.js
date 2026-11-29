@@ -96,7 +96,31 @@ const DISPLAY_SCALE=50;
 // Body height relative to the Bear, so framing fits each animal.
 // The shark swims ~0.9 m up, so its body sits higher in the frame.
 const SOLO_SCALE=Object.freeze({bear:1,moose:1.18,shark:1.12});
-const SOLO_MS=Object.freeze({titleIn:1100,lead:2880,lunge:170,
+// Power clash (2026-11-29, from the arcade's own Bear vs Moose footage):
+// when both numbers lock, the two animals charge into the middle, meet head
+// to head and shove while the number plates slam together over them. Hits
+// play it in the first titleIn ms of the film; a tie plays it on its own,
+// then both back off to their marks before the reroll spins.
+const CLASH_MS=Object.freeze({charge:420,hit:1500,tie:1300,retreat:450,plates:400,win:900,winLen:500});
+function powerClash(u,{tie=false}={}){
+  const total=tie?CLASH_MS.tie:CLASH_MS.hit,c=CLASH_MS.charge;
+  const t=clamp(Number(u)||0,0,total),since=Math.max(0,t-c);
+  // accelerating run into the collision
+  const charge=t<c?Math.pow(t/c,1.6):1;
+  // a tie: the arcade cuts back to both animals on their marks after the
+  // plates fly apart (no backwards run)
+  const r0=total-CLASH_MS.retreat;
+  const retreat=tie&&t>=r0?1:0;
+  // the hit knocks both heads back a little, then they lean in and shove
+  const recoil=t<c?0:-.11*(1-ease(since/150));
+  const sway=t<c?0:.05*Math.sin(since/1000*2*Math.PI*4.2)*Math.min(1,since/220)*(1-retreat);
+  // the winner drives the loser back before the film takes over
+  const gain=tie?0:.32*ease((t-CLASH_MS.win)/CLASH_MS.winLen);
+  const impact=t>=c&&t<c+120?1-(t-c)/120:0;
+  return Object.freeze({approach:charge*(1-retreat),recoil:recoil*(1-retreat),sway,gain,impact,
+    running:t<c,pushing:t>=c&&!retreat,total,done:t>=total});
+}
+const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:2880+(CLASH_MS.hit-1100),lunge:170,
   hitStop:110,launchDelay:330,launch:720,land:1500,ret:300,pop:950,koHold:1250,downHold:450,getUp:700,whiteOut:60,impact:240,redFade:400,
   // Resurrection: HP drains to 0 on the landing, holds there, then the victim
   // rises as RESURRECTION! erupts and the bar refills (reviveAt).
@@ -481,7 +505,8 @@ function camera(event,elapsed,nativeMs){
     // The Moose's antlers stand well above its back: pull the strike shots
     // back so they never clip the top of the frame.
     const Hc=H*(event.attackerId==='moose'?1.16:1);
-    if(beat.shot==='clash'){x=0;targetX=0;y=2.6;z=11.6;targetY=1.25;zoom=1.02;}
+    // low side view of the two animals meeting in the middle (arcade framing)
+    if(beat.shot==='clash'){x=0;targetX=0;y=1.9;z=9.6;targetY=1.15;zoom=1.02;}
     else if(beat.shot==='soloTitle'){
       // Low profile push-in on the arena stage under the title card.
       const p=ease((beat.local-T.titleIn)/Math.max(1,T.actionLead-T.titleIn));
@@ -774,5 +799,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,DISPLAY_SCALE,soloSpec,rankLine,soloView,panel});
+  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
 });

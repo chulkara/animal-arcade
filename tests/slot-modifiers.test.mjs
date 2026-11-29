@@ -214,3 +214,22 @@ test('the film title shows the real move level, not a fixed one',()=>{
   assert.equal(cine.rankLine(ev),'LV.5 SIGNATURE');
   assert.equal(cine.rankLine({...ev,level:null}),cine.soloSpec(ev).rank);
 });
+
+test('power clash: charge into a collision, shove, the winner gains ground; a tie cuts back to the marks',()=>{
+  const cine=require('../src/combat-cinematics-core.js');
+  const C=cine.CLASH_MS;
+  assert.equal(cine.SOLO_MS.titleIn,C.hit,'a hit film opens on the clash');
+  assert.equal(flow.TIE_LEAD_MS,C.tie,'the reroll waits for the tie clash');
+  const at=(u,tie)=>cine.powerClash(u,{tie});
+  assert.equal(at(0).approach,0);assert.ok(at(0).running);
+  assert.ok(at(C.charge/2).approach<.5,'accelerates into the hit');
+  assert.equal(at(C.charge).approach,1);assert.equal(at(C.charge).impact,1);assert.ok(at(C.charge+10).pushing);
+  assert.ok(at(C.charge+40).recoil<0,'heads knocked back on impact');
+  assert.equal(at(C.charge+400).impact,0);
+  assert.equal(at(C.win-1).gain,0);assert.ok(Math.abs(at(C.hit).gain-.32)<1e-9,'the winner drives the loser back');
+  assert.ok(at(C.hit).done);
+  for(let u=0;u<=C.hit;u+=25){const p=at(u);assert.ok(Math.abs(p.sway)<=.05+1e-9);}
+  assert.equal(at(C.tie-C.retreat-1,true).approach,1);
+  assert.equal(at(C.tie-C.retreat,true).approach,0,'back on their marks');
+  assert.equal(at(C.tie,true).gain,0);assert.ok(at(C.tie,true).done);
+});
