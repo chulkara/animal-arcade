@@ -158,6 +158,9 @@
         burst(.27,.085,4800,.26);break;
       // Miracle film: the pillar shoots up, the star flares, the phenomenon
       // rumbles in, and its blast
+      // the damage tally: a bright tick per chip, a thump for the total
+      case 'tallyTick':tone(1568,.06,'square',.035);tone(2349.3,.05,'sine',.03,.01);break;
+      case 'tallyTotal':tone(196,.35,'triangle',.12);tone(392,.25,'square',.05);burst(.25,.08,1800);break;
       case 'miracleRise':sweep(140,1100,1.1,'sawtooth',.06);sweep(280,2200,1.1,'triangle',.05,.05);burst(1.1,.07,5200);break;
       case 'miracleStar':[1318.5,1760,2349.3,2637,3520].forEach((f,i)=>tone(f,.5,'sine',.05,i*.06));tone(659.3,.9,'triangle',.05,.1);break;
       case 'miracleRumble':sweep(48,36,2.8,'sawtooth',.09);sweep(72,60,2.8,'triangle',.07,.2);burst(2.6,.06,300,.1);break;

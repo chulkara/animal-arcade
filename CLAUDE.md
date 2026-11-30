@@ -398,9 +398,22 @@ boulders) → the victim in the sky, falling → back to the arena.
   `makeOrbs`) gather at the attacker's leading bone in the power beat; the
   victim jolts (`flinchLevel`) under the hit and the cross. Last pop
   "GOLD DAMAGE!".
-- Still from the references, not built: the arcade's tally — many small
-  hit numbers popping fast on the victim, then their total and a labelled
-  bonus ("Tiebreaker Damage" style) over a white-washed HUD.
+
+## Damage tally (2026-11-30; Shark 5S3E5EYvZt4 46.4–47.6 s)
+The arcade shows a strike as a burst of small EQUAL hit numbers on the
+victim (6 × 210), then their sum (1260) big, with the bonus that lifted the
+red total under the health bar (2100) named underneath ("… Damage").
+- `tally(event,timing)` (cinematics core, pure, tested): chip count by move
+  (`TALLY_CHIPS` G3 T5 P6 ✦8 gold-art 9 miracle 10), chip value = damage ÷
+  the named bonus multipliers (`tallyBonus`: tie → TIEBREAK DAMAGE!, ✦ →
+  GOLD / SUPER MIRACLE / MIRACLE DAMAGE!, passive → "<NAME> BONUS!",
+  doubled → DOUBLE DAMAGE!) ÷ count, floored to 10 on screen; with no named
+  bonus the big number is the damage itself. Chips burst ≤ 95 ms apart only
+  while the victim is on screen (contact→flight; Gold art hit beat + cross/
+  launch; Miracle blast); the total pops at landAt+60 with a white bloom.
+- DOM: 12 `.ark-chip` + one `.ark-total` in `.ark-hitpops` (the old three
+  per-blow pops are gone; `event.hits` stays for the HUD/tests). Audio
+  `tallyTick` per chip, `tallyTotal`.
 
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that

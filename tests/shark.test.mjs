@@ -134,6 +134,6 @@ test('launch roll stays about the body length while it yaws (no sitting/headstan
   assert.match(src,/defender\.pivot\.rotation\.set\(th,yw,0,'YXZ'\)/);
   // a swimmer spins about its own length in the swim group, never end over end on the pivot
   assert.match(src,/defender\.swim\.rotation\.z\+=th/);
-  // multi-hit pops: each one is gone before the next pops
-  assert.match(readFileSync('src/combat-cinematics.js','utf8'),/Math\.min\(550,at\[i\+1\]-at\[i\]\)/);
+  // hit numbers are the arcade tally now (tests/miracle-film.test.mjs)
+  assert.match(readFileSync('src/combat-cinematics.js','utf8'),/api\.tally\(event,timing\)/);
 });

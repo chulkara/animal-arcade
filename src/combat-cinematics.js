@@ -51,7 +51,11 @@ function createOverlay(){
   '<div class="ark-cinema-total" data-ark-dmg-total></div>'+
   // comeback / ✦ cut-ins (driven from film time in draw())
   '<div class="ark-falling-star" aria-hidden="true"><i></i></div><div class="ark-xslash" aria-hidden="true"><i></i><i></i></div>'+
-  '<div class="ark-hitpops" aria-hidden="true"><b data-ark-hitpop="0"></b><b data-ark-hitpop="1"></b><b data-ark-hitpop="2"></b></div>'+
+  // the damage tally: a burst of small equal hit numbers on the victim, then
+  // their sum with the bonus named underneath (combat-cinematics-core tally)
+  '<div class="ark-hitpops" aria-hidden="true"><i class="ark-tally-wash"></i>'+
+  Array.from({length:12},(_,i)=>'<b class="ark-chip" data-ark-chip="'+i+'"></b>').join('')+
+  '<b class="ark-total" data-ark-total></b></div>'+
   '<div class="ark-callin ark-callin-focus" data-ark-callin="focus" aria-hidden="true"><i data-ark-focus-portrait></i><b>FOCUS!!</b></div>'+
   '<div class="ark-callin ark-callin-guard" data-ark-callin="guard" aria-hidden="true"><b>FOCUS GUARD!</b><small></small></div>'+
   '<div class="ark-callin ark-callin-revive" data-ark-callin="revive" aria-hidden="true"><b>RESURRECTION!</b><small></small></div>'+
@@ -196,7 +200,7 @@ function draw(time){
      const total=overlay.querySelector('[data-ark-dmg-total]');if(total)total.textContent=dmg?String(dmg):'';
      const a=overlay.querySelector('[data-ark-dmg-a]'),b=overlay.querySelector('[data-ark-dmg-b]');
      if(a)a.textContent=dmg?String(dmg):'';if(b)b.textContent='';
-     overlay.querySelectorAll('[data-ark-hitpop]').forEach(el=>{el.textContent='';el.dataset.placed='';});
+     overlay.querySelectorAll('[data-ark-chip],[data-ark-total]').forEach(el=>{el.textContent='';el.dataset.placed='';el.style.opacity='0';});
      const portrait=overlay.querySelector('[data-ark-focus-portrait]');
      if(portrait){const src=window.NoahsArena3D?.getPortrait?.(event.defenderId)||
        (window.NoahsRoster?.ANIMALS?.[event.defenderId]?.art||'./assets/bear-placeholder.svg');
@@ -254,41 +258,57 @@ function draw(time){
  // Damage pop, from film time (deterministic, frame-accurate in review):
  // scale .6 → 1.15 → 1 in 180 ms, drift up, fade before the return cut.
  if(solo?.active){
-   // Each blow's number pops AT its blow, on the victim, at its own spot:
-   // 1st on the contact freeze, 2nd mid-flight (3-hit moves), last on the
-   // ground slam. Each floats up 32 px; red total under the HP = their sum.
-   const hits=(event.hits?.length?event.hits:[event.damage||event.previewDamage||0]).map(v=>Math.max(0,Math.round(v))*(api.DISPLAY_SCALE||1));
-   const n=Math.min(3,hits.length),contactHit=timing.actionLead+timing.contact+20;
-   const at=n===1?[timing.landAt]:n===2?[contactHit,timing.landAt]:
-     timing.gold?[timing.titleIn+(api.GOLD_FILM||[]).slice(0,4).reduce((a,x)=>a+x[1],0)+60,timing.launchAt+20,timing.landAt]:
-     [contactHit,timing.miracle?timing.launchAt+520:timing.launchAt+.45*(timing.landAt-timing.launchAt),timing.landAt];
-   const OFF=n===1?[[0,0]]:n===2?[[-.06,.05],[.04,-.04]]:[[-.07,.05],[.07,-.05],[0,0]];
-   const age=elapsed-(timing.landAt||0);
-   overlay.querySelectorAll('[data-ark-hitpop]').forEach((el,i)=>{
-     if(i>=n||reduce()){el.style.opacity='0';return;}
-     // a blow's number is gone by the time the next one pops (they overlapped)
-     const a=elapsed-at[i],last=i===n-1,life=last?(event.resurrected?550:api.SOLO_MS.pop):Math.max(120,Math.min(550,at[i+1]-at[i]));
+   // The damage tally (arcade): small equal hit numbers burst on the victim
+   // as the blows land, then one big number (their sum) at the landing with
+   // the bonus that lifted the red total under the health bar named under it.
+   const T=api.tally?api.tally(event,timing):null;
+   const popAt=()=>{const p=window.NoahsArena3D?.getPopAnchor?.();
+     return {x:p&&Number.isFinite(p.x)?p.x:(event.defender===1?.7:.3),y:p&&Number.isFinite(p.y)?p.y:.35};};
+   const place=(el,a,dx,dy)=>{
+     if(a<90||!el.dataset.placed){const p=popAt();
+       el.style.left=(Math.min(.9,Math.max(.1,p.x+dx))*100).toFixed(1)+'%';
+       el.style.top=(Math.min(.8,Math.max(.12,p.y+dy))*100).toFixed(1)+'%';
+       if(a>=90)el.dataset.placed='1';}
+   };
+   overlay.querySelectorAll('[data-ark-chip]').forEach((el,i)=>{
+     const c=T?.chips?.[i];
+     if(!c||reduce()){el.style.opacity='0';return;}
+     const a=elapsed-c.at,life=api.TALLY_MS?.chip||420;
      if(a<0||a>=life){el.style.opacity='0';if(a<0)el.dataset.placed='';return;}
-     if(el.textContent!==String(hits[i]))el.textContent=String(hits[i]);
-     // from the second blow on, a hit counter under the number, so two equal
-     // numbers in a row read as two hits, not one lingering pop
-     el.dataset.n=last&&timing.miracle?'MIRACLE DAMAGE!':last&&timing.gold?'GOLD DAMAGE!':i>0?(i+1)+' HITS!':'';
-     if(a<90||!el.dataset.placed){
-       const p=window.NoahsArena3D?.getPopAnchor?.();
-       const x=p&&Number.isFinite(p.x)?p.x:(event.defender===1?.7:.3),y=p&&Number.isFinite(p.y)?p.y:.35;
-       el.style.left=(Math.min(.9,Math.max(.1,x+OFF[i][0]))*100).toFixed(1)+'%';
-       el.style.top=(Math.min(.8,Math.max(.12,y+OFF[i][1]))*100).toFixed(1)+'%';
-       if(a>=90)el.dataset.placed='1';
-     }
-     const sc=a<80?.6+.6*a/80:a<180?1.2-.2*(a-80)/100:1;
-     const fade=Math.min(200,life*.4);
-     el.style.opacity=String(a<40?a/40:a>life-fade?Math.max(0,(life-a)/fade):1);
-     el.style.transform='translate(-50%,-50%) translateY('+(-32*a/life).toFixed(1)+'px) scale('+sc.toFixed(3)+')';
+     if(el.textContent!==String(c.value))el.textContent=String(c.value);
+     place(el,a,c.dx,c.dy);
+     const sc=a<60?.5+.65*a/60:a<140?1.15-.15*(a-60)/80:1;
+     el.style.opacity=String(a<30?a/30:a>life-140?Math.max(0,(life-a)/140):1);
+     el.style.transform='translate(-50%,-50%) translateY('+(-26*a/life).toFixed(1)+'px) scale('+sc.toFixed(3)+')';
    });
+   const tot=overlay.querySelector('[data-ark-total]');
+   if(tot){
+     const a=T?elapsed-T.totalAt:-1,life=T?.totalLife||950;
+     if(!T||reduce()||a<0||a>=life){tot.style.opacity='0';if(a<0)tot.dataset.placed='';}
+     else{
+       if(tot.textContent!==String(T.sum))tot.textContent=String(T.sum);
+       tot.dataset.n=T.label||'';
+       place(tot,a,0,-.02);
+       const sc=a<90?.4+.9*a/90:a<200?1.3-.3*(a-90)/110:1;
+       const fade=Math.min(220,life*.35);
+       tot.style.opacity=String(a<40?a/40:a>life-fade?Math.max(0,(life-a)/fade):1);
+       tot.style.transform='translate(-50%,-50%) translateY('+(-18*a/life).toFixed(1)+'px) scale('+sc.toFixed(3)+')';
+     }
+     // a white bloom behind the big number as it lands
+     const w=a>=0&&a<420&&!reduce()?(a<60?a/60:1-(a-60)/360)*.5:0;
+     overlay.style.setProperty('--tally-wash',w.toFixed(3));
+     if(T&&!reduce()&&a>=0){const p=popAt();overlay.style.setProperty('--tally-x',(p.x*100).toFixed(1)+'%');overlay.style.setProperty('--tally-y',(p.y*100).toFixed(1)+'%');}
+   }
+   if(!rehearsal&&!reduce()&&T){
+     // a tick per chip, a thump for the total
+     T.chips.forEach((c,i)=>{if(elapsed>=c.at&&elapsed<c.at+120&&!sequence['cue_chip'+i]){sequence['cue_chip'+i]=true;window.NoahsAudio?.cue('tallyTick');}});
+     if(elapsed>=T.totalAt&&elapsed<T.totalAt+200&&!sequence.cue_total){sequence.cue_total=true;window.NoahsAudio?.cue('tallyTotal');}
+   }
    overlay.style.setProperty('--pop-op','0');
    // cut-ins, all from film time
    const win=(a,b,fade=120)=>elapsed<a||elapsed>=b?0:Math.min(1,(elapsed-a)/fade,(b-elapsed)/fade);
    const contactAt=timing.actionLead+timing.contact;
+   const age=elapsed-(timing.landAt||0);
    overlay.style.setProperty('--callin-focus',!reduce()&&event.focusGuard?win(contactAt-520,contactAt,70).toFixed(3):'0');
    // with a Resurrection the guard tag clears before the 0-HP hold
    overlay.style.setProperty('--callin-guard',event.focusGuard?win(timing.landAt+120,timing.landAt+(event.resurrected?620:1100)).toFixed(3):'0');

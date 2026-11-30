@@ -591,9 +591,15 @@
 @media (prefers-reduced-motion:reduce){.ark-falling-star,.ark-xslash{display:none}}
 .game.reduce-motion :is(.ark-falling-star,.ark-xslash){display:none}
 
-.ark-hitpops b[data-n]:not([data-n=""])::after{content:attr(data-n);display:block;text-align:center;margin-top:.1em;
-  font-size:.34em;letter-spacing:.08em;font-style:italic;color:#9ff2ff;-webkit-text-fill-color:#9ff2ff;
-  text-shadow:2px 0 0 #00222e,-2px 0 0 #00222e,0 2px 0 #00222e,0 -2px 0 #00222e}
+.ark-hitpops b[data-n]:not([data-n=""])::after{content:attr(data-n);display:block;text-align:center;margin-top:.12em;
+  font-size:.3em;letter-spacing:.06em;font-style:italic;color:#ff9a2a;-webkit-text-fill-color:#ff9a2a;
+  text-shadow:2px 0 0 #2a0c00,-2px 0 0 #2a0c00,0 2px 0 #2a0c00,0 -2px 0 #2a0c00}
+/* the tally: small chips (one per blow) burst on the victim, then the total */
+.ark-hitpops b.ark-chip{font-size:clamp(22px,2.7vw,40px);
+  filter:drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000) drop-shadow(0 3px 0 #000)}
+.ark-hitpops b.ark-total{font-size:clamp(52px,7vw,104px);z-index:2}
+.ark-tally-wash{position:absolute;inset:0;opacity:var(--tally-wash,0);pointer-events:none;
+  background:radial-gradient(circle at var(--tally-x,50%) var(--tally-y,40%),rgba(255,255,255,.95) 0 6%,rgba(255,250,230,.55) 18%,transparent 46%)}
 
 /* the post-match buttons fade in over the held, roaring winner */
 .ark-reference-layout.ark-cinematic-active[data-vic-controls="1"] .combat-finish{

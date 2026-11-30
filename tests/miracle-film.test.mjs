@@ -108,3 +108,30 @@ test('the engine flags only the first Miracle of the bout as fresh',()=>{
   assert.equal(marks[0].miracleFresh,true);
   assert.ok(marks.length>=2);assert.equal(marks[1].miracleFresh,false);
 });
+
+test('the damage tally: a burst of equal chips, then their sum with the bonus named',()=>{
+  const base={attacker:0,defender:1,attackerId:'shark',defenderId:'bear',move:'T',technique:'T',damage:42,hits:[21,21]};
+  // a tiebreak: the chips divide the damage before the tie bonus; the big
+  // number is their sum and the red total (the real damage) is larger
+  const tie={...base,mult:{level:1,slot:1,tie:1.25,gold:1,ability:1}},Tt=director.duration(tie),t=director.tally(tie,Tt);
+  assert.equal(t.chips.length,director.TALLY_CHIPS.T);
+  assert.ok(t.chips.every(c=>c.value===t.chips[0].value&&c.value%10===0));
+  assert.equal(t.sum,t.chips[0].value*t.chips.length);
+  assert.equal(t.total,42*director.DISPLAY_SCALE);
+  assert.ok(t.sum<t.total&&t.label==='TIEBREAK DAMAGE!');
+  // fast, in order, from the blow, all before the total at the landing
+  for(let i=1;i<t.chips.length;i++)assert.ok(t.chips[i].at>t.chips[i-1].at&&t.chips[i].at-t.chips[i-1].at<=95);
+  assert.ok(t.chips[0].at>=Tt.actionLead+Tt.contact&&t.chips.at(-1).at<t.totalAt&&t.totalAt>=Tt.landAt);
+  assert.equal(new Set(t.chips.map(c=>c.dx+','+c.dy)).size,t.chips.length,'each chip at its own spot');
+  // no named bonus: the big number is simply the damage
+  const plain=director.tally({...base,mult:{tie:1,gold:1,ability:1}},Tt);
+  assert.equal(plain.sum,plain.total);assert.equal(plain.label,'');
+  // ✦: Gold art / Miracle name themselves; chips only while the victim is on screen
+  const gold={...base,attackerId:'bear',move:'S',special:true,goldChange:true,miracleName:'FALLING STAR',miracleFresh:false,damage:80,mult:{tie:1,gold:1.25,ability:1}};
+  const Tg=director.duration(gold),g=director.tally(gold,Tg);
+  assert.equal(g.label,'GOLD DAMAGE!');
+  for(const c of g.chips){const v=director.soloView(gold,c.at);assert.ok(v.showDefender||v.launch,'chip at '+c.at+' over the victim');}
+  const mir={...gold,miracleFresh:true},Tm=director.duration(mir),m=director.tally(mir,Tm);
+  assert.equal(m.label,'MIRACLE DAMAGE!');
+  for(const c of m.chips)assert.ok(director.soloView(mir,c.at).blast>0,'Miracle chips in the blast');
+});

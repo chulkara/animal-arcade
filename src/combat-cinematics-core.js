@@ -604,6 +604,63 @@ function soloView(event,elapsed,nativeMs){
     flash,aura,fire,glint,burst,streak,slash,impact,redSky,lunge,shake,launch,tilt:lunge>0?sp.tilt:0,
     pops:t>=timing.landAt&&t<timing.landAt+SOLO_MS.pop?1:0});
 }
+// The arcade's damage tally (2026-11-30, from the user's Shark reference
+// 46.4–47.6 s and the white "… Damage!" HUD in the bear videos): a strike is
+// a burst of small equal hit numbers popping fast on the victim, then their
+// sum as one big number with the bonus that lifted the total (the red total
+// under the health bar) named underneath. Display only: the chips divide the
+// damage before its bonus multipliers; the red total is the real damage.
+const TALLY_CHIPS=Object.freeze({G:3,T:5,P:6,S:8,gold:9,miracle:10});
+const TALLY_MS=Object.freeze({chip:420,gap:110,total:950,totalRevive:550});
+function tallyBonus(event,miracleFilmOn=Boolean(event?.miracleName&&event?.special&&event?.miracleFresh!==false)){
+  const m=event?.mult||{};
+  const parts=[];
+  if(miracleFilmOn)parts.push(['MIRACLE DAMAGE!',m.gold||1]);
+  else if(event?.special)parts.push([event.superMiracle?'SUPER MIRACLE DAMAGE!':'GOLD DAMAGE!',m.gold||1]);
+  if((m.tie||1)>1.001)parts.push(['TIEBREAK DAMAGE!',m.tie]);
+  if((m.ability||1)>1.001)parts.push([(event.passive?String(event.passive).toUpperCase()+' ':'')+'BONUS!',m.ability]);
+  if(event?.doubled)parts.push(['DOUBLE DAMAGE!',1]);
+  const factor=parts.reduce((a,[,f])=>a*(Number(f)||1),1);
+  // the label: the biggest named bonus (a ✦ always names itself)
+  const label=parts.length?parts.slice().sort((a,b)=>(b[1]||1)-(a[1]||1)||0)[0][0]:'';
+  const special=parts.find(p=>/MIRACLE|GOLD/.test(p[0]));
+  return {factor,label:special?special[0]:label};
+}
+function tally(event,timing){
+  const scale=DISPLAY_SCALE,total=Math.max(0,Math.round(event?.damage||0))*scale;
+  const kind=timing?.miracle?'miracle':timing?.gold?'gold':event?.special?'S':event?.move||'P';
+  const count=TALLY_CHIPS[kind]||TALLY_CHIPS[event?.technique]||5;
+  const {factor,label}=tallyBonus(event,Boolean(timing?.miracle));
+  // equal chips (to the nearest 10 on screen), never more than the total
+  const chip=Math.max(10,Math.floor(total/Math.max(1,factor)/count/10)*10);
+  const n=Math.max(1,Math.min(count,Math.floor(total/chip)||1));
+  // with no named bonus the big number is simply the damage
+  const sum=label?chip*n:total;
+  // when the blows land, only while the victim is on screen: the contact
+  // and its flight; a Gold art's hit beat and its cross + launch; a
+  // Miracle's blast
+  const contactAt=(timing?.actionLead||0)+(timing?.contact||0)+20,land=(timing?.landAt||0)-160;
+  let windows;
+  if(timing?.gold){
+    let a=timing.titleIn;const at={};for(const [nm,d] of GOLD_FILM){at[nm]=[a,a+d];a+=d;}
+    windows=[[at.hit[0]+40,at.hit[1]-80],[at.cross[0]+200,land]];
+  }else if(timing?.miracle)windows=[[timing.launchAt+80,timing.launchAt+MIRACLE_BLAST_MS-100]];
+  else windows=[[contactAt,Math.max(contactAt+TALLY_MS.gap,land)]];
+  // each window gets its share of the chips as a rapid burst (≤ 95 ms apart)
+  const span=windows.reduce((t,[a,b])=>t+Math.max(0,b-a),0)||1;
+  const times=[];let left=n;
+  windows.forEach(([a,b],w)=>{
+    const d=Math.max(0,b-a),k=w===windows.length-1?left:Math.max(1,Math.round(n*d/span));
+    const g=k>1?Math.min(95,d/(k-1)):0;
+    for(let i=0;i<k;i++)times.push(Math.round(a+i*g));
+    left-=k;
+  });
+  // scattered round the victim (fixed pattern, no randomness on screen)
+  const SPOT=[[0,0],[-.07,.05],[.06,-.05],[-.04,-.07],[.08,.04],[-.09,-.02],[.03,.08],[.09,-.08],[-.05,.09],[.0,-.1]];
+  const chips=times.map((at,i)=>Object.freeze({value:chip,at,dx:SPOT[i%SPOT.length][0],dy:SPOT[i%SPOT.length][1]}));
+  return Object.freeze({chips:Object.freeze(chips),sum,total,label:label||'',labelled:Boolean(label),gap:n>1?(times[1]-times[0]):0,
+    totalAt:(timing?.landAt||0)+60,totalLife:event?.resurrected?TALLY_MS.totalRevive:TALLY_MS.total});
+}
 // Per-frame staging of a Gold Change film's beats (titleIn→launchAt).
 const spanK=(k,a,b)=>clamp((k-a)/(b-a),0,1);
 function goldView(event,t,timing){
@@ -1008,5 +1065,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
+  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
 });
