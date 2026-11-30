@@ -32,7 +32,7 @@ The assets are licensed third-party work, not original Noah's Arkade models. The
 - The creator does not endorse this project. Credited in-game under SETTINGS → CREDITS
   and on the animal select screen.
 
-## M PLUS Rounded 1c font
-- Files: `assets/fonts/m-plus-rounded-1c-latin-800-normal.woff2`, `assets/fonts/m-plus-rounded-1c-latin-900-normal.woff2` (from the `@fontsource/m-plus-rounded-1c` npm package).
-- Licence: SIL Open Font License 1.1 — `assets/fonts/MPLUSRounded1c-OFL.txt`.
-- Used as "Arka Round", the game's arcade lettering (`src/arcade-skin.css`).
+## BBH Bartle and Boldonse fonts (chosen by the user, 2026-11-30)
+- Files: `assets/fonts/bbh-bartle-regular.woff2` (BBH Bartle, © 2025 The BBH Project Authors) and `assets/fonts/boldonse-regular.woff2` (Boldonse, © 2024 The Boldonse Project Authors), converted to WOFF2 from the user's TTF downloads.
+- Licence: SIL Open Font License 1.1 — `assets/fonts/BBHBartle-OFL.txt`, `assets/fonts/Boldonse-OFL.txt`.
+- BBH Bartle is the primary face (titles, names, big words), Boldonse the secondary (labels, body text); see `src/arcade-skin.css`.

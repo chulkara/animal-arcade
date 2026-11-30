@@ -93,15 +93,7 @@
       place(run,item.r);runs.appendChild(run);
     }
     const glint=document.createElement('span');glint.className='pm-glint';glint.style.left=PX(1103);glint.style.top=PY(214);
-    // Arcade plates (2026-11-30, user: "match the real arcade"): chrome
-    // buttons laid OVER the painted button column. The painting file is
-    // untouched; these only sit on top of it (and come off with the class).
-    const plates=document.createElement('div');plates.className='pm-plates';
-    for(const item of actions){
-      const plate=document.createElement('span');plate.className='pm-plate';plate.dataset.plate=item.id;
-      plate.innerHTML=`<span class="pm-plate__label">${item.label}</span>`;place(plate,item.r);plates.appendChild(plate);
-    }
-    cursor.append(glint,runs,unlit,litSlot,sel,plates,arrowL,arrowR);
+    cursor.append(glint,runs,unlit,litSlot,sel,arrowL,arrowR);
 
     // --- CRT power-on (first visit per session, full motion only) ---
     const crt=document.createElement('div');crt.className='pm-crt';crt.setAttribute('aria-hidden','true');
@@ -141,7 +133,6 @@
     function drawSelection(){
       const r=actions[selected].r,[x0,y0,x1,y1]=r,w=x1-x0,h=y1-y0,cy=(y0+y1)/2;
       stage.dataset.selected=actions[selected].id;
-      for(const p of plates.children)p.classList.toggle('is-sel',p.dataset.plate===actions[selected].id);
       unlit.classList.toggle('is-on',selected!==0);
       litSlot.replaceChildren(...(selected!==0?[pill(actions[selected].label,r,true,false)]:[]));
       place(sel,r);sel.style.clipPath=pillClip(w,h);
