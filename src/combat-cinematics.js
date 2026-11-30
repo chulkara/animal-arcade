@@ -56,6 +56,12 @@ function createOverlay(){
   '<div class="ark-callin ark-callin-guard" data-ark-callin="guard" aria-hidden="true"><b>FOCUS GUARD!</b><small></small></div>'+
   '<div class="ark-callin ark-callin-revive" data-ark-callin="revive" aria-hidden="true"><b>RESURRECTION!</b><small></small></div>'+
   '<div class="ark-callin ark-callin-card" data-ark-callin="card" aria-hidden="true"><b></b><small></small></div>'+
+  // Miracle film (a Miracle card's ✦ hit): radiant burst, the MIRACLE title
+  // card, the star flare, the MIRACLE!! cut-in on the blast
+  '<div class="ark-mir" aria-hidden="true"><div class="ark-mir-glow"></div>'+
+  '<div class="ark-mir-title"><div class="ark-mir-swirl"></div><small data-ark-mir-symbol></small><b>MIRACLE!</b><strong data-ark-mir-name></strong></div>'+
+  '<div class="ark-mir-star"><i></i><i></i><i></i><i></i><i></i></div>'+
+  '<div class="ark-mir-cutin"><i data-ark-mir-portrait></i><b>MIRACLE!!</b></div></div>'+
   '<div class="ark-cinema-lines"></div>'+
   '<div class="ark-cinema-streak"></div>'+
   '<div class="ark-cinema-slash"><i></i><i></i><i></i></div>'+
@@ -181,6 +187,12 @@ function draw(time){
      const guard=overlay.querySelector('[data-ark-callin="guard"] small');
      // Focus Guard's own share (a guard card's cut is called out separately)
      if(guard)guard.textContent=event.focusGuard?'−'+Math.round(((event.guarded||0)-(event.cardGuard?.amount||0))*(api.DISPLAY_SCALE||1)):'';
+     const mname=overlay.querySelector('[data-ark-mir-name]');if(mname)mname.textContent=timing.miracle?panel.title:'';
+     const msym=overlay.querySelector('[data-ark-mir-symbol]');if(msym)msym.textContent=timing.miracle?(api.miracle(event.miracleName)?.symbol||'✦')+' MIRACLE CARD '+(api.miracle(event.miracleName)?.symbol||'✦'):'';
+     const mport=overlay.querySelector('[data-ark-mir-portrait]');
+     if(mport&&timing.miracle){const src=window.NoahsArena3D?.getPortrait?.(event.attackerId)||
+       (window.NoahsRoster?.ANIMALS?.[event.attackerId]?.art||'./assets/bear-placeholder.svg');
+       mport.style.backgroundImage='url("'+src+'")';}
      const revive=overlay.querySelector('[data-ark-callin="revive"] small');
      if(revive)revive.textContent=event.reviveCard?event.reviveCard+' · 40%':'';
    }
@@ -230,7 +242,7 @@ function draw(time){
    const hits=(event.hits?.length?event.hits:[event.damage||event.previewDamage||0]).map(v=>Math.max(0,Math.round(v))*(api.DISPLAY_SCALE||1));
    const n=Math.min(3,hits.length),contactHit=timing.actionLead+timing.contact+20;
    const at=n===1?[timing.landAt]:n===2?[contactHit,timing.landAt]:
-     [contactHit,timing.launchAt+.45*(timing.landAt-timing.launchAt),timing.landAt];
+     [contactHit,timing.miracle?timing.launchAt+520:timing.launchAt+.45*(timing.landAt-timing.launchAt),timing.landAt];
    const OFF=n===1?[[0,0]]:n===2?[[-.06,.05],[.04,-.04]]:[[-.07,.05],[.07,-.05],[0,0]];
    const age=elapsed-(timing.landAt||0);
    overlay.querySelectorAll('[data-ark-hitpop]').forEach((el,i)=>{
@@ -241,7 +253,7 @@ function draw(time){
      if(el.textContent!==String(hits[i]))el.textContent=String(hits[i]);
      // from the second blow on, a hit counter under the number, so two equal
      // numbers in a row read as two hits, not one lingering pop
-     el.dataset.n=i>0?(i+1)+' HITS!':'';
+     el.dataset.n=last&&timing.miracle?'MIRACLE DAMAGE!':i>0?(i+1)+' HITS!':'';
      if(a<90||!el.dataset.placed){
        const p=window.NoahsArena3D?.getPopAnchor?.();
        const x=p&&Number.isFinite(p.x)?p.x:(event.defender===1?.7:.3),y=p&&Number.isFinite(p.y)?p.y:.35;
@@ -290,6 +302,23 @@ function draw(time){
      if(event.surge){calls.push({from:t,to:t+900,side:event.surge.player,name:event.surge.name,text:'ALL BIG NEXT SPIN'});t+=900;}
      sequence.cardCalls=calls;
    }
+   // Miracle film beats (film time): burst glow, title card in/out, star
+   // flare, MIRACLE!! cut-in through the blast, one sting per beat
+   const mir=live?solo.mir:null;
+   overlay.dataset.mirType=timing.miracle?timing.miracleType:'';
+   overlay.dataset.mirPhase=mir?mir.phase:live&&solo.blast>0?'blast':'';
+   const mk=mir?.k||0,ml=mir?.local||0;
+   overlay.style.setProperty('--mir-glow',mir?.phase==='burst'?Math.min(1,ml/250).toFixed(3):mir?.phase==='title'?Math.max(0,1-ml/200).toFixed(3):'0');
+   overlay.style.setProperty('--mir-title',mir?.phase==='title'?Math.min(1,ml/160).toFixed(3):'0');
+   overlay.style.setProperty('--mir-title-out',mir?.phase==='title'?Math.max(0,(ml-(1600-380))/380).toFixed(3):'0');
+   overlay.style.setProperty('--mir-star',mir?.phase==='flash'?mk.toFixed(3):'0');
+   overlay.style.setProperty('--mir-cut',timing.miracle&&!reduce()?win(timing.launchAt+60,timing.launchAt+(api.MIRACLE_BLAST_MS||1200),90).toFixed(3):'0');
+   if(!rehearsal&&!reduce()&&timing.miracle){
+     const cue=(name,on)=>{if(on&&!sequence['cue_m'+name]){sequence['cue_m'+name]=true;window.NoahsAudio?.cue(name);}};
+     cue('cinemaMiracle',mir?.phase==='title');cue('miracleRise',mir?.phase==='pillar');
+     cue('miracleStar',mir?.phase==='flash'&&mk>.1);cue('miracleRumble',mir?.phase==='sky');
+     cue('miracleBoom',mir?.phase==='strike'&&mk>.55);cue('impact',live&&solo.blast>0);
+   }
    const call=reduce()?null:sequence.cardCalls.find(c=>elapsed>=c.from&&elapsed<c.to)||null;
    const plate=overlay.querySelector('[data-ark-callin="card"]');
    if(plate){
@@ -310,7 +339,7 @@ function draw(time){
  }
  // During the attack film the arena HUD steps away (as in the reference),
  // returning with the HP drain when the film cuts back to the arena.
- const film=(Boolean(solo?.active)&&['TITLE','ATTACK','CONTACT','LAUNCH'].includes(p.beat))||p.beat==='VICTORY';
+ const film=(Boolean(solo?.active)&&['TITLE','ATTACK','CONTACT','LAUNCH','PHENOMENON'].includes(p.beat))||p.beat==='VICTORY';
  const layoutRoot=ui.querySelector('.ark-reference-layout');
  if(layoutRoot){if(film)layoutRoot.dataset.soloFilm='1';else delete layoutRoot.dataset.soloFilm;}
  overlay.dataset.move=event.move;

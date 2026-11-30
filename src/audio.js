@@ -96,6 +96,15 @@
     noise.connect(band);band.connect(vol);vol.connect(out);
     noise.start(t);noise.stop(t+duration);
   }
+  // a pitch sweep (the pillar rising, the phenomenon's rumble)
+  function sweep(f0,f1,duration,type='sawtooth',gain=.1,delay=0){
+    if(!ctx||effective(settings.sfx)<=0)return;
+    const now=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,now);o.frequency.exponentialRampToValueAtTime(f1,now+duration);
+    g.gain.setValueAtTime(.00001,now);g.gain.exponentialRampToValueAtTime(Math.max(.00001,effective(settings.sfx)*gain),now+duration*.3);
+    g.gain.exponentialRampToValueAtTime(.00001,now+duration);
+    o.connect(g);g.connect(ctx.destination);o.start(now);o.stop(now+duration+.02);
+  }
   function cue(name){
     if(!ctx)return;
     switch(name){
@@ -147,6 +156,13 @@
         tone(330,.22,'sine',.09);tone(495,.30,'triangle',.10,.08);
         tone(660,.38,'sine',.09,.17);tone(990,.44,'sine',.07,.30);
         burst(.27,.085,4800,.26);break;
+      // Miracle film: the pillar shoots up, the star flares, the phenomenon
+      // rumbles in, and its blast
+      case 'miracleRise':sweep(140,1100,1.1,'sawtooth',.06);sweep(280,2200,1.1,'triangle',.05,.05);burst(1.1,.07,5200);break;
+      case 'miracleStar':[1318.5,1760,2349.3,2637,3520].forEach((f,i)=>tone(f,.5,'sine',.05,i*.06));tone(659.3,.9,'triangle',.05,.1);break;
+      case 'miracleRumble':sweep(48,36,2.8,'sawtooth',.09);sweep(72,60,2.8,'triangle',.07,.2);burst(2.6,.06,300,.1);break;
+      case 'miracleBoom':burst(1.3,.3,900);burst(.5,.2,5200);tone(55,1.2,'sine',.24);tone(40,1.4,'triangle',.18,.05);
+        tone(110,.6,'sawtooth',.12);break;
       case 'cinemaReaction':
         burst(.16,.10,700);tone(158,.27,'triangle',.10,.06);break;
       case 'cinemaVictory':

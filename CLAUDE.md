@@ -341,6 +341,43 @@ reroll.
   instead of the title's antler toss. Dev hooks for stills:
   `window.__arkSpinHold={k,age}`, `__arkJawCap`, `__arkJawRoar`.
 
+## Miracle films (2026-11-29; from the user's YouTube references)
+References (watched in the built-in browser; downloads from it stopped
+landing, so contact sheets are drawn in-page and screenshotted):
+miracle compilation SXLAdHMvdww ("Aligned Planets" ≈ 4.5–24 s), Great
+White Shark RRJtkrGi_8I ("Giant Meteor" 141.6–160 s), Brown Bear y36Y_Ue2Pr0.
+- A ✦ hit carrying a Miracle card's bonus (`event.special && miracleName`)
+  is a phenomenon film, not the animal's strike (`miracleFilm(event)`).
+  Beats from the end of the power clash (`MIRACLE_FILM`, ms): burst 1000
+  (attacker blazes, gold, roaring, radiant CSS glow) → title 1600 (full-screen
+  MIRACLE! + card name over a spinning swirl, punches in, slides off) →
+  pillar 1200 (3D column of light from the attacker, camera tilts up, the
+  arena sky turns to the phenomenon's sky) → flash 1100 (star flares at the
+  top, splits in five, white-out) → sky 3000 + strike 1500 (the phenomenon's
+  own scene, `src/miracle-stage.js`, rendered instead of the arena) with the
+  victim beat 1200 between them (alone, under that sky, looking up:
+  `lookUpLevel`; the phenomenon looms in the arena sky) → launch: blast 1200
+  (`MIRACLE_BLAST_MS`; explosion behind the flying victim, MIRACLE!! cut-in
+  with the attacker's portrait) + aftermath 900 (the struck scene from far
+  away, the flash swelling to white) → landing (last pop "MIRACLE DAMAGE!").
+  No separate 850 ms card banner for these.
+- One phenomenon per Miracle card, all procedural and our own:
+  FALLING STAR = comet onto our world from space; STORM BELL = bronze bell
+  out of thunderheads, rings + lightning; TIDAL WISH = mountain wave;
+  DAWN CHORUS = the sun leaps over the rim of the world, beam down;
+  ECLIPSE OATH = moon swallows the sun, corona breaks loose, violet beam;
+  SUMMIT ROAR = the highest peak bellows (rings), avalanche.
+  `NoahsMiracleStage.LOOK[type]` = pillar colour, arena tint/fog, blast colour.
+- `setStage(level, kind)` now takes any sky kind: 'red', 'cosmic' or a
+  phenomenon type (`stageSkyTex`, `stageTint`); `soloView().skyKind` names it.
+- Preview harness for the six scenes: `_mirtest.html` (not committed) +
+  `/home/claude/rig/mirgrid.py`. Audio cues: miracleRise/Star/Rumble/Boom.
+- Next from the same references (not built yet): the arcade's ✦ GOLD CHANGE
+  is a per-animal signature set piece (Brown Bear: brush-kanji splash → gold
+  coat → GOLD CHANGE + Lv.5 title → low gold close-up against the sky → a
+  rolling-boulder rush with several boulders, multi-hit pops, FOCUS!!).
+  Ours still plays the S film with a gold coat; design our own per animal.
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly

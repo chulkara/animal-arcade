@@ -942,6 +942,11 @@
         updateFacing();addPitch('RigHead',.38*fl);addNeck(strikePitch,.24*fl);
         addPitch('RigLFLeg1',.42*fl);addPitch('RigRFLeg1',.34*fl);
       }
+      // Miracle film: the victim lifts its head to the changed sky
+      const lu=actor.lookUpLevel||0;
+      if(lu>.001&&!reduced()){
+        updateFacing();addPitch('RigNeck1',.22*lu);addPitch('RigHead',.34*lu);addPitch('RigChest',.06*lu);
+      }
       // power clash shove (set by clashPose): head and neck driven down into
       // the other animal (Moose: antlers lowered), chest low, forelegs braced
       const pu=actor.pushLevel||0;
@@ -1341,6 +1346,21 @@
     const t=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
     return t;
   }
+  // Sky/tint per stage kind: the launch's red wash, the Super Miracle's
+  // cosmic sky, or a Miracle phenomenon's own sky (miracle-stage.js).
+  const skyTexByKind={};
+  function stageSkyTex(kind){
+    if(skyTexByKind[kind])return skyTexByKind[kind];
+    const t=kind==='red'?(redSkyTex||(redSkyTex=redSkyCanvas())):kind==='cosmic'?(cosmicSkyTex||(cosmicSkyTex=cosmicSkyCanvas())):
+      (miracleStage()?.skyTexture(kind)||redSkyTex||(redSkyTex=redSkyCanvas()));
+    return skyTexByKind[kind]=t;
+  }
+  function stageTint(kind){
+    if(kind==='red')return [new THREE.Color(1,.34,.26),0xb8463a];
+    if(kind==='cosmic')return [new THREE.Color(.42,.34,.78),0x2a1650];
+    const L=window.NoahsMiracleStage?.look(kind);
+    return L?[new THREE.Color(...L.tint),L.fog]:[new THREE.Color(1,.34,.26),0xb8463a];
+  }
   function setStage(level,kind='red'){
     if(!forestRoot)return;
     if(!stageMats){
@@ -1348,32 +1368,72 @@
       skyMesh=forestRoot.getObjectByName('forest-sky');skyMap=skyMesh?.material.map||null;
       forestRoot.traverse(o=>{if(!o.isMesh||o===skyMesh)return;
         for(const m of [].concat(o.material))
-          if(m?.color&&!stageMats.includes(m)){m.userData.stageBase=m.color.clone();
-            m.userData.stageRed=m.color.clone().multiply(new THREE.Color(1,.34,.26));
-            m.userData.stageCosmic=m.color.clone().multiply(new THREE.Color(.42,.34,.78));stageMats.push(m);}});
+          if(m?.color&&!stageMats.includes(m)){m.userData.stageBase=m.color.clone();stageMats.push(m);}});
       fogBase=scene.fog?.color?.clone()||null;
     }
     const k=Math.max(0,Math.min(1,Number(level)||0));
     if(kind!==stageKind&&k>0){stageKind=kind;stageRed=-1;
-      if(redSkyMesh){if(kind==='cosmic'&&!cosmicSkyTex)cosmicSkyTex=cosmicSkyCanvas();
-        redSkyMesh.material.map=kind==='cosmic'?cosmicSkyTex:redSkyTex;redSkyMesh.material.needsUpdate=true;}}
+      if(redSkyMesh){redSkyMesh.material.map=stageSkyTex(kind);redSkyMesh.material.needsUpdate=true;}}
     if(Math.abs(k-stageRed)<.015&&!(k===0&&stageRed!==0)&&!(k===1&&stageRed!==1))return;
     stageRed=k;
-    const target=stageKind==='cosmic'?'stageCosmic':'stageRed';
-    for(const m of stageMats)m.color.copy(m.userData.stageBase).lerp(m.userData[target],k);
+    const key='stage_'+stageKind,[tint,fog]=stageTint(stageKind);
+    for(const m of stageMats){if(!m.userData[key])m.userData[key]=m.userData.stageBase.clone().multiply(tint);
+      m.color.copy(m.userData.stageBase).lerp(m.userData[key],k);}
     if(skyMesh&&k>0&&!redSkyMesh){
-      if(!redSkyTex)redSkyTex=redSkyCanvas();
-      if(stageKind==='cosmic'&&!cosmicSkyTex)cosmicSkyTex=cosmicSkyCanvas();
       // A second dome just inside the sky carries the red sky; its opacity
       // is the cross-fade (swapping the one texture could only cut).
-      redSkyMesh=new THREE.Mesh(skyMesh.geometry,new THREE.MeshBasicMaterial({map:stageKind==='cosmic'?cosmicSkyTex:redSkyTex,transparent:true,
+      redSkyMesh=new THREE.Mesh(skyMesh.geometry,new THREE.MeshBasicMaterial({map:stageSkyTex(stageKind),transparent:true,
         opacity:0,depthWrite:false,fog:false,side:skyMesh.material.side}));
       redSkyMesh.position.copy(skyMesh.position);redSkyMesh.quaternion.copy(skyMesh.quaternion);
       redSkyMesh.scale.copy(skyMesh.scale).multiplyScalar(.995);
       redSkyMesh.renderOrder=(skyMesh.renderOrder||0)+1;skyMesh.parent.add(redSkyMesh);
     }
     if(redSkyMesh){redSkyMesh.material.opacity=k;redSkyMesh.visible=k>0;}
-    if(scene.fog&&fogBase)scene.fog.color.copy(fogBase).lerp(new THREE.Color(stageKind==='cosmic'?0x2a1650:0xb8463a),k);
+    if(scene.fog&&fogBase)scene.fog.color.copy(fogBase).lerp(new THREE.Color(fog),k);
+  }
+  // Miracle films: the phenomenon set piece (its own scene and camera), the
+  // pillar of light from the attacker, and the phenomenon looming in the
+  // arena sky over the victim. Built on first use (and in prewarm).
+  let mirStage=null,mirPillar=null,mirLoom=null,mirBlast=null;
+  function miracleStage(){
+    if(!mirStage&&THREE&&window.NoahsMiracleStage){
+      try{mirStage=window.NoahsMiracleStage.create(THREE);}catch(err){console.warn('[arena3d] miracle stage unavailable',err);mirStage=false;}
+    }
+    return mirStage||null;
+  }
+  function paintMiracle(view,attacker,defender,time){
+    const m=view?.mir;
+    const st=m||view?.blast?miracleStage():null;
+    if(st&&!mirPillar){mirPillar=st.makePillar();scene.add(mirPillar.group);mirLoom=st.makeLoom();scene.add(mirLoom.sprite);
+      mirBlast=st.makeBlast();scene.add(mirBlast.group);}
+    const fit=layout?.scale?.x||1;
+    if(mirPillar){
+      const on=m&&attacker&&(view.pillar>0||m.phase==='flash');
+      if(on){const p=attacker.pivot.getWorldPosition(new THREE.Vector3()),sc=(cinematics.SOLO_SCALE?.[attacker.id]||1)*fit;
+        mirPillar.set(view.pillar,p.x,p.z,sc,m.type,time,m.phase==='flash'?Math.sin(Math.PI*Math.min(1,m.k/.8)):0);}
+      else mirPillar.set(0,0,0,1,'starfall',time,0);
+    }
+    if(mirLoom){
+      const cam=filmCamera||camera;
+      if(m?.phase==='victim'&&defender&&cam){
+        // high in the sky the victim is looking at, on the camera's own line
+        const dir=new THREE.Vector3();cam.getWorldDirection(dir);dir.y=0;dir.normalize();
+        const side=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar(sequence.event.attacker===0?-1:1);
+        const at=cam.position.clone().addScaledVector(dir,44).addScaledVector(side,9);at.y=cam.position.y+10+2*m.k;
+        mirLoom.set(Math.min(1,m.local/200),m.type,at,20+5*m.k);
+      }else mirLoom.set(0);
+    }
+    if(mirBlast){
+      const b=view?.blast||0,type=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)).miracleType:null;
+      if(b>0&&type&&defender){
+        const p=defender.pivot.getWorldPosition(new THREE.Vector3());
+        const sc=(cinematics.SOLO_SCALE?.[defender.id]||1)*fit;
+        // behind the victim (away from the lens), where it is blown from
+        const away=sequence.event.attacker===0?1:-1;
+        p.x+=away*.6*sc;p.y+=1.1*sc;p.z-=1.4;
+        mirBlast.set(b,p,1.6*sc,type,time);
+      }else mirBlast.set(0);
+    }
   }
   // Super Miracle backdrop: a deep indigo/violet vortex with gold and cyan
   // star dust (original procedural texture, same plane as the fire void).
@@ -1503,6 +1563,7 @@
   // A camera-facing backdrop placed just beyond the animal on screen:
   // a fire void behind the striking attacker, open blue sky behind the
   // launched victim (the reference's two solo-shot backgrounds).
+  let lastSoloView=null;
   function paintSolo(time){
     const view=sequence?.solo&&!reduced()?
       cinematics.soloView(sequence.event,sequence.elapsed,nativeLength(sequence.event)):null;
@@ -1532,7 +1593,11 @@
     // Super Miracle keeps its full cosmic sky; the ordinary launch is a warm
     // half-strength wash so the forest still reads as the same daylight place.
     const sup=Boolean(sequence?.event?.superMiracle);
-    setStage(view?.stage==='red'?view.redSky*(sup?1:.5):0,sup?'cosmic':'red');
+    const skyKind=view?.skyKind||(sup?'cosmic':'red');
+    setStage(view?.stage==='red'?view.redSky*(skyKind==='red'?.5:1):0,skyKind);
+    lastSoloView=view;
+    paintMiracle(view,attacker,defender,time||0);
+    if(defender)defender.lookUpLevel=view?.lookUp||0;
     // the cosmic void is opaque from its first frame (the fire one fades in):
     // hide the forest with it, or a strip of ground and grass shows under it
     if(forestRoot)forestRoot.visible=!(view?.fire>(view?.fireKind==='cosmic'?0:.55));
@@ -2575,8 +2640,16 @@
     // The imported Forestfall cutscene owns the screen while open.
     // Keep underlying actor timelines ticking to their completed combat
     // states but avoid competing GPU draws with the live 3D match-cut.
-    if(!forestfallOverlayOpen)
-      renderer.render(scene,filmCamera||camera);
+    if(!forestfallOverlayOpen){
+      // the phenomenon set piece owns the screen in its sky/strike beats
+      const ph=lastSoloView?.phenomenon&&lastSoloView.mir?miracleStage():null;
+      if(ph){
+        const c=renderer.domElement;
+        ph.update({...lastSoloView.mir,aspect:c.width/Math.max(1,c.height),time:time||0});
+        if(lastSoloView.shake&&!reduced())ph.camera.position.x+=lastSoloView.shake*1.2;
+        renderer.render(ph.scene,ph.camera);
+      }else renderer.render(scene,filmCamera||camera);
+    }
     startLoop();
   }
   function syncScene(force=false){
@@ -2661,11 +2734,16 @@
         fireVoid.material.map=tex;fireVoid.material.needsUpdate=true;
       });
       step(()=>{setStage(1,'red');setStage(1,'cosmic');});
+      step(()=>{const st=miracleStage();if(!st)return;st.prewarm(renderer);
+        if(!mirPillar){mirPillar=st.makePillar();scene.add(mirPillar.group);mirLoom=st.makeLoom();scene.add(mirLoom.sprite);}
+        if(!mirBlast){mirBlast=st.makeBlast();scene.add(mirBlast.group);}mirBlast.set(.2,new THREE.Vector3(0,1,0),1,'starfall',0);
+        mirPillar.set(1,0,0,1,'starfall',0,1);mirLoom.set(1,'starfall',new THREE.Vector3(0,10,-30),10);
+        for(const t of window.NoahsMiracleStage.TYPES)stageSkyTex(t);});
       const hidden=[];scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true;}});
       renderer.compile(scene,cam);
       for(const o of hidden)o.visible=false;
       setStage(0,'red');
-      for(const o of [glint,impactStar,impactRing,blob,fireVoid])if(o)o.visible=false;
+      for(const o of [glint,impactStar,impactRing,blob,fireVoid,mirPillar?.group,mirLoom?.sprite,mirBlast?.group])if(o)o.visible=false;
       step(()=>{for(const a of actors)snapPortrait(a);});
     }catch(err){console.warn('[arena3d] prewarm skipped',err);}
   }

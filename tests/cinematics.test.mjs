@@ -43,7 +43,7 @@ test('universal Miracle introductions apply to either animal, not a specific rig
    assert.equal(director.shot(evt,t.actionLead+30,1200).beat,'INTRO');
  }
  assert.deepEqual(Object.keys(director.MIRACLES),[
-  'FALLING STAR','DAWN CHORUS','STORM BELL','TIDAL WISH','ECLIPSE OATH'
+  'FALLING STAR','DAWN CHORUS','STORM BELL','TIDAL WISH','ECLIPSE OATH','SUMMIT ROAR'
  ]);
 });
 

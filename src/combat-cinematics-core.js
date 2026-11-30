@@ -48,8 +48,29 @@ const MIRACLES=Object.freeze({
   'DAWN CHORUS':Object.freeze({type:'dawn',label:'DAWN CHORUS',symbol:'☼',accent:'gold'}),
   'STORM BELL':Object.freeze({type:'storm',label:'STORM BELL',symbol:'ϟ',accent:'electric'}),
   'TIDAL WISH':Object.freeze({type:'tide',label:'TIDAL WISH',symbol:'◈',accent:'sea'}),
-  'ECLIPSE OATH':Object.freeze({type:'eclipse',label:'ECLIPSE OATH',symbol:'☾',accent:'violet'})
+  'ECLIPSE OATH':Object.freeze({type:'eclipse',label:'ECLIPSE OATH',symbol:'☾',accent:'violet'}),
+  'SUMMIT ROAR':Object.freeze({type:'summit',label:'SUMMIT ROAR',symbol:'▲',accent:'ice'})
 });
+// Miracle film (2026-11-29, from the arcade's own Miracle attacks, e.g. its
+// "Aligned Planets", 4.5–24 s of the user's miracle reference): a ✦ hit
+// with a Miracle card is not the animal's own strike but a phenomenon.
+// The attacker blazes in its arena → a full-screen MIRACLE title card →
+// a pillar of light shoots from it into the sky → a star flares at the top
+// and whites out → the phenomenon itself, far above the world → cut to the
+// victim alone under the changed sky, looking up → the phenomenon strikes →
+// the victim is blown away in the blast with a MIRACLE!! cut-in → landing.
+// Our phenomena are our own (one per Miracle card), never the arcade's.
+const MIRACLE_FILM=Object.freeze([['burst',1000],['title',1600],['pillar',1200],
+  ['flash',1100],['sky',3000],['victim',1200],['strike',1500]]);
+const MIRACLE_FILM_MS=MIRACLE_FILM.reduce((a,[,d])=>a+d,0);
+function miraclePhase(ms){
+  let at=0;const t=Math.max(0,Number(ms)||0);
+  for(const [name,d] of MIRACLE_FILM){
+    if(t<at+d)return Object.freeze({name,local:t-at,k:(t-at)/d,start:at,length:d});
+    at+=d;
+  }
+  return Object.freeze({name:'done',local:t-at,k:1,start:at,length:0});
+}
 // Arcade-style "solo" attacks, from the 2026-11-24 reference footage
 // (Brown Bear vs Great Hornbill, 13.8–22.8 s): the two animals never share
 // the frame. Title card on the arena stage → white-out → attacker alone,
@@ -89,7 +110,10 @@ const SOLO=Object.freeze({
     S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2})
   })
 });
-const LAUNCH_MS=Object.freeze({blast:720,skid:440,roll:700});
+const LAUNCH_MS=Object.freeze({blast:720,skid:440,roll:700,miracle:2100});
+// Inside a Miracle film's launch: the victim blown away in the blast, then
+// the aftermath far above (the flash spreading over the world) → white.
+const MIRACLE_BLAST_MS=1200;
 // Fights run on small numbers (180 HP); the screen shows them at arcade
 // scale. Display only: every rule and outcome is unchanged.
 const DISPLAY_SCALE=50;
@@ -129,6 +153,11 @@ const reducedShake=v=>Number.isFinite(v)?v:0;
 // event.film===false forces the older shared-frame grammar (the fallback for
 // animals without a film entry; also how the tests keep covering it).
 function soloSpec(event){return event?.film===false?null:SOLO[event?.attackerId]?.[event?.move]||null;}
+// A ✦ hit carrying a Miracle card's bonus plays that card's phenomenon film.
+function miracleFilm(event){
+  if(!soloSpec(event)||!event?.special)return null;
+  return miracle(event.miracleName);
+}
 // The title's rank line carries the attacker's real move level (Animal card
 // G/T/P level) when the event has one: "LV.5 SIGNATURE", not a fixed LV.2.
 function rankLine(event){
@@ -283,7 +312,24 @@ function duration(event,nativeMs){
   return timeline(event,attack,contact,Math.round(contact*.6));
 }
 function timeline(event,attack,contact,windup){
-  const miracleLead=event.miracleName?850:0;
+  const mf=miracleFilm(event);
+  // (a Miracle film is its own splash: no separate card banner)
+  const miracleLead=event.miracleName&&!mf?850:0;
+  if(mf){
+    // The phenomenon replaces the strike: it plays from the end of the power
+    // clash; the blast is the launch (contact at actionLead, no two-shot).
+    const titleIn=SOLO_MS.titleIn,actionLead=titleIn+MIRACLE_FILM_MS;
+    const launchAt=actionLead,landAt=launchAt+LAUNCH_MS.miracle;
+    const revive=event.resurrected?SOLO_MS.reviveHold:0;
+    const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
+    const returnAt=landAt+SOLO_MS.land+revive,finish=returnAt+SOLO_MS.ret;
+    const victoryStart=event.finished?landAt+SOLO_MS.koHold:Infinity;
+    return Object.freeze({solo:true,miracle:true,miracleType:mf.type,strike:'miracle',launch:'blast',
+      hitStop:120,attack,contact:0,windup:0,cutAt:0,fireStart:0,lungeAt:0,
+      miracleLead:0,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
+      launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
+      total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
+  }
   if(soloSpec(event)){
     const sp=soloSpec(event);
     const actionLead=miracleLead+SOLO_MS.lead;
@@ -325,6 +371,15 @@ function shot(event,elapsed,nativeMs){
     return Object.freeze({name:'miracle',beat:'MIRACLE',shot:'wide',pose:POSES.wide,
       local:t-mAt,progress:timing.miracleLead?(t-mAt)/timing.miracleLead:1,timing,
       accent:miracle(event.miracleName)?.accent||'gold'});
+  if(timing.miracle&&t>=timing.launchAt+MIRACLE_BLAST_MS&&t<timing.landAt)
+    return Object.freeze({name:'mirAfter',beat:'LAUNCH',shot:'mirAfter',pose:POSES.wide,phase:'after',
+      local:t-timing.launchAt-MIRACLE_BLAST_MS,progress:0,timing,accent:miracle(event.miracleName)?.accent||'gold',solo:true});
+  if(timing.miracle&&t>=timing.titleIn&&t<timing.launchAt){
+    const ph=miraclePhase(t-timing.titleIn);
+    const name='mir'+ph.name[0].toUpperCase()+ph.name.slice(1);
+    return Object.freeze({name,beat:'PHENOMENON',shot:name,pose:POSES.wide,phase:ph.name,
+      local:ph.local,progress:ph.k,timing,accent:miracle(event.miracleName)?.accent||'gold',solo:true});
+  }
   if(timing.solo&&t<timing.victoryStart){
     const at=t-timing.actionLead;
     const pick=t<mAt?['FOCUS','clash']:
@@ -375,6 +430,14 @@ function soloView(event,elapsed,nativeMs){
   if(!timing.solo||!sp)return none;
   const t=clamp(Number(elapsed)||0,0,timing.total);
   if((t>=(timing.miracleAt||0)&&t<(timing.miracleAt||0)+timing.miracleLead)||t>=Math.min(timing.finish,timing.victoryStart))return none;
+  if(timing.miracle&&t>=timing.titleIn&&t<timing.launchAt)return phenomenonView(event,t,timing);
+  if(timing.miracle&&t>=timing.launchAt+MIRACLE_BLAST_MS&&t<timing.landAt){
+    // the aftermath, seen from far away: the flash spreads, then white
+    const L=t-timing.launchAt-MIRACLE_BLAST_MS,len=timing.landAt-timing.launchAt-MIRACLE_BLAST_MS,k=L/len;
+    return Object.freeze({...none,active:true,phenomenon:true,showAttacker:false,showDefender:false,
+      mir:Object.freeze({type:timing.miracleType,phase:'after',k,local:L,t:t-timing.titleIn}),
+      flash:Math.max(L<60?1-L/60:0,ease((k-.7)/.3)),stage:null,skyKind:timing.miracleType,strike:'miracle',blast:0});
+  }
   const spike=(at,rise,fall)=>t<at?clamp(1-(at-t)/rise,0,1):clamp(1-(t-at)/fall,0,1);
   const A=timing.actionLead,contactAt=A+timing.contact;
   const lungeAt=A+timing.lungeAt,fireAt=A+timing.fireStart;
@@ -404,7 +467,7 @@ function soloView(event,elapsed,nativeMs){
   const flinch=t>=contactAt&&t<timing.launchAt?1:0;
   // Super Miracle: a cosmic void replaces the fire backdrop, a golden star
   // falls through the strike onto the victim, and the blow is a cyan X-slash.
-  const superM=Boolean(event.superMiracle);
+  const superM=Boolean(event.superMiracle)&&!timing.miracle;
   const star=superM&&t>=fireAt-200&&t<contactAt+60?clamp((t-(fireAt-200))/Math.max(1,contactAt-(fireAt-200)),0,1):0;
   const xslash=superM?contactK:0;
   const lunge=t<lungeAt?0:t<contactAt?ease((t-lungeAt)/Math.max(1,contactAt-lungeAt)):
@@ -417,7 +480,7 @@ function soloView(event,elapsed,nativeMs){
   // Red through the flight, then a 400 ms fade back to daylight in the
   // landing shot (one continuous light change, not a hard orange→green cut).
   // (a Super Miracle stays in its cosmic sky from the blow through the flight)
-  const redSky=event.superMiracle&&t>=contactAt&&t<timing.landAt?1:
+  const redSky=(superM||timing.miracle)&&t>=contactAt&&t<timing.landAt?1:
     t<timing.launchAt?0:t<timing.landAt?ease(clamp((t-timing.launchAt)/250,0,1)):
     1-ease(clamp((t-timing.landAt)/SOLO_MS.redFade,0,1));
   const away=event.attacker===0?1:-1;
@@ -482,9 +545,40 @@ function soloView(event,elapsed,nativeMs){
   return Object.freeze({active:true,roar,stage,strike:sp.strike,
     showAttacker:!(t>=timing.launchAt&&t<timing.returnAt),
     showDefender:!(t>=timing.titleIn&&t<contactAt),contact,flinch,ring:contactK,
-    fireKind:superM?'cosmic':'fire',star,xslash,slam:superM?1:0,
+    fireKind:superM?'cosmic':'fire',star,xslash,slam:superM||timing.miracle?1:0,
+    // the sky the launch flies under: the phenomenon's own, the cosmic
+    // Super Miracle void, or the ordinary red wash
+    skyKind:timing.miracle?timing.miracleType:superM?'cosmic':'red',
+    // the phenomenon's blast around the victim (Miracle films)
+    blast:timing.miracle&&t>=timing.launchAt&&t<timing.launchAt+MIRACLE_BLAST_MS?(t-timing.launchAt)/MIRACLE_BLAST_MS:0,
     flash,aura,fire,glint,burst,streak,slash,impact,redSky,lunge,shake,launch,tilt:lunge>0?sp.tilt:0,
     pops:t>=timing.landAt&&t<timing.landAt+SOLO_MS.pop?1:0});
+}
+// Per-frame staging of a Miracle film's phenomenon beats (titleIn→launchAt).
+function phenomenonView(event,t,timing){
+  const ph=miraclePhase(t-timing.titleIn),k=ph.k,L=ph.local,n=ph.name;
+  const type=timing.miracleType;
+  // a crisp white frame on each hard cut, a full white-out to close the flash
+  const cut=L<60?1-L/60:0;
+  const flash=n==='flash'?Math.max(cut,k>.72?ease((k-.72)/.2):0):
+    n==='sky'&&L<240?1-L/240:n==='burst'?(L<50?1:0):
+    n==='strike'?Math.max(.8*cut,ease((k-.86)/.14)):(n==='pillar'||n==='victim')?.8*cut:0;
+  // the sky turns as the pillar goes up (the phenomenon's own sky), and
+  // stays turned over the victim
+  const sky=n==='pillar'?ease(L/500):n==='flash'||n==='victim'?1:0;
+  return Object.freeze({active:true,phenomenon:n==='sky'||n==='strike',
+    mir:Object.freeze({type,phase:n,k,local:L,t:t-timing.titleIn}),
+    showAttacker:n==='burst'||n==='title'||n==='pillar'||n==='flash',
+    showDefender:n==='victim',
+    roar:n==='burst'?ease(L/220):n==='title'?1-ease(L/300):0,
+    aura:n==='burst'||n==='title'||n==='pillar'||n==='flash'?1:0,
+    pillar:n==='pillar'?ease(L/260):n==='flash'?1-ease(k/.75):0,
+    // the victim looks up at the sky the phenomenon has taken
+    lookUp:n==='victim'?ease(L/420):0,
+    stage:sky>0?'red':null,redSky:sky,skyKind:type,
+    flash,fire:0,glint:0,burst:0,streak:0,slash:0,impact:0,lunge:0,
+    shake:n==='strike'&&k>.6?.5*Math.sin(L*.2)*(1-k):0,launch:null,pops:0,strike:'miracle',
+    contact:0,flinch:0,ring:0,star:0,xslash:0,slam:0,tilt:0,blast:0});
 }
 // World slots: player one is LEFT (-X), player two is RIGHT (+X).
 // Framing must never infer a side from the name of the animal: Bear may
@@ -509,6 +603,27 @@ function camera(event,elapsed,nativeMs){
     const Hc=H*(event.attackerId==='moose'?1.16:1);
     // low side view of the two animals meeting in the middle (arcade framing)
     if(beat.shot==='clash'){x=0;targetX=0;y=1.9;z=9.6;targetY=1.15;zoom=1.02;}
+    else if(beat.beat==='PHENOMENON'){
+      const away=event.attacker===0?1:-1,k=beat.progress;
+      if(beat.shot==='mirBurst'||beat.shot==='mirTitle'){
+        // low and head-on as the attacker blazes, pushing in
+        const p=beat.shot==='mirBurst'?ease(k):1;
+        x=attackerX+facing*(5.6-.9*p)*Hc;y=.62*H;z=(2.3-.3*p)*Hc;
+        targetX=attackerX;targetY=1.2*H;
+      }else if(beat.shot==='mirPillar'||beat.shot==='mirFlash'){
+        // wide and low in front of it, tilting up the column of light
+        const up=beat.shot==='mirPillar'?ease(k):1;
+        x=attackerX+facing*9.6*Hc;y=.5*H;z=4.6*Hc;
+        targetX=attackerX;targetY=(1.4+9*up)*H;
+      }else if(beat.shot==='mirVictim'){
+        // the victim alone, from low in front of it, looking up past it
+        x=defenderX-away*4.6*Hd;y=.42*Hd;z=2.4*Hd;
+        targetX=defenderX;targetY=(1.5+.5*ease(k))*Hd;
+      }else{x=attackerX+facing*9.6*Hc;y=.5*H;z=4.6*Hc;targetX=attackerX;targetY=10.4*H;}
+      zoom=1.0;
+      return Object.freeze({x,y,z,targetX,targetY,zoom,shake:0,slam:0,angle:0,
+        beat:beat.beat,shot:beat.shot,cut:true,lunge:0,snap:true});
+    }
     else if(beat.shot==='soloTitle'){
       // Low profile push-in on the arena stage under the title card.
       const p=ease((beat.local-T.titleIn)/Math.max(1,T.actionLead-T.titleIn));
@@ -779,7 +894,7 @@ function panel(event,elapsed,nativeMs){
   const b=shot(event,elapsed,nativeMs);
   const descriptor=spec(event.attackerId,event.move),m=miracle(event.miracleName);
   const sp=soloSpec(event);
-  const title=b.beat==='MIRACLE'?m?.label||'MIRACLE':
+  const title=b.beat==='MIRACLE'||b.beat==='PHENOMENON'?m?.label||'MIRACLE':
     b.beat==='FOCUS'?descriptor.name:
     b.beat==='VICTORY'?'VICTORY':descriptor.name;
   const focusSub={G:'GATHER THE FORCE',T:'LOW AND PRECISE',
@@ -793,7 +908,7 @@ function panel(event,elapsed,nativeMs){
     b.beat==='VICTORY'?'THE WILD HAS A CHAMPION':
     'GUTS · TECHNIQUE · POWER';
   return Object.freeze({beat:b.beat,title,sub,accent:b.accent,solo:Boolean(b.solo),
-    miracle:b.beat==='MIRACLE'?m?.type||'starfall':null,
+    miracle:b.beat==='MIRACLE'||b.beat==='PHENOMENON'?m?.type||'starfall':null,
     attacker:event.attacker,defender:event.defender,finished:b.beat==='VICTORY',
     duration:b.timing.total});
 }
@@ -801,5 +916,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
+  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
 });
