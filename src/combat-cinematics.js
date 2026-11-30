@@ -291,7 +291,8 @@ function draw(time){
      else{
        if(tot.textContent!==String(T.sum))tot.textContent=String(T.sum);
        tot.dataset.n=T.label||'';
-       place(tot,a,0,-.02);
+       // clear of the FOCUS GUARD! tag that hangs under the victim
+       place(tot,a,0,event.focusGuard?-.09:-.02);
        const sc=a<90?.4+.9*a/90:a<200?1.3-.3*(a-90)/110:1;
        const fade=Math.min(220,life*.35);
        tot.style.opacity=String(a<40?a/40:a>life-fade?Math.max(0,(life-a)/fade):1);
