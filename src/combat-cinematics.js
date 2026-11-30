@@ -62,6 +62,23 @@ function createOverlay(){
   '<div class="ark-mir-title"><div class="ark-mir-swirl"></div><small data-ark-mir-symbol></small><b>MIRACLE!</b><strong data-ark-mir-name></strong></div>'+
   '<div class="ark-mir-star"><i></i><i></i><i></i><i></i><i></i></div>'+
   '<div class="ark-mir-cutin"><i data-ark-mir-portrait></i><b>MIRACLE!!</b></div></div>'+
+  // Gold Change art: ink splash card, GOLD CHANGE title, the art crossing
+  // a full-screen speed-streak band, the finishing cross (all our own)
+  '<div class="ark-gc" aria-hidden="true">'+
+  '<svg class="ark-gc-defs" width="0" height="0"><defs>'+
+  '<filter id="ark-gc-ink"><feTurbulence type="fractalNoise" baseFrequency=".035 .09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter><filter id="ark-gc-ink2"><feTurbulence type="fractalNoise" baseFrequency=".06 .2" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>'+
+  '<symbol id="ark-gc-boulder" viewBox="0 0 100 60"><path d="M30 6 L58 2 L80 12 L92 32 L84 52 L58 58 L30 56 L12 44 L8 24 Z" fill="#c99a3c" stroke="#5a3a12" stroke-width="3"/><path d="M30 6 L44 26 L58 2 M44 26 L84 52 M44 26 L12 44 M44 26 L58 58" stroke="#7a5420" stroke-width="2.5" fill="none"/><path d="M34 10 L52 8 L46 20 Z" fill="#ffe7a0" opacity=".8"/></symbol>'+
+  '<symbol id="ark-gc-bolt" viewBox="0 0 100 60"><path d="M4 30 Q40 -8 96 22 Q52 6 30 30 Q52 54 96 38 Q40 68 4 30 Z" fill="#fff6c0" stroke="#ffb000" stroke-width="2.5"/><path d="M18 30 L40 22 L36 30 L62 24 L50 32 L80 30" stroke="#8a4cff" stroke-width="3" fill="none"/></symbol>'+
+  '<symbol id="ark-gc-fish" viewBox="0 0 100 60"><path d="M2 30 Q14 20 34 18 L46 4 L54 18 Q78 18 92 26 L99 30 L92 34 Q78 42 54 42 L46 52 L42 42 Q22 42 14 38 L4 48 L8 30 L4 14 Z" fill="#ffd257" stroke="#7a4a00" stroke-width="2.5"/><circle cx="84" cy="27" r="2.4" fill="#2a1600"/><path d="M70 36 L90 34" stroke="#7a4a00" stroke-width="2"/></symbol>'+
+  '</defs></svg>'+
+  '<div class="ark-gc-splash"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet"><g filter="url(#ark-gc-ink)" fill="#0b0705">'+
+  '<path d="M20 120 C80 60 160 40 260 60 C330 74 370 66 392 50 C360 96 280 110 200 104 C120 98 60 120 20 150 Z"/>'+
+  '<path d="M70 40 C120 30 170 34 210 46 L196 60 C150 52 110 52 76 58 Z"/>'+
+  '</g><text x="200" y="128" filter="url(#ark-gc-ink2)" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="900" font-size="66" letter-spacing="4" fill="#f6efe0" stroke="#0b0705" stroke-width="6" paint-order="stroke">FINAL ART</text>'+
+  '</svg></div>'+
+  '<div class="ark-gc-title"><b>GOLD CHANGE!</b><small><em>LV.5</em> ATTACK <span><i></i><i></i><i></i><i></i><i></i></span></small><strong data-ark-gc-name></strong></div>'+
+  '<div class="ark-gc-wave"><i style="--d:0;--y:18%;--s:1"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.12;--y:58%;--s:1.3"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.22;--y:34%;--s:0.8"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.31;--y:72%;--s:1.1"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.4;--y:12%;--s:0.9"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.5;--y:46%;--s:1.5"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.6;--y:80%;--s:0.85"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.7;--y:28%;--s:1.2"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i></div>'+
+  '<div class="ark-gc-cross"><i></i><i></i></div></div>'+
   '<div class="ark-cinema-lines"></div>'+
   '<div class="ark-cinema-streak"></div>'+
   '<div class="ark-cinema-slash"><i></i><i></i><i></i></div>'+
@@ -187,6 +204,7 @@ function draw(time){
      const guard=overlay.querySelector('[data-ark-callin="guard"] small');
      // Focus Guard's own share (a guard card's cut is called out separately)
      if(guard)guard.textContent=event.focusGuard?'−'+Math.round(((event.guarded||0)-(event.cardGuard?.amount||0))*(api.DISPLAY_SCALE||1)):'';
+     const gname=overlay.querySelector('[data-ark-gc-name]');if(gname)gname.textContent=timing.gold?timing.goldName:'';
      const mname=overlay.querySelector('[data-ark-mir-name]');if(mname)mname.textContent=timing.miracle?panel.title:'';
      const msym=overlay.querySelector('[data-ark-mir-symbol]');if(msym)msym.textContent=timing.miracle?(api.miracle(event.miracleName)?.symbol||'✦')+' MIRACLE CARD '+(api.miracle(event.miracleName)?.symbol||'✦'):'';
      const mport=overlay.querySelector('[data-ark-mir-portrait]');
@@ -242,6 +260,7 @@ function draw(time){
    const hits=(event.hits?.length?event.hits:[event.damage||event.previewDamage||0]).map(v=>Math.max(0,Math.round(v))*(api.DISPLAY_SCALE||1));
    const n=Math.min(3,hits.length),contactHit=timing.actionLead+timing.contact+20;
    const at=n===1?[timing.landAt]:n===2?[contactHit,timing.landAt]:
+     timing.gold?[timing.titleIn+(api.GOLD_FILM||[]).slice(0,4).reduce((a,x)=>a+x[1],0)+60,timing.launchAt+20,timing.landAt]:
      [contactHit,timing.miracle?timing.launchAt+520:timing.launchAt+.45*(timing.landAt-timing.launchAt),timing.landAt];
    const OFF=n===1?[[0,0]]:n===2?[[-.06,.05],[.04,-.04]]:[[-.07,.05],[.07,-.05],[0,0]];
    const age=elapsed-(timing.landAt||0);
@@ -253,7 +272,7 @@ function draw(time){
      if(el.textContent!==String(hits[i]))el.textContent=String(hits[i]);
      // from the second blow on, a hit counter under the number, so two equal
      // numbers in a row read as two hits, not one lingering pop
-     el.dataset.n=last&&timing.miracle?'MIRACLE DAMAGE!':i>0?(i+1)+' HITS!':'';
+     el.dataset.n=last&&timing.miracle?'MIRACLE DAMAGE!':last&&timing.gold?'GOLD DAMAGE!':i>0?(i+1)+' HITS!':'';
      if(a<90||!el.dataset.placed){
        const p=window.NoahsArena3D?.getPopAnchor?.();
        const x=p&&Number.isFinite(p.x)?p.x:(event.defender===1?.7:.3),y=p&&Number.isFinite(p.y)?p.y:.35;
@@ -276,7 +295,7 @@ function draw(time){
    // one sting per cut-in, the first frame it shows (never in the review)
    if(!rehearsal&&!reduce()){
      const cue=(name,on)=>{if(on&&!sequence['cue_'+name]){sequence['cue_'+name]=true;window.NoahsAudio?.cue(name);}};
-     cue('goldChange',event.goldChange&&elapsed>=timing.titleIn+200&&elapsed<timing.actionLead);
+     cue('goldChange',event.goldChange&&elapsed>=timing.titleIn+(timing.gold?900:200)&&elapsed<timing.actionLead);
      cue('focus',event.focusGuard&&elapsed>=contactAt-520&&elapsed<contactAt);
      cue('focusGuard',event.focusGuard&&elapsed>=timing.landAt+120&&elapsed<timing.returnAt);
      cue('resurrect',event.resurrected&&elapsed>=timing.reviveAt&&elapsed<timing.returnAt);
@@ -319,6 +338,21 @@ function draw(time){
      cue('miracleStar',mir?.phase==='flash'&&mk>.1);cue('miracleRumble',mir?.phase==='sky');
      cue('miracleBoom',mir?.phase==='strike'&&mk>.55);cue('impact',live&&solo.blast>0);
    }
+   // Gold Change art beats (film time)
+   const gc=live?solo.gold:null,gk=gc?.k||0,gl=gc?.local||0;
+   overlay.dataset.gcWave=timing.gold?timing.goldWave:'';
+   overlay.dataset.gcPhase=gc?gc.phase:'';
+   overlay.style.setProperty('--gc-splash',gc?.phase==='splash'?Math.min(1,gl/90).toFixed(3):'0');
+   overlay.style.setProperty('--gc-splash-k',gc?.phase==='splash'?gk.toFixed(3):'0');
+   overlay.style.setProperty('--gc-title',gc?.phase==='gold'?Math.min(1,Math.max(0,(gl-120)/160)).toFixed(3):'0');
+   overlay.style.setProperty('--gc-title-out',gc?.phase==='gold'?Math.max(0,(gk-.8)/.12).toFixed(3):'0');
+   overlay.style.setProperty('--gc-wave',gc?.phase==='wave'?gk.toFixed(3):'0');
+   overlay.style.setProperty('--gc-cross',gc?.phase==='cross'?gk.toFixed(3):'0');
+   if(!rehearsal&&!reduce()&&timing.gold){
+     const cue=(name,on)=>{if(on&&!sequence['cue_g'+name]){sequence['cue_g'+name]=true;window.NoahsAudio?.cue(name);}};
+     cue('cinemaFocus',gc?.phase==='splash');cue('miracleRise',gc?.phase==='power'&&gk>.15);
+     cue('cinemaRush',gc?.phase==='wave');cue('impact',gc?.phase==='hit');cue('miracleBoom',gc?.phase==='cross'&&gk>.45);
+   }
    const call=reduce()?null:sequence.cardCalls.find(c=>elapsed>=c.from&&elapsed<c.to)||null;
    const plate=overlay.querySelector('[data-ark-callin="card"]');
    if(plate){
@@ -339,7 +373,7 @@ function draw(time){
  }
  // During the attack film the arena HUD steps away (as in the reference),
  // returning with the HP drain when the film cuts back to the arena.
- const film=(Boolean(solo?.active)&&['TITLE','ATTACK','CONTACT','LAUNCH','PHENOMENON'].includes(p.beat))||p.beat==='VICTORY';
+ const film=(Boolean(solo?.active)&&['TITLE','ATTACK','CONTACT','LAUNCH','PHENOMENON','GOLDART'].includes(p.beat))||p.beat==='VICTORY';
  const layoutRoot=ui.querySelector('.ark-reference-layout');
  if(layoutRoot){if(film)layoutRoot.dataset.soloFilm='1';else delete layoutRoot.dataset.soloFilm;}
  overlay.dataset.move=event.move;

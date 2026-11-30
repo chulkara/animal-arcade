@@ -152,7 +152,7 @@
       // comeback layers + how the damage is shown (see combat-engine.js)
       hits:Object.freeze(Array.isArray(hit.hits)&&hit.hits.length?[...hit.hits]:[hit.damage||0]),
       focusGuard:Boolean(hit.focusGuard),guarded:hit.guarded||0,resurrected:Boolean(hit.resurrected),
-      goldChange:Boolean(hit.goldChange),superMiracle:Boolean(hit.superMiracle),
+      goldChange:Boolean(hit.goldChange),superMiracle:Boolean(hit.superMiracle),miracleFresh:hit.miracleFresh!==false,
       // slot modifiers + passive (film call-outs, see combat-cinematics.js)
       level:Number.isInteger(hit.level)?hit.level:null,
       passive:hit.passive||null,mult:hit.mult?Object.freeze({...hit.mult}):null,

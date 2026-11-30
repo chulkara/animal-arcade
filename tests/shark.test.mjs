@@ -105,7 +105,9 @@ test('shark films use the authored timeline (no native attack clips)',()=>{
         special:move==='S',damage:40,knockout:finished,finished,remainingHp:finished?0:100,hits:[40]};
       const t=cine.duration(event);
       assert.ok(t.solo,'shark '+move+' plays as a film');
-      assert.ok(t.contact>0&&t.landAt>t.contact&&t.total>t.landAt);
+      // a ✦ (special) hit is the shark's Gold Change art (no contact shot)
+      if(move==='S')assert.ok(t.gold&&t.landAt>t.launchAt&&t.total>t.landAt);
+      else assert.ok(t.contact>0&&t.landAt>t.contact&&t.total>t.landAt);
       if(finished)assert.ok(t.victoryStart>t.landAt);
     }
   }

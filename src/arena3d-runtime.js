@@ -1394,7 +1394,7 @@
   // Miracle films: the phenomenon set piece (its own scene and camera), the
   // pillar of light from the attacker, and the phenomenon looming in the
   // arena sky over the victim. Built on first use (and in prewarm).
-  let mirStage=null,mirPillar=null,mirLoom=null,mirBlast=null;
+  let mirStage=null,mirPillar=null,mirLoom=null,mirBlast=null,goldOrbs=null;
   function miracleStage(){
     if(!mirStage&&THREE&&window.NoahsMiracleStage){
       try{mirStage=window.NoahsMiracleStage.create(THREE);}catch(err){console.warn('[arena3d] miracle stage unavailable',err);mirStage=false;}
@@ -1423,6 +1423,19 @@
         mirLoom.set(Math.min(1,m.local/200),m.type,at,20+5*m.k);
       }else mirLoom.set(0);
     }
+    // Gold Change art: two orbs of golden light gather at the front of the
+    // attacker (paws / antler tips / jaws) as it builds its power
+    const ob=view?.gold?view.orbs||0:0;
+    if(ob>0&&attacker){
+      const st2=miracleStage();
+      if(st2&&!goldOrbs){goldOrbs=st2.makeOrbs();scene.add(goldOrbs.group);}
+      if(goldOrbs){
+        const dir=attacker.slot===0?1:-1,sc=(cinematics.SOLO_SCALE?.[attacker.id]||1)*fit;
+        const lead=leadPoint(attacker,dir,'max'),pv=attacker.pivot.getWorldPosition(new THREE.Vector3());
+        const at=lead.clone().lerp(pv,.25);at.y=Math.max(at.y,.6*sc);
+        goldOrbs.set(ob,at.clone().add(new THREE.Vector3(0,.15*sc,.55*sc)),at.clone().add(new THREE.Vector3(0,.15*sc,-.55*sc)),sc,time);
+      }
+    }else goldOrbs?.set(0);
     if(mirBlast){
       const b=view?.blast||0,type=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)).miracleType:null;
       if(b>0&&type&&defender){
@@ -1579,7 +1592,9 @@
     const tieGlow=stNow?.phase==='POWER'&&stNow.tieCharge>0&&!reduced()?.55+.08*Math.min(4,stNow.tieCharge):0;
     for(const actor of actors){
       // the coat turns gold with the title (after the clash and any splash)
-      const gold=actor===attacker&&sequence?.event?.goldChange&&(victor||view?.active&&sequence.elapsed>=(timing?.titleIn??0))?1:0;
+      // (a Gold Change art turns gold after its ink splash card)
+      const goldFrom=(timing?.titleIn??0)+(timing?.gold?(cinematics.GOLD_FILM?.[0]?.[1]||800):0);
+      const gold=actor===attacker&&sequence?.event?.goldChange&&(victor||view?.active&&sequence.elapsed>=goldFrom)?1:0;
       actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):tieGlow,time||0,gold);
       if(actor){actor.roarLevel=actor===attacker&&view?view.roar:0;actor.spinRoar=false;}
     }
@@ -2300,6 +2315,8 @@
       const ca=leadPoint(attacker,direction,'max'),cd=leadPoint(defender,direction,'min');
       sequence.contactPoint=ca.add(cd).multiplyScalar(.5);
     }else{if(defender)defender.flinchLevel=0;if(sequence)sequence.contactPoint=null;}
+    // Gold Change art: the victim jolts under each wave of the art
+    if(view?.gold&&defender)defender.flinchLevel=view.flinch||0;
     if(defender&&view?.launch){
       const l=view.launch;
       if(!l.landed){
@@ -2736,6 +2753,7 @@
       step(()=>{setStage(1,'red');setStage(1,'cosmic');});
       step(()=>{const st=miracleStage();if(!st)return;st.prewarm(renderer);
         if(!mirPillar){mirPillar=st.makePillar();scene.add(mirPillar.group);mirLoom=st.makeLoom();scene.add(mirLoom.sprite);}
+        if(!goldOrbs){goldOrbs=st.makeOrbs();scene.add(goldOrbs.group);}goldOrbs.set(1,new THREE.Vector3(0,1,0),new THREE.Vector3(0,1,1),1,0);
         if(!mirBlast){mirBlast=st.makeBlast();scene.add(mirBlast.group);}mirBlast.set(.2,new THREE.Vector3(0,1,0),1,'starfall',0);
         mirPillar.set(1,0,0,1,'starfall',0,1);mirLoom.set(1,'starfall',new THREE.Vector3(0,10,-30),10);
         for(const t of window.NoahsMiracleStage.TYPES)stageSkyTex(t);});
@@ -2743,7 +2761,7 @@
       renderer.compile(scene,cam);
       for(const o of hidden)o.visible=false;
       setStage(0,'red');
-      for(const o of [glint,impactStar,impactRing,blob,fireVoid,mirPillar?.group,mirLoom?.sprite,mirBlast?.group])if(o)o.visible=false;
+      for(const o of [glint,impactStar,impactRing,blob,fireVoid,mirPillar?.group,mirLoom?.sprite,mirBlast?.group,goldOrbs?.group])if(o)o.visible=false;
       step(()=>{for(const a of actors)snapPortrait(a);});
     }catch(err){console.warn('[arena3d] prewarm skipped',err);}
   }

@@ -63,6 +63,30 @@ const MIRACLES=Object.freeze({
 const MIRACLE_FILM=Object.freeze([['burst',1000],['title',1600],['pillar',1200],
   ['flash',1100],['sky',3000],['victim',1200],['strike',1500]]);
 const MIRACLE_FILM_MS=MIRACLE_FILM.reduce((a,[,d])=>a+d,0);
+// Gold Change film (2026-11-30, from the arcade's ✦ Gold Change in the user's
+// Brown Bear / Asiatic Black Bear / Panda / Great White Shark references):
+// a ✦ hit with no Miracle card is the animal's own golden signature art.
+// Ink splash card → the attacker turns gold in its arena under the GOLD
+// CHANGE title → a low close-up as it gathers its power against the sky →
+// the art crosses a full-screen speed-streak band → it lands on the victim →
+// a huge golden close-up roar → the finishing cross → the launch. Every art
+// is our own (one per animal); only the beat structure follows the arcade.
+const GOLD_FILM=Object.freeze([['splash',800],['gold',2200],['power',2200],
+  ['wave',1400],['hit',1000],['roar',1100],['cross',1000]]);
+const GOLD_FILM_MS=GOLD_FILM.reduce((a,[,d])=>a+d,0);
+const GOLD_ARTS=Object.freeze({
+  bear:Object.freeze({name:'AVALANCHE MAUL',wave:'boulders'}),
+  moose:Object.freeze({name:'THUNDER CROWN',wave:'bolts'}),
+  shark:Object.freeze({name:'GOLDEN SHOAL',wave:'shoal'})
+});
+function goldPhase(ms){
+  let at=0;const t=Math.max(0,Number(ms)||0);
+  for(const [name,d] of GOLD_FILM){
+    if(t<at+d)return Object.freeze({name,local:t-at,k:(t-at)/d,start:at,length:d});
+    at+=d;
+  }
+  return Object.freeze({name:'done',local:t-at,k:1,start:at,length:0});
+}
 function miraclePhase(ms){
   let at=0;const t=Math.max(0,Number(ms)||0);
   for(const [name,d] of MIRACLE_FILM){
@@ -110,7 +134,7 @@ const SOLO=Object.freeze({
     S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2})
   })
 });
-const LAUNCH_MS=Object.freeze({blast:720,skid:440,roll:700,miracle:2100});
+const LAUNCH_MS=Object.freeze({blast:720,skid:440,roll:700,miracle:2100,gold:1100});
 // Inside a Miracle film's launch: the victim blown away in the blast, then
 // the aftermath far above (the flash spreading over the world) → white.
 const MIRACLE_BLAST_MS=1200;
@@ -155,8 +179,13 @@ const reducedShake=v=>Number.isFinite(v)?v:0;
 function soloSpec(event){return event?.film===false?null:SOLO[event?.attackerId]?.[event?.move]||null;}
 // A ✦ hit carrying a Miracle card's bonus plays that card's phenomenon film.
 function miracleFilm(event){
-  if(!soloSpec(event)||!event?.special)return null;
+  if(!soloSpec(event)||!event?.special||event.miracleFresh===false)return null;
   return miracle(event.miracleName);
+}
+// A ✦ hit with no Miracle card plays the attacker's Gold Change art.
+function goldFilm(event){
+  if(!soloSpec(event)||!event?.special||miracleFilm(event))return null;
+  return GOLD_ARTS[event.attackerId]||null;
 }
 // The title's rank line carries the attacker's real move level (Animal card
 // G/T/P level) when the event has one: "LV.5 SIGNATURE", not a fixed LV.2.
@@ -330,6 +359,20 @@ function timeline(event,attack,contact,windup){
       launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
+  const gf=goldFilm(event);
+  if(gf){
+    const titleIn=SOLO_MS.titleIn,actionLead=titleIn+GOLD_FILM_MS;
+    const launchAt=actionLead,landAt=launchAt+LAUNCH_MS.gold;
+    const revive=event.resurrected?SOLO_MS.reviveHold:0;
+    const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
+    const returnAt=landAt+SOLO_MS.land+revive,finish=returnAt+SOLO_MS.ret;
+    const victoryStart=event.finished?landAt+SOLO_MS.koHold:Infinity;
+    return Object.freeze({solo:true,gold:true,goldWave:gf.wave,goldName:gf.name,strike:'gold',launch:'blast',
+      hitStop:130,attack,contact:0,windup:0,cutAt:0,fireStart:0,lungeAt:0,
+      miracleLead:0,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
+      launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
+      total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
+  }
   if(soloSpec(event)){
     const sp=soloSpec(event);
     const actionLead=miracleLead+SOLO_MS.lead;
@@ -374,6 +417,12 @@ function shot(event,elapsed,nativeMs){
   if(timing.miracle&&t>=timing.launchAt+MIRACLE_BLAST_MS&&t<timing.landAt)
     return Object.freeze({name:'mirAfter',beat:'LAUNCH',shot:'mirAfter',pose:POSES.wide,phase:'after',
       local:t-timing.launchAt-MIRACLE_BLAST_MS,progress:0,timing,accent:miracle(event.miracleName)?.accent||'gold',solo:true});
+  if(timing.gold&&t>=timing.titleIn&&t<timing.launchAt){
+    const ph=goldPhase(t-timing.titleIn);
+    const name='gold'+ph.name[0].toUpperCase()+ph.name.slice(1);
+    return Object.freeze({name,beat:'GOLDART',shot:name,pose:POSES.wide,phase:ph.name,
+      local:ph.local,progress:ph.k,timing,accent:'gold',solo:true});
+  }
   if(timing.miracle&&t>=timing.titleIn&&t<timing.launchAt){
     const ph=miraclePhase(t-timing.titleIn);
     const name='mir'+ph.name[0].toUpperCase()+ph.name.slice(1);
@@ -431,6 +480,7 @@ function soloView(event,elapsed,nativeMs){
   const t=clamp(Number(elapsed)||0,0,timing.total);
   if((t>=(timing.miracleAt||0)&&t<(timing.miracleAt||0)+timing.miracleLead)||t>=Math.min(timing.finish,timing.victoryStart))return none;
   if(timing.miracle&&t>=timing.titleIn&&t<timing.launchAt)return phenomenonView(event,t,timing);
+  if(timing.gold&&t>=timing.titleIn&&t<timing.launchAt)return goldView(event,t,timing);
   if(timing.miracle&&t>=timing.launchAt+MIRACLE_BLAST_MS&&t<timing.landAt){
     // the aftermath, seen from far away: the flash spreads, then white
     const L=t-timing.launchAt-MIRACLE_BLAST_MS,len=timing.landAt-timing.launchAt-MIRACLE_BLAST_MS,k=L/len;
@@ -480,7 +530,7 @@ function soloView(event,elapsed,nativeMs){
   // Red through the flight, then a 400 ms fade back to daylight in the
   // landing shot (one continuous light change, not a hard orange→green cut).
   // (a Super Miracle stays in its cosmic sky from the blow through the flight)
-  const redSky=(superM||timing.miracle)&&t>=contactAt&&t<timing.landAt?1:
+  const redSky=(superM||timing.miracle||timing.gold&&event.superMiracle)&&t>=contactAt&&t<timing.landAt?1:
     t<timing.launchAt?0:t<timing.landAt?ease(clamp((t-timing.launchAt)/250,0,1)):
     1-ease(clamp((t-timing.landAt)/SOLO_MS.redFade,0,1));
   const away=event.attacker===0?1:-1;
@@ -548,11 +598,35 @@ function soloView(event,elapsed,nativeMs){
     fireKind:superM?'cosmic':'fire',star,xslash,slam:superM||timing.miracle?1:0,
     // the sky the launch flies under: the phenomenon's own, the cosmic
     // Super Miracle void, or the ordinary red wash
-    skyKind:timing.miracle?timing.miracleType:superM?'cosmic':'red',
+    skyKind:timing.miracle?timing.miracleType:(superM||timing.gold&&event.superMiracle)?'cosmic':'red',
     // the phenomenon's blast around the victim (Miracle films)
     blast:timing.miracle&&t>=timing.launchAt&&t<timing.launchAt+MIRACLE_BLAST_MS?(t-timing.launchAt)/MIRACLE_BLAST_MS:0,
     flash,aura,fire,glint,burst,streak,slash,impact,redSky,lunge,shake,launch,tilt:lunge>0?sp.tilt:0,
     pops:t>=timing.landAt&&t<timing.landAt+SOLO_MS.pop?1:0});
+}
+// Per-frame staging of a Gold Change film's beats (titleIn→launchAt).
+const spanK=(k,a,b)=>clamp((k-a)/(b-a),0,1);
+function goldView(event,t,timing){
+  const span=spanK;
+  const ph=goldPhase(t-timing.titleIn),k=ph.k,L=ph.local,n=ph.name;
+  const cut=L<60?1-L/60:0;
+  const onA=n==='splash'||n==='gold'||n==='power'||n==='roar';
+  const flash=n==='splash'?Math.max(L<50?1:0,ease((k-.85)/.15)):
+    n==='gold'?Math.max(.8*cut,ease((k-.9)/.1)):
+    n==='hit'?Math.max(cut,L>40&&L<120?.85:0):
+    n==='cross'?(k>.42&&k<.52?1:.8*cut):.7*cut;
+  return Object.freeze({active:true,phenomenon:false,
+    gold:Object.freeze({wave:timing.goldWave,phase:n,k,local:L,t:t-timing.titleIn}),
+    showAttacker:onA,showDefender:n==='hit'||n==='cross',
+    roar:n==='splash'?ease(L/250):n==='gold'?.35:n==='power'?ease(span(k,.45,.7)):n==='roar'?ease(L/200):0,
+    aura:onA?1:0,
+    // energy gathering at the front of the body (paws, antlers, jaws)
+    orbs:n==='power'?ease(span(k,.1,.8)):0,
+    flinch:n==='hit'?ease(L/120)*(1-ease(span(k,.6,1))):n==='cross'?ease(span(k,.45,.6)):0,
+    lookUp:0,stage:null,redSky:0,skyKind:'red',flash,fire:0,glint:0,burst:0,streak:0,slash:0,
+    impact:n==='hit'?Math.max(0,1-L/700):0,lunge:0,
+    shake:(n==='hit'&&L<300)||(n==='cross'&&k>.45&&k<.75)?.6*Math.sin(L*.25):0,
+    launch:null,pops:0,strike:'gold',contact:0,ring:n==='hit'?Math.min(1,L/420):0,star:0,xslash:0,slam:0,tilt:0,blast:0});
 }
 // Per-frame staging of a Miracle film's phenomenon beats (titleIn→launchAt).
 function phenomenonView(event,t,timing){
@@ -603,6 +677,24 @@ function camera(event,elapsed,nativeMs){
     const Hc=H*(event.attackerId==='moose'?1.16:1);
     // low side view of the two animals meeting in the middle (arcade framing)
     if(beat.shot==='clash'){x=0;targetX=0;y=1.9;z=9.6;targetY=1.15;zoom=1.02;}
+    else if(beat.beat==='GOLDART'){
+      const away=event.attacker===0?1:-1,k=beat.progress;let lunge=0;
+      if(beat.shot==='goldSplash'){x=attackerX+facing*5.4*Hc;y=.62*H;z=2.4*Hc;targetX=attackerX;targetY=1.2*H;}
+      else if(beat.shot==='goldGold'){
+        // low 3/4 push-in on the golden animal in its arena
+        const p=ease(k);x=attackerX+facing*(4.2-1.2*p)*Hc;y=.55*H;z=(4.6-1.2*p)*Hc;targetX=attackerX;targetY=1.1*H;
+      }else if(beat.shot==='goldPower'){
+        // low close-up against the sky as it gathers its power
+        x=attackerX+facing*3.4*Hc;y=.25*H;z=1.6*Hc;targetX=attackerX;targetY=(1.7+.4*ease(k))*H;
+      }else if(beat.shot==='goldRoar'){
+        x=attackerX+facing*4.2*Hc;y=.9*H;z=.9*Hc;targetX=attackerX;targetY=1.2*H;lunge=.55+.35*ease(k);
+      }else if(beat.shot==='goldHit'||beat.shot==='goldCross'){
+        // the victim from in front, a touch high, room above it
+        x=defenderX-away*5.2*Hd;y=1.3*Hd;z=3.2*Hd;targetX=defenderX;targetY=1.1*Hd;
+      }else{x=attackerX+facing*5.4*Hc;y=.62*H;z=2.4*Hc;targetX=attackerX;targetY=1.2*H;}
+      return Object.freeze({x,y,z,targetX,targetY,zoom:1,shake:0,slam:0,angle:beat.shot==='goldPower'?-.1:0,
+        beat:beat.beat,shot:beat.shot,cut:true,lunge,snap:true});
+    }
     else if(beat.beat==='PHENOMENON'){
       const away=event.attacker===0?1:-1,k=beat.progress;
       if(beat.shot==='mirBurst'||beat.shot==='mirTitle'){
@@ -894,7 +986,7 @@ function panel(event,elapsed,nativeMs){
   const b=shot(event,elapsed,nativeMs);
   const descriptor=spec(event.attackerId,event.move),m=miracle(event.miracleName);
   const sp=soloSpec(event);
-  const title=b.beat==='MIRACLE'||b.beat==='PHENOMENON'?m?.label||'MIRACLE':
+  const title=b.beat==='GOLDART'?b.timing.goldName:b.beat==='MIRACLE'||b.beat==='PHENOMENON'?m?.label||'MIRACLE':
     b.beat==='FOCUS'?descriptor.name:
     b.beat==='VICTORY'?'VICTORY':descriptor.name;
   const focusSub={G:'GATHER THE FORCE',T:'LOW AND PRECISE',
@@ -916,5 +1008,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
+  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
 });

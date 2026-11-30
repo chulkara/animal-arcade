@@ -329,6 +329,9 @@
         special:mark,winner:state.winner,
         strongBonus,miracleBonus,strongName:strongBonus?card.strongName:null,
         miracleName:miracleBonus?card.miracleName:null,
+        // the card's phenomenon plays on this animal's first Miracle of the
+        // bout; later ✦ hits are its Gold Change art (display only)
+        miracleFresh:Boolean(miracleBonus)&&!state.history.some(e=>e.attacker===attacker&&e.miracleName),
         rawDamage:raw,hpBefore,focusGuard,guarded:raw-damage,resurrected,
         statBonus,level,cardGuard,tieBreak:tieTo!==null?tw[tieTo].source||'TIE BREAK':null,
         pierced:wouldGuard&&pierce?pierce.source||'PIERCE':null,

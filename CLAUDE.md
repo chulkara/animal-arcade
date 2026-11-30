@@ -372,11 +372,35 @@ White Shark RRJtkrGi_8I ("Giant Meteor" 141.6–160 s), Brown Bear y36Y_Ue2Pr0.
   phenomenon type (`stageSkyTex`, `stageTint`); `soloView().skyKind` names it.
 - Preview harness for the six scenes: `_mirtest.html` (not committed) +
   `/home/claude/rig/mirgrid.py`. Audio cues: miracleRise/Star/Rumble/Boom.
-- Next from the same references (not built yet): the arcade's ✦ GOLD CHANGE
-  is a per-animal signature set piece (Brown Bear: brush-kanji splash → gold
-  coat → GOLD CHANGE + Lv.5 title → low gold close-up against the sky → a
-  rolling-boulder rush with several boulders, multi-hit pops, FOCUS!!).
-  Ours still plays the S film with a gold coat; design our own per animal.
+- When: the card's phenomenon plays on an animal's FIRST Miracle ✦ of the
+  bout (`event.miracleFresh`, combat-engine; display only, damage unchanged);
+  every later ✦ is its Gold Change art (below). Every starter deck carries a
+  Miracle card, so without this the Gold Change art would never be seen.
+
+## Gold Change art (2026-11-30; Brown Bear y36Y_Ue2Pr0 44–70 s, Asiatic
+## Black Bear jCCX1kw2xrg 46–71 s, Panda hbj9LptJRKo, Shark 5S3E5EYvZt4)
+Arcade grammar of a ✦ Gold Change: brush-ink splash card → the animal turns
+gold in its arena under GOLD CHANGE + "Lv.5 attack" + the art's name →
+low gold close-up as it rears / gathers energy → the art (boulders /
+crescent) crosses a speed-streak band → hits the victim → huge golden
+head-on roar (+ FOCUS!!) → a bigger finishing blow (X-slashes / more
+boulders) → the victim in the sky, falling → back to the arena.
+- `goldFilm(event)` (✦, not a fresh Miracle) → `GOLD_FILM` (ms): splash 800
+  → gold 2200 → power 2200 → wave 1400 → hit 1000 → roar 1100 → cross 1000,
+  then the launch (`LAUNCH_MS.gold` 1100, red; cosmic on a Super Miracle).
+  `GOLD_ARTS` (our own): bear AVALANCHE MAUL (golden boulders), moose
+  THUNDER CROWN (thunder crescents), shark GOLDEN SHOAL (a school of golden
+  sharks). beat 'GOLDART', shots goldSplash…goldCross, `goldView()`.
+- DOM `.ark-gc` (combat-cinematics.js/css, `--gc-*` vars): ink splash card
+  ("FINAL ART", SVG turbulence brush), GOLD CHANGE!/LV.5 ATTACK/name title,
+  speed-streak band with the art's SVG projectiles, X of light blades.
+  The gold coat starts after the splash. Runtime `goldOrbs` (miracle-stage
+  `makeOrbs`) gather at the attacker's leading bone in the power beat; the
+  victim jolts (`flinchLevel`) under the hit and the cross. Last pop
+  "GOLD DAMAGE!".
+- Still from the references, not built: the arcade's tally — many small
+  hit numbers popping fast on the victim, then their total and a labelled
+  bonus ("Tiebreaker Damage" style) over a white-washed HUD.
 
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that

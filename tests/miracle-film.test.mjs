@@ -69,3 +69,42 @@ test('every Miracle card has its own phenomenon',()=>{
   }
   assert.equal(new Set(Object.values(director.MIRACLES).map(m=>m.type)).size,Object.keys(director.MIRACLES).length);
 });
+
+test('a later ✦ in the bout is the Gold Change art, not the phenomenon again',()=>{
+  const later={...hit,miracleFresh:false};
+  assert.equal(director.miracleFilm(later),null);
+  assert.equal(director.goldFilm(later)?.name,'AVALANCHE MAUL');
+  assert.equal(director.goldFilm(hit),null,'the first one is the Miracle');
+  assert.equal(director.goldFilm({...hit,miracleName:null}).wave,'boulders','no card at all: Gold Change');
+  for(const id of ['bear','moose','shark'])assert.ok(director.GOLD_ARTS[id],id);
+  const T=director.duration(later);
+  assert.ok(T.gold&&!T.miracle&&T.miracleLead===0);
+  assert.equal(T.launchAt,T.titleIn+director.GOLD_FILM_MS);
+  assert.equal(T.landAt-T.launchAt,director.LAUNCH_MS.gold);
+  const seen=[];
+  for(let t=T.titleIn;t<T.launchAt;t+=50){const s=director.shot(later,t);assert.equal(s.beat,'GOLDART');if(seen.at(-1)!==s.shot)seen.push(s.shot);}
+  assert.deepEqual(seen,['goldSplash','goldGold','goldPower','goldWave','goldHit','goldRoar','goldCross']);
+  const at=name=>{let a=T.titleIn;for(const [n,d] of director.GOLD_FILM){if(n===name)return a+d/2;a+=d;}};
+  const v=n=>director.soloView(later,at(n));
+  assert.ok(v('power').orbs>0&&v('power').showAttacker&&!v('power').showDefender);
+  assert.ok(v('hit').showDefender&&v('hit').impact>0&&!v('hit').showAttacker);
+  assert.ok(v('roar').roar>0&&v('cross').showDefender);
+  assert.ok(director.camera(later,at('roar')).lunge>0,'the huge golden close-up');
+  for(let t=T.titleIn;t<T.launchAt;t+=200){const c=director.camera(later,t);assert.ok(c.snap&&Number.isFinite(c.x+c.y+c.z+c.targetY));}
+  assert.equal(director.soloView(later,T.launchAt+100).skyKind,'red');
+});
+
+test('the engine flags only the first Miracle of the bout as fresh',()=>{
+  const engine=require('../src/combat-engine.js');
+  const mod={strongTechnique:null,strongBonus:0,miracleBonus:6,strongName:null,miracleName:'FALLING STAR',effects:[],fits:null};
+  const b=engine.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[mod,{...mod}],rng:()=>.5});
+  const marks=[];
+  for(let turn=0;turn<2;turn++){
+    b.stop('P');b.stop('G');b.stop('MARK');b.stop(10);
+    const e=b.getState().lastEvent;assert.ok(e.special&&e.attacker===0);marks.push(e);
+    if(b.getState().winner!==null)break;
+    b.nextRound();
+  }
+  assert.equal(marks[0].miracleFresh,true);
+  assert.ok(marks.length>=2);assert.equal(marks[1].miracleFresh,false);
+});

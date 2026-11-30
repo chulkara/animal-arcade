@@ -516,7 +516,21 @@ function create(THREE){
         b.scale.setScalar(size*.18*(1-k));b.material.color.setHex(col);b.material.opacity=1-k;});}};
     return arenaBlast;
   }
-  return Object.freeze({scene,camera,update,makePillar,makeLoom,makeBlast,
+  // Gold Change art: two orbs of golden light gathering in front of the
+  // attacker (its paws, antler tips or jaws) as it builds its power
+  let orbs=null;
+  function makeOrbs(){
+    if(orbs)return orbs;
+    const g=new THREE.Group(),parts=[0,1].map(()=>{const halo=sprite(glowT,0xffc840,add,.9),core=sprite(glowT,0xffffff,add,1),
+      rays=sprite(raysT,0xffe7a0,add,.7);const o=new THREE.Group();o.add(halo,rays,core);g.add(o);return {o,halo,core,rays};});
+    g.visible=false;g.renderOrder=9;
+    orbs={group:g,set(level,a,b,scale=1,time=0){g.visible=level>0;if(!g.visible)return;
+      [a,b].forEach((p,i)=>{const P=parts[i],pulse=1+.12*Math.sin(time*.03+i*2);
+        P.o.position.copy(p);P.halo.scale.setScalar(scale*1.6*level*pulse);P.core.scale.setScalar(scale*.55*level);
+        P.rays.scale.setScalar(scale*2.6*level*pulse);P.rays.material.rotation=time*.002*(i?-1:1);});}};
+    return orbs;
+  }
+  return Object.freeze({scene,camera,update,makePillar,makeLoom,makeBlast,makeOrbs,
     skyTexture:type=>tex(skyCanvas(type)),look,
     prewarm(renderer){for(const t of Object.keys(BUILD)){update({type:t,phase:'strike',k:.8,local:900,aspect:camera.aspect,time:0});
       try{renderer.compile(scene,camera);}catch{}}for(const g of Object.values(groups))g.visible=false;}});
