@@ -130,7 +130,10 @@ const SOLO=Object.freeze({
   shark:Object.freeze({
     G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.3,spin:.8}),
     T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.4,spin:.9}),
-    P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.6,spin:1}),
+    // Breach Strike: after the blow, a barrage of sharks streaks across a
+    // speed-streak band (the arcade shark's normal attack, reference
+    // 5S3E5EYvZt4 43.1–45.4 s), then the victim is blown away
+    P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.6,spin:1,barrage:1300}),
     S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2})
   })
 });
@@ -180,6 +183,8 @@ function soloSpec(event){return event?.film===false?null:SOLO[event?.attackerId]
 // A ✦ hit carrying a Miracle card's bonus plays that card's phenomenon film.
 function miracleFilm(event){
   if(!soloSpec(event)||!event?.special||event.miracleFresh===false)return null;
+  // dev hook for stills: review a Gold Change art without spending a Miracle
+  if(typeof window!=='undefined'&&window.__arkNoMiracle)return null;
   return miracle(event.miracleName);
 }
 // A ✦ hit with no Miracle card plays the attacker's Gold Change art.
@@ -383,7 +388,9 @@ function timeline(event,attack,contact,windup){
     const fireStart=sp.strike==='fire'?
       clamp(Math.min(windup-120,lungeAt-260),160,lungeAt-80):lungeAt;
     const cutAt=clamp(Math.min(windup*.6,fireStart-240),80,lungeAt-60);
-    const launchAt=actionLead+contact+Math.max(SOLO_MS.launchDelay,sp.hitStop+40);
+    const barrageAt=actionLead+contact+Math.max(SOLO_MS.launchDelay,sp.hitStop+40);
+    const barrage=sp.barrage||0;
+    const launchAt=barrageAt+barrage;
     const landAt=launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch);
     const revive=event.resurrected?SOLO_MS.reviveHold:0;
     const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
@@ -393,6 +400,7 @@ function timeline(event,attack,contact,windup){
     return Object.freeze({solo:true,strike:sp.strike,launch:sp.launch,hitStop:sp.hitStop,attack,contact,windup,
       // the arcade plays a Miracle card's splash AFTER the clash (miracleAt)
       cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
+      barrageAt:barrage?barrageAt:null,barrage,
       launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
@@ -437,6 +445,7 @@ function shot(event,elapsed,nativeMs){
       at<timing.fireStart?['ATTACK','soloRear']:
       at<timing.lungeAt?['ATTACK','soloFire']:
       at<timing.contact?['ATTACK','lunge']:
+      timing.barrage&&t>=timing.barrageAt&&t<timing.launchAt?['BARRAGE','barrage']:
       t<timing.launchAt?['CONTACT','contact']:
       t<timing.landAt?['LAUNCH','launch']:
       t<timing.returnAt?['IMPACT','landing']:['REACTION','returnWide'];
@@ -481,6 +490,12 @@ function soloView(event,elapsed,nativeMs){
   if((t>=(timing.miracleAt||0)&&t<(timing.miracleAt||0)+timing.miracleLead)||t>=Math.min(timing.finish,timing.victoryStart))return none;
   if(timing.miracle&&t>=timing.titleIn&&t<timing.launchAt)return phenomenonView(event,t,timing);
   if(timing.gold&&t>=timing.titleIn&&t<timing.launchAt)return goldView(event,t,timing);
+  if(timing.barrage&&t>=timing.barrageAt&&t<timing.launchAt){
+    // the band covers the screen; the fighters hold off screen behind it
+    const L=t-timing.barrageAt;
+    return Object.freeze({...none,active:true,showAttacker:false,showDefender:false,
+      barrage:L/timing.barrage,flash:L<50?1-L/50:0,strike:timing.strike,skyKind:'red'});
+  }
   if(timing.miracle&&t>=timing.launchAt+MIRACLE_BLAST_MS&&t<timing.landAt){
     // the aftermath, seen from far away: the flash spreads, then white
     const L=t-timing.launchAt-MIRACLE_BLAST_MS,len=timing.landAt-timing.launchAt-MIRACLE_BLAST_MS,k=L/len;
@@ -634,8 +649,8 @@ function tally(event,timing){
   // equal chips (to the nearest 10 on screen), never more than the total
   const chip=Math.max(10,Math.floor(total/Math.max(1,factor)/count/10)*10);
   const n=Math.max(1,Math.min(count,Math.floor(total/chip)||1));
-  // with no named bonus the big number is simply the damage
-  const sum=label?chip*n:total;
+  // with no bonus multiplier the big number is simply the damage
+  const sum=factor>1.001?chip*n:total;
   // when the blows land, only while the victim is on screen: the contact
   // and its flight; a Gold art's hit beat and its cross + launch; a
   // Miracle's blast
@@ -645,6 +660,7 @@ function tally(event,timing){
     let a=timing.titleIn;const at={};for(const [nm,d] of GOLD_FILM){at[nm]=[a,a+d];a+=d;}
     windows=[[at.hit[0]+40,at.hit[1]-80],[at.cross[0]+200,land]];
   }else if(timing?.miracle)windows=[[timing.launchAt+80,timing.launchAt+MIRACLE_BLAST_MS-100]];
+  else if(timing?.barrage)windows=[[contactAt,timing.barrageAt-40],[timing.launchAt+20,land]];
   else windows=[[contactAt,Math.max(contactAt+TALLY_MS.gap,land)]];
   // each window gets its share of the chips as a rapid burst (≤ 95 ms apart)
   const span=windows.reduce((t,[a,b])=>t+Math.max(0,b-a),0)||1;

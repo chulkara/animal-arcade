@@ -411,9 +411,21 @@ red total under the health bar (2100) named underneath ("… Damage").
   bonus the big number is the damage itself. Chips burst ≤ 95 ms apart only
   while the victim is on screen (contact→flight; Gold art hit beat + cross/
   launch; Miracle blast); the total pops at landAt+60 with a white bloom.
+- With no bonus MULTIPLIER (none, or only DOUBLE) the big number is the
+  damage itself; otherwise it is the chips' sum (smaller than the red total).
 - DOM: 12 `.ark-chip` + one `.ark-total` in `.ark-hitpops` (the old three
   per-blow pops are gone; `event.hits` stays for the HUD/tests). Audio
   `tallyTick` per chip, `tallyTotal`.
+
+## Shark Breach Strike barrage (2026-11-30; Shark 5S3E5EYvZt4 43.1–45.4 s)
+`SOLO.shark.P.barrage` 1300 ms: after the contact two-shot a full-screen
+speed-streak band carries a school of steel sharks (`.ark-barrage`, SVG
+`#ark-bar-fish`, mirrored for player one) toward the victim, then the launch.
+timing `barrageAt`/`barrage`, beat 'BARRAGE', `soloView().barrage`; tally
+chips skip it. Gold Change arts of all three animals rendered on the rigs
+(Bear, Moose, Shark): read fine. Dev hook `window.__arkNoMiracle` forces the
+Gold art (stills). The arcade's blue-sky outro after "You win!" stays out
+(see Victory grammar: the user dropped it).
 
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that

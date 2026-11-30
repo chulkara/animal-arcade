@@ -135,3 +135,19 @@ test('the damage tally: a burst of equal chips, then their sum with the bonus na
   assert.equal(m.label,'MIRACLE DAMAGE!');
   for(const c of m.chips)assert.ok(director.soloView(mir,c.at).blast>0,'Miracle chips in the blast');
 });
+
+test('the Shark Breach Strike carries a barrage between the blow and the launch',()=>{
+  const e={key:'b',attacker:1,defender:0,attackerId:'shark',defenderId:'bear',move:'P',technique:'P',damage:40,hits:[13,13,14]};
+  const T=director.duration(e);
+  assert.ok(T.barrage>0&&T.barrageAt>T.actionLead+T.contact&&T.launchAt===T.barrageAt+T.barrage);
+  assert.equal(director.shot(e,T.barrageAt-5).beat,'CONTACT');
+  assert.equal(director.shot(e,T.barrageAt+10).beat,'BARRAGE');
+  assert.equal(director.shot(e,T.launchAt+10).beat,'LAUNCH');
+  const v=director.soloView(e,T.barrageAt+T.barrage/2);
+  assert.ok(v.barrage>.4&&v.barrage<.6&&!v.showAttacker&&!v.showDefender);
+  // no tally chip pops while the band covers the victim
+  for(const c of director.tally(e,T).chips)assert.ok(c.at<T.barrageAt||c.at>=T.launchAt);
+  // other moves and animals have none
+  assert.ok(!director.duration({...e,move:'G',technique:'G'}).barrage);
+  assert.ok(!director.duration({...e,attackerId:'bear',defenderId:'shark'}).barrage);
+});

@@ -739,3 +739,17 @@
 .ark-gc-cross i:last-child{rotate:-32deg;transform:translateX(calc((1 - min(1,var(--gc-cross,0)*2.2)) * 120%))}
 @media (prefers-reduced-motion:reduce){.ark-gc{display:none}}
 .game.reduce-motion .ark-gc{display:none}
+/* Shark Breach Strike barrage: a school of steel sharks streaks across a
+   speed-streak band (from the arcade shark's normal attack) */
+.ark-barrage{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;opacity:min(1,calc(var(--barrage,0) * 40));
+  background:repeating-linear-gradient(180deg,#ff8a1a 0 3%,#c43a0a 3% 5%,#ffcf6a 5% 6%,#7a1a06 6% 9%,#ff6a10 9% 12%)}
+.ark-barrage::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 14%,rgba(255,255,255,.35) 14% 15%,transparent 15% 31%);
+  animation:ark-gc-dash .12s linear infinite;mix-blend-mode:screen}
+.ark-barrage i{position:absolute;top:calc(var(--y) - 6%);width:calc(clamp(170px,22vw,330px) * var(--s));aspect-ratio:5/3;
+  left:calc((1.15 - (var(--barrage,0) - var(--d)) * 2.3) * 100%);
+  filter:drop-shadow(-30px 0 8px rgba(255,255,255,.45))}
+/* player one's shark swims left → right (the band is mirrored) */
+.ark-cinema[data-barrage-dir="right"] .ark-barrage{transform:scaleX(-1)}
+.ark-barrage i svg{width:100%;height:100%;overflow:visible;transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){.ark-barrage{display:none}}
+.game.reduce-motion .ark-barrage{display:none}

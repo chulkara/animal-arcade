@@ -74,6 +74,7 @@ function createOverlay(){
   '<symbol id="ark-gc-boulder" viewBox="0 0 100 60"><path d="M30 6 L58 2 L80 12 L92 32 L84 52 L58 58 L30 56 L12 44 L8 24 Z" fill="#c99a3c" stroke="#5a3a12" stroke-width="3"/><path d="M30 6 L44 26 L58 2 M44 26 L84 52 M44 26 L12 44 M44 26 L58 58" stroke="#7a5420" stroke-width="2.5" fill="none"/><path d="M34 10 L52 8 L46 20 Z" fill="#ffe7a0" opacity=".8"/></symbol>'+
   '<symbol id="ark-gc-bolt" viewBox="0 0 100 60"><path d="M4 30 Q40 -8 96 22 Q52 6 30 30 Q52 54 96 38 Q40 68 4 30 Z" fill="#fff6c0" stroke="#ffb000" stroke-width="2.5"/><path d="M18 30 L40 22 L36 30 L62 24 L50 32 L80 30" stroke="#8a4cff" stroke-width="3" fill="none"/></symbol>'+
   '<symbol id="ark-gc-fish" viewBox="0 0 100 60"><path d="M2 30 Q14 20 34 18 L46 4 L54 18 Q78 18 92 26 L99 30 L92 34 Q78 42 54 42 L46 52 L42 42 Q22 42 14 38 L4 48 L8 30 L4 14 Z" fill="#ffd257" stroke="#7a4a00" stroke-width="2.5"/><circle cx="84" cy="27" r="2.4" fill="#2a1600"/><path d="M70 36 L90 34" stroke="#7a4a00" stroke-width="2"/></symbol>'+
+  '<symbol id="ark-bar-fish" viewBox="0 0 100 60"><path d="M2 30 Q14 20 34 18 L46 4 L54 18 Q78 18 92 26 L99 30 L92 34 Q78 42 54 42 L46 52 L42 42 Q22 42 14 38 L4 48 L8 30 L4 14 Z" fill="#e9eef2" stroke="#1c2630" stroke-width="2.5"/><path d="M4 14 L8 30 L2 30 Q14 20 34 18 L46 4 L54 18 Q78 18 92 26 L99 30 Q80 30 60 31 Q36 31 8 30 Z" fill="#5d7588"/><circle cx="84" cy="27" r="2.2" fill="#0a0f14"/><path d="M66 26 L67 34 M70 26 L71 34 M74 26 L75 33" stroke="#1c2630" stroke-width="1.6"/><path d="M80 35 L93 33" stroke="#1c2630" stroke-width="2"/></symbol>'+
   '</defs></svg>'+
   '<div class="ark-gc-splash"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet"><g filter="url(#ark-gc-ink)" fill="#0b0705">'+
   '<path d="M20 120 C80 60 160 40 260 60 C330 74 370 66 392 50 C360 96 280 110 200 104 C120 98 60 120 20 150 Z"/>'+
@@ -83,6 +84,8 @@ function createOverlay(){
   '<div class="ark-gc-title"><b>GOLD CHANGE!</b><small><em>LV.5</em> ATTACK <span><i></i><i></i><i></i><i></i><i></i></span></small><strong data-ark-gc-name></strong></div>'+
   '<div class="ark-gc-wave"><i style="--d:0;--y:18%;--s:1"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.12;--y:58%;--s:1.3"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.22;--y:34%;--s:0.8"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.31;--y:72%;--s:1.1"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.4;--y:12%;--s:0.9"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.5;--y:46%;--s:1.5"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.6;--y:80%;--s:0.85"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i><i style="--d:0.7;--y:28%;--s:1.2"><svg viewBox="0 0 100 60"><use class="gc-boulders" href="#ark-gc-boulder"/><use class="gc-bolts" href="#ark-gc-bolt"/><use class="gc-shoal" href="#ark-gc-fish"/></svg></i></div>'+
   '<div class="ark-gc-cross"><i></i><i></i></div></div>'+
+  // the Shark's Breach Strike barrage: its school streaks across the band
+  '<div class="ark-barrage" aria-hidden="true"><i style="--d:0;--y:22%;--s:1.2"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.08;--y:60%;--s:1.6"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.16;--y:40%;--s:1"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.24;--y:76%;--s:1.3"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.32;--y:10%;--s:0.9"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.42;--y:50%;--s:1.8"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.52;--y:30%;--s:1.1"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.62;--y:68%;--s:1.4"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.72;--y:16%;--s:1.2"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i></div>'+
   '<div class="ark-cinema-lines"></div>'+
   '<div class="ark-cinema-streak"></div>'+
   '<div class="ark-cinema-slash"><i></i><i></i><i></i></div>'+
@@ -358,6 +361,10 @@ function draw(time){
      cue('miracleStar',mir?.phase==='flash'&&mk>.1);cue('miracleRumble',mir?.phase==='sky');
      cue('miracleBoom',mir?.phase==='strike'&&mk>.55);cue('impact',live&&solo.blast>0);
    }
+   // the barrage band (Shark Breach Strike)
+   overlay.style.setProperty('--barrage',live&&solo.barrage>0&&!reduce()?solo.barrage.toFixed(3):'0');
+   overlay.dataset.barrageDir=event.attacker===0?'right':'left';
+   if(!rehearsal&&!reduce()&&live&&solo.barrage>0&&!sequence.cue_barrage){sequence.cue_barrage=true;window.NoahsAudio?.cue('cinemaRush');}
    // Gold Change art beats (film time)
    const gc=live?solo.gold:null,gk=gc?.k||0,gl=gc?.local||0;
    overlay.dataset.gcWave=timing.gold?timing.goldWave:'';
@@ -393,7 +400,7 @@ function draw(time){
  }
  // During the attack film the arena HUD steps away (as in the reference),
  // returning with the HP drain when the film cuts back to the arena.
- const film=(Boolean(solo?.active)&&['TITLE','ATTACK','CONTACT','LAUNCH','PHENOMENON','GOLDART'].includes(p.beat))||p.beat==='VICTORY';
+ const film=(Boolean(solo?.active)&&['TITLE','ATTACK','CONTACT','BARRAGE','LAUNCH','PHENOMENON','GOLDART'].includes(p.beat))||p.beat==='VICTORY';
  const layoutRoot=ui.querySelector('.ark-reference-layout');
  if(layoutRoot){if(film)layoutRoot.dataset.soloFilm='1';else delete layoutRoot.dataset.soloFilm;}
  overlay.dataset.move=event.move;
