@@ -307,39 +307,41 @@ Forwarded spec, built on G/T/P (not rules v2); ✦ stays the Gold Change.
   fixed delay (the game clock runs slower than wall time under load).
 Full notes: docs/phase4-cards.md.
 
+## REFERENCE RULE (user, 2026-11-30): only the YouTube links are real
+`Downloads/BearandMooseinAnimalKaiser.mp4` is a Google-AI-generated video,
+NOT the arcade; nothing non-YouTube is a trusted reference (treat
+`TiedAKanimation.mp4` and any `*_1080p.mp4` the same way). The real
+references are the user's YouTube links: Brown Bear y36Y_Ue2Pr0, Asiatic
+Black Bear jCCX1kw2xrg, Panda hbj9LptJRKo, Shark 5S3E5EYvZt4, Great White
+Shark RRJtkrGi_8I, Miracle attacks SXLAdHMvdww. Verify a feature against
+them before building it.
+Removed as AI-only (2026-11-30): the animals charging into the middle and
+shoving head to head during the number clash (`pushLevel`, run/push clips,
+gap/gain), the green/blue concentric roar rings in the spin close-ups
+(`roarRings`), and the tiebreak glow on both animals (`tieGlow`).
+
 ## Arcade fidelity pass 1 (2026-11-29; USER PRIORITY: look & feel of the
 ## animations and fights identical to the arcade first, numbers second)
-Reference: the user's `Downloads/BearandMooseinAnimalKaiser.mp4` (the real
-arcade, Bear vs Moose, 10 s) + `TiedAKanimation.mp4` (Tiger vs Elephant tie).
-Beats there: FIGHT! wide → number spin with close-up ROARS (mouth wide,
-concentric sound rings: Bear green, Moose blue) → both lock → the two
-animals CHARGE into the middle and shove head to head (antlers down) while
-the two silver number plates slam together over them → tie: plates fly
-apart, cut back to both on their marks, both glowing, Tiebreaker Charge,
-reroll.
-- Power clash: `CLASH_MS`/`powerClash(u,{tie})` (cinematics core, pure,
-  tested). A hit film opens with it (`SOLO_MS.titleIn` = 1500, lead +400);
-  a tie plays it on its own (`applyTieClash`, game time) and the reroll
-  waits `TIE_LEAD_MS` 1300. Runtime `clashPose`: gap measured once from
-  live bones + REACH; run clip on the charge, slowed to a dig-in on the
-  shove; `pushLevel` lowers head/neck (Moose antlers); impact shake.
-  DOM plates start 400 ms in (`--clash-delay`, + 850 after a Miracle beat).
-- Spin close-ups: aimed at the live head bone (Moose further back for its
-  antlers); full roar (`spinRoar`: head near level, jaw wide, dim mouth
-  light) with pooled additive `roarRings` from the jaw, P1 green / P2 blue,
-  cleared on the cut (`paintRoarRings` runs after the camera).
-- Tiebreak reroll: both animals carry the aura rim (`tieGlow`).
-- Pass 2 (same day): the Miracle splash now plays AFTER the clash, as in the
-  arcade (solo timing `miracleAt` = CLASH_MS.hit; shared-frame films keep
-  it first at 0); the Gold Change coat waits for the title. Spin roar opens
-  the Bear's jaw to ~31° (`spinRoar` cap .55; past ~40° the lip mesh tears),
-  darker throat/gum materials, rings are translucent bands (normal blend).
-  'RigJaw' in addRot falls back to the rig's own jaw bone: the Moose's is
-  `RigJaw1` (it never opened before). The Moose muzzle is weighted to its
-  jaw with no mouth interior, so its jaw is capped at .12 (~7°); a true
-  open Moose mouth needs mesh work. Its spin close-up bellows head-up
-  instead of the title's antler toss. Dev hooks for stills:
-  `window.__arkSpinHold={k,age}`, `__arkJawCap`, `__arkJawRoar`.
+- Number clash, as in the REAL footage (Brown Bear 18.8–22.1 s, Great White
+  Shark 105.6–109 and 118.8–121.6 s): both animals stay on their marks in a
+  wide side shot (`clash` / `tieclash` camera, y 2.3 z 12.4) while the two
+  number plates fly in from the edges and smash together over them; on a
+  tie they bump and bounce apart, then the reroll. `CLASH_MS`
+  (hit 1500, tie 1300, plates 400, slam 1150, tieBump 760) and
+  `powerClash(u,{tie})` → only the camera jolt (`impact`) as the plates
+  meet. A hit film opens with it (`SOLO_MS.titleIn` = 1500); a tie plays it
+  on its own (`applyTieClash`) and the reroll waits `TIE_LEAD_MS` 1300.
+- Spin close-ups (real: each animal in close-up during the power spin; the
+  Bear roars in its close-up, Brown Bear 15.4–18.5 s): aimed at the live
+  head bone (Moose further back for its antlers); `spinRoar` opens the
+  Bear's jaw to ~31° (cap .55; past ~40° the lip mesh tears), darker
+  throat/gum materials. 'RigJaw' in addRot falls back to the rig's own jaw
+  bone: the Moose's is `RigJaw1`. The Moose muzzle is weighted to its jaw
+  with no mouth interior, so its jaw is capped at .12 (~7°). Dev hooks for
+  stills: `window.__arkSpinHold={k,age}`, `__arkJawCap`, `__arkJawRoar`.
+- A Miracle card's splash plays AFTER the clash (real: Great White Shark
+  139–141.6 s; solo timing `miracleAt` = CLASH_MS.hit); the Gold Change coat
+  waits for the title.
 
 ## Miracle films (2026-11-29; from the user's YouTube references)
 References (watched in the built-in browser; downloads from it stopped

@@ -152,24 +152,22 @@ const SOLO_SCALE=Object.freeze({bear:1,moose:1.18,shark:1.12});
 // to head and shove while the number plates slam together over them. Hits
 // play it in the first titleIn ms of the film; a tie plays it on its own,
 // then both back off to their marks before the reroll spins.
-const CLASH_MS=Object.freeze({charge:420,hit:1500,tie:1300,retreat:450,plates:400,win:900,winLen:500});
+// Number clash (corrected 2026-11-30 against the user's real arcade footage,
+// Brown Bear y36Y_Ue2Pr0 18.8–22.1 s and Great White Shark RRJtkrGi_8I
+// 105.6–109 / 118.8–121.6 s): both animals STAY ON THEIR MARKS in a wide
+// shot while the two number plates fly in from the edges and smash together
+// over them (the loser's plate breaks); on a tie the plates bump and bounce
+// apart and the reroll starts. The earlier charge-and-shove came from an
+// AI-generated clip, not the arcade, and is gone.
+// slam/tieBump: when the plates meet (the DOM plates start at `plates`).
+const CLASH_MS=Object.freeze({hit:1500,tie:1300,plates:400,slam:1150,tieBump:760,impactLen:140});
 function powerClash(u,{tie=false}={}){
-  const total=tie?CLASH_MS.tie:CLASH_MS.hit,c=CLASH_MS.charge;
-  const t=clamp(Number(u)||0,0,total),since=Math.max(0,t-c);
-  // accelerating run into the collision
-  const charge=t<c?Math.pow(t/c,1.6):1;
-  // a tie: the arcade cuts back to both animals on their marks after the
-  // plates fly apart (no backwards run)
-  const r0=total-CLASH_MS.retreat;
-  const retreat=tie&&t>=r0?1:0;
-  // the hit knocks both heads back a little, then they lean in and shove
-  const recoil=t<c?0:-.11*(1-ease(since/150));
-  const sway=t<c?0:.05*Math.sin(since/1000*2*Math.PI*4.2)*Math.min(1,since/220)*(1-retreat);
-  // the winner drives the loser back before the film takes over
-  const gain=tie?0:.32*ease((t-CLASH_MS.win)/CLASH_MS.winLen);
-  const impact=t>=c&&t<c+120?1-(t-c)/120:0;
-  return Object.freeze({approach:charge*(1-retreat),recoil:recoil*(1-retreat),sway,gain,impact,
-    running:t<c,pushing:t>=c&&!retreat,total,done:t>=total});
+  const total=tie?CLASH_MS.tie:CLASH_MS.hit;
+  const t=clamp(Number(u)||0,0,total);
+  const meet=tie?CLASH_MS.tieBump:CLASH_MS.slam;
+  // a jolt through the arena as the plates meet (camera shake only)
+  const impact=t>=meet&&t<meet+CLASH_MS.impactLen?1-(t-meet)/CLASH_MS.impactLen:0;
+  return Object.freeze({impact,total,done:t>=total,onMarks:true});
 }
 const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:2880+(CLASH_MS.hit-1100),lunge:170,
   hitStop:110,launchDelay:330,launch:720,land:1500,ret:300,pop:950,koHold:1250,downHold:450,getUp:700,whiteOut:60,impact:240,redFade:400,
@@ -749,7 +747,8 @@ function camera(event,elapsed,nativeMs){
     // back so they never clip the top of the frame.
     const Hc=H*(event.attackerId==='moose'?1.16:1);
     // low side view of the two animals meeting in the middle (arcade framing)
-    if(beat.shot==='clash'){x=0;targetX=0;y=1.9;z=9.6;targetY=1.15;zoom=1.02;}
+    // the wide side shot of both animals on their marks (real footage)
+    if(beat.shot==='clash'){x=0;targetX=0;y=2.3;z=12.4;targetY=1.35;zoom=1;}
     else if(beat.beat==='GOLDART'){
       const away=event.attacker===0?1:-1,k=beat.progress;let lunge=0;
       if(beat.shot==='goldSplash'){x=attackerX+facing*5.4*Hc;y=.62*H;z=2.4*Hc;targetX=attackerX;targetY=1.2*H;}
