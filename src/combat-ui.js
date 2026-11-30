@@ -75,7 +75,7 @@
     // per-player cadence (tiebreak reroll faster, a jammed reel faster still)
     const stepMs=[0,1].map(p=>flowApi.stepFor?flowApi.stepFor(phase,{tie:s.tieCharge>0,jammed:info[p].jammed}):flowApi.STEP_MS);
     // the stakes beat: both picked attacks shown before the first number spin
-    // a tie: the animals charge and shove under the plates before the reroll
+    // a tie: the plates bump and fly back out before the reroll
     const lead=phase!=='NUMBER_SPIN'?0:s.tieCharge===0?(flowApi.STAKES_MS||0):
       (reducedMotion()?300:(flowApi.TIE_LEAD_MS||0));
     flow=flowApi.start({mode:s.mode,phase,seed:s.round*3+s.tieCharge,stepMs,lead});
@@ -85,6 +85,8 @@
     const s=current();
     if(!flow||!s||!activeValues(0))return;
     ui.querySelector('.combat-panel')?.toggleAttribute('data-stakes',Boolean(flowApi.inStakes?.(flow))&&!(s.tieCharge>0));
+    // the tie clash: coin and its line stay away until the reroll starts
+    ui.querySelector('.combat-panel')?.toggleAttribute('data-tie-lead',Boolean(flowApi.inStakes?.(flow))&&s.tieCharge>0);
     for(const i of [0,1]){
       const box=ui.querySelector('[data-reel-player="'+i+'"]');
       if(!box)continue;
@@ -508,7 +510,9 @@
       </div>`;
     }
     const isAttack=s.phase==='ATTACK',isPower=s.phase==='POWER',result=s.phase==='RESULT';
-    const phaseLabel=result?'THE STRIKE LANDS':isAttack?'SET YOUR ATTACK!':'ATTACK!';
+    // a tiebreak reroll: the arcade's coin reads "Tiebreaker Charge ×N" (TiedAKanimation 9.5 s)
+    const tieLabel=isPower&&s.tieCharge>0?`TIEBREAKER CHARGE ×${s.tieCharge}`:'';
+    const phaseLabel=result?'THE STRIKE LANDS':isAttack?'SET YOUR ATTACK!':tieLabel||'ATTACK!';
     const keysHelp=s.mode==='DUEL'?'P1: Left Shift / Space / F · P2: Right Shift / Enter / J':'Space, Shift or F to stop · or tap your reel';
     const help=result?'The next exchange starts automatically. Press Enter to skip ahead.':
       isAttack?'Lock G (Guts), T (Technique) or P (Power). '+keysHelp:
@@ -518,7 +522,7 @@
       `<div class="fight-countdown" data-combat-countdown aria-label="Time left"><b>${Math.ceil(COUNTDOWN_MS/1000)}</b></div>
        <button type="button" data-combat-stop data-initial-focus class="combat-stop ${isAttack?'combat-green':'combat-yellow'}">
         <span aria-hidden="true" class="combat-light"></span>${isAttack?'GREEN — STOP ATTACK SLOT':'YELLOW — STOP POWER SLOT'}</button>`;
-    return `<div class="combat-controls fight-deck" data-phase="${s.phase}">
+    return `<div class="combat-controls fight-deck" data-phase="${s.phase}"${tieLabel?' data-tie="1"':''}>
       <div class="combat-reel-label">${result||flowApi?phaseLabel:actorLabel(s)+' · '+phaseLabel}</div>
       ${side(s,0)}
       <div class="fight-center">${center}</div>
@@ -540,7 +544,8 @@
     if(s.phase==='POWER'&&e?.kind==='TIE'){
       const [a,b]=(e.powers||[]).map(token);
       if(a!==undefined)out.push(`<div class="fight-clash is-tie" aria-hidden="true"><span class="fight-clash-l">${face(e,0)}</span><span class="fight-clash-r">${face(e,1)}</span></div>`);
-      out.push(`<div class="fight-callout fight-callout-tie" aria-hidden="true"><b>TIEBREAKER</b><small>CHARGE ×${e.charge}</small></div>`);
+      // (no big TIEBREAKER banner: in the arcade the plates bump in silence and
+      // the coin's own line says it once the reroll starts)
     }else if(s.phase==='POWER'&&s.selected.every(x=>x.power===null)){
       out.push(`<div class="fight-callout fight-callout-small" aria-hidden="true"><b>POWER UP!</b></div>`);
     }

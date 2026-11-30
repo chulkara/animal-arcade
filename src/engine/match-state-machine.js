@@ -23,7 +23,7 @@ const STEP_MS=155;        // normal spin
 const TIE_STEP_MS=115;    // tiebreak reroll
 const JAM_STEP_MS=95;     // under SLOT JAMMER
 const STAKES_MS=700;      // both picked attacks shown before the numbers spin
-const TIE_LEAD_MS=1300;   // a tie: both animals charge, shove, back off (CLASH_MS.tie), then the reroll spins
+const TIE_LEAD_MS=1300;   // a tie: the plates bump and fly back out (CLASH_MS.tie), then the reroll spins
 const PHASES=Object.freeze(['TYPE_SPIN','NUMBER_SPIN','REVEAL']);
 // Per-player reel offsets so the two reels never show the same symbol in step.
 const OFFSETS=Object.freeze([0,2]);

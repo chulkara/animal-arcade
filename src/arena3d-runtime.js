@@ -1580,9 +1580,9 @@
     if(defender)defender.pivot.visible=view?view.showDefender:true;
     const timing=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
     const victor=Boolean(sequence?.event?.finished&&timing&&sequence.elapsed>=timing.victoryStart&&!reduced());
-    // a tiebreak reroll: both animals glow with the stored charge (arcade)
+    // (tiebreak glow removed, see CLAUDE.md REFERENCE RULE)
     const stNow=!sequence?window.NoahsCombat?.getState?.():null;
-    const tieGlow=0; // (the tiebreak glow came from the AI clip, not the arcade)
+    const tieGlow=0; // no tie-only glow: in the real tie (TiedAKanimation) the auras are there from frame one and do not change
     for(const actor of actors){
       // the coat turns gold with the title (after the clash and any splash)
       // (a Gold Change art turns gold after its ink splash card)

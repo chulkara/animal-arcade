@@ -307,18 +307,33 @@ Forwarded spec, built on G/T/P (not rules v2); ✦ stays the Gold Change.
   fixed delay (the game clock runs slower than wall time under load).
 Full notes: docs/phase4-cards.md.
 
-## REFERENCE RULE (user, 2026-11-30): only the YouTube links are real
+## REFERENCE RULE (user, 2026-11-30): only real arcade footage counts
 `Downloads/BearandMooseinAnimalKaiser.mp4` is a Google-AI-generated video,
-NOT the arcade; nothing non-YouTube is a trusted reference (treat
-`TiedAKanimation.mp4` and any `*_1080p.mp4` the same way). The real
-references are the user's YouTube links: Brown Bear y36Y_Ue2Pr0, Asiatic
-Black Bear jCCX1kw2xrg, Panda hbj9LptJRKo, Shark 5S3E5EYvZt4, Great White
-Shark RRJtkrGi_8I, Miracle attacks SXLAdHMvdww. Verify a feature against
-them before building it.
+NOT the arcade; treat any `*_1080p.mp4` the same way. Real references: the
+user's YouTube links (Brown Bear y36Y_Ue2Pr0, Asiatic Black Bear jCCX1kw2xrg,
+Panda hbj9LptJRKo, Shark 5S3E5EYvZt4, Great White Shark RRJtkrGi_8I, Miracle
+attacks SXLAdHMvdww) and `Downloads/TiedAKanimation.mp4` (a real arcade
+recording, Bengal Tiger vs African Elephant, final round, 30 s — confirmed
+by the user). Verify a feature against them before building it.
 Removed as AI-only (2026-11-30): the animals charging into the middle and
 shoving head to head during the number clash (`pushLevel`, run/push clips,
 gap/gain), the green/blue concentric roar rings in the spin close-ups
-(`roarRings`), and the tiebreak glow on both animals (`tieGlow`).
+(`roarRings`), and the tiebreak glow on both animals (`tieGlow`): in the
+real tie both animals already glow from the first frame of the round
+(elephant yellow, tiger a faint white) and nothing changes at the tie.
+
+### The real tie (TiedAKanimation 5–14.5 s)
+Spin close-ups (tiger roaring, then the elephant) → wide side shot, both on
+their marks → the two 50 plates fly in from the edges (7.0), meet in a gold
+burst (7.7), bounce straight back out past the edges (8.1), no text → the
+coin returns with "Tiebreaker Charge ×1" under it (9.5) and only the number
+reels reroll (types stay) → 40 vs 20: the 40 smashes the 20 into shards →
+the attack film. Ours: `.fight-clash.is-tie` (arcade-hud.css: fly in, gold
+`::before` burst at `CLASH_MS.tieBump`, fly out), no TIEBREAKER banner,
+coin + line hidden while `data-tie-lead`, coin line `TIEBREAKER CHARGE ×N`
+(`data-tie` on the deck). Its attack film (15–30 s) also confirms: "Lv. 1"
++ move-name title with a white-out, a contact shot with both animals in
+frame (23.5–24 s), and cumulative hit numbers (720, then 1440).
 
 ## Arcade fidelity pass 1 (2026-11-29; USER PRIORITY: look & feel of the
 ## animations and fights identical to the arcade first, numbers second)

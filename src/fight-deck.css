@@ -204,7 +204,7 @@
 .game.painted-enabled .ark-reference-layout :is(.battlefield-sun,.battlefield-ridge,.battlefield-ground) { display:none !important; }
 
 /* one message per moment: the TIEBREAKER callout and the slots already say it */
-.game.painted-enabled .ark-reference-layout:has(.fight-callout-tie) .combat-message { display:none !important; }
+.game.painted-enabled .ark-reference-layout:is(:has(.fight-clash.is-tie),:has(.fight-deck[data-tie="1"])) .combat-message { display:none !important; }
 .game.painted-enabled .ark-reference-layout :is(.ark-reel-snap,.ark-cinema-lock) { display:none !important; }
 
 /* the deck shows names and picks; the old labels under each animal only cluttered the arena */
