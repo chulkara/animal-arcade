@@ -365,7 +365,20 @@
     reset();
     return Object.freeze({stop,nextRound,reset,getState,reel,reelInfo});
   }
-  return Object.freeze({createBattle,TECHNIQUES,POWERS,FACES,BASE_HP,ATTACK_NAMES,STAT_STEP,EFFECT_KINDS,cleanEffects,
+  // Consecutive hits a player has landed this bout, counted back from the latest
+  // exchange. A tie reroll neither adds to nor breaks it; a hit by the other side does.
+  function hitStreak(history,player){
+    let n=0;
+    for(let i=(history?.length||0)-1;i>=0;i--){
+      const e=history[i];
+      if(e?.kind!=='HIT')continue;
+      if(e.attacker!==player)break;
+      n++;
+    }
+    return n;
+  }
+  const STREAK_GLOW=2; // from this many consecutive hits the animal glows between strikes
+  return Object.freeze({createBattle,hitStreak,STREAK_GLOW,TECHNIQUES,POWERS,FACES,BASE_HP,ATTACK_NAMES,STAT_STEP,EFFECT_KINDS,cleanEffects,
     NUMBER_STRIP,TYPE_STRIPS,BASE_ATTACK,LEVEL_MULT,GOLD_MULT,SUPER_MULT,slotPowerMult,tieMult,PASSIVES,
     FOCUS_CUT,HEAVY_DAMAGE,REVIVE_SHARE,HIT_SHARES,splitHits});
 });

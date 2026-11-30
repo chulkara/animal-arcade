@@ -322,6 +322,17 @@ gap/gain), the green/blue concentric roar rings in the spin close-ups
 real tie both animals already glow from the first frame of the round
 (elephant yellow, tiger a faint white) and nothing changes at the tie.
 
+### Streak aura (user decision 2026-11-30)
+The arcade's between-strikes glow is OURS for a hit streak: an animal that has
+landed 2+ consecutive hits this bout (`ArkadeCombatEngine.hitStreak(history,p)`,
+`STREAK_GLOW` 2; a tie neither adds nor breaks it; a hit by the other side
+does) glows while no film is playing: a soft gold halo of three nested
+additive back-face shells (`setHalo`, `haloHull`/`haloMaterial`, meshes named
+`ArkGlow`, widths ×.35/.7/1.15 of 0.2 m) plus the gold Fresnel rim (`setAura`
+4th arg `rim` = rim hue only, no gold coat). Brighter from 3 hits; off under
+reduced motion. Any traversal that tints/collects coat materials must skip
+`ArkGlow` as well as `ArkInk`/`MouthBag`. Dev: `__arkHaloW`, `__arkHaloK`.
+
 ### The real tie (TiedAKanimation 5–14.5 s)
 Spin close-ups (tiger roaring, then the elephant) → wide side shot, both on
 their marks → the two 50 plates fly in from the edges (7.0), meet in a gold

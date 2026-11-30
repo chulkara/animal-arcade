@@ -179,6 +179,38 @@
     hull.position.copy(mesh.position);hull.quaternion.copy(mesh.quaternion);hull.scale.copy(mesh.scale);
     return hull;
   }
+  // Streak halo: a soft additive shell pushed out along the skinned normal,
+  // brightest against the body and fading to nothing at its outer edge, so the
+  // glow stands off the silhouette like the arcade's aura (a Fresnel rim alone
+  // only lit the inside of the outline).
+  function haloHull(mesh,material){
+    const hull=mesh.isSkinnedMesh?new THREE.SkinnedMesh(mesh.geometry,material):new THREE.Mesh(mesh.geometry,material);
+    if(mesh.isSkinnedMesh){hull.bindMode=mesh.bindMode;hull.bind(mesh.skeleton,mesh.bindMatrix);}
+    hull.name='ArkGlow';hull.castShadow=false;hull.receiveShadow=false;hull.frustumCulled=false;hull.renderOrder=4;
+    hull.position.copy(mesh.position);hull.quaternion.copy(mesh.quaternion);hull.scale.copy(mesh.scale);
+    return hull;
+  }
+  function haloMaterial(width){
+    return new THREE.ShaderMaterial({
+      uniforms:{uW:{value:width},uGlow:{value:0},uColor:{value:new THREE.Color(1.0,.66,.2)}},
+      vertexShader:`#include <common>
+#include <skinning_pars_vertex>
+uniform float uW;varying vec3 vN;varying vec3 vV;
+void main(){
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <beginnormal_vertex>
+#include <skinnormal_vertex>
+#include <skinning_vertex>
+transformed+=normalize(objectNormal)*uW;
+vec4 mv=modelViewMatrix*vec4(transformed,1.0);
+vN=normalize(normalMatrix*objectNormal);vV=-mv.xyz;
+gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:`uniform float uGlow;uniform vec3 uColor;varying vec3 vN;varying vec3 vV;
+void main(){float d=abs(dot(normalize(vN),normalize(vV)));
+float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
+      side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+  }
   function applyFinish(actor,finish){
     finish=['doodle','porcelain','chrome'].includes(finish)?finish:'standard';
     if(actor.finish===finish)return;
@@ -187,7 +219,7 @@
     actor.inks=[];
     actor.model.updateMatrixWorld(true);
     const meshes=[];
-    actor.model.traverse(o=>{if(o.isMesh&&o.name!=='MouthBag'&&o.name!=='ArkInk')meshes.push(o);});
+    actor.model.traverse(o=>{if(o.isMesh&&o.name!=='MouthBag'&&o.name!=='ArkInk'&&o.name!=='ArkGlow')meshes.push(o);});
     for(const o of meshes){
       o.userData.arkBaseMaterial??=o.material;
       const src=o.userData.arkBaseMaterial;
@@ -346,7 +378,7 @@
     const flameBones=[...joint.values()].filter(b=>/Spine|Chest|Neck|Head|Pelvis|Hips/i.test(b.name)&&
       !/Jaw|Tongue|Eye|Lid|Ear|Tail|Digit|Leg/i.test(b.name));
     actor.auraUniform={value:0};
-    actor.setAura=(level,time=0,gold=0)=>{
+    actor.setAura=(level,time=0,gold=0,rim=gold)=>{
       if(!actor.tintMats){
         // Add the roar's mouth light now (switched off): adding a light later
         // recompiles every lit material mid-film, which dropped the rim-lit
@@ -357,7 +389,7 @@
         }
         actor.tintMats=[];
         model.traverse(o=>{
-          if(!o.isMesh||o.name==='MouthBag'||o.name==='ArkInk')return;
+          if(!o.isMesh||o.name==='MouthBag'||o.name==='ArkInk'||o.name==='ArkGlow')return;
           for(const m of [].concat(o.material))
             if(m?.color&&!actor.tintMats.includes(m)){
               if(!m.userData.baseColor)m.userData.baseColor=m.color.clone();
@@ -395,7 +427,9 @@
         // Gold Change: the coat turns burnished gold (lifted, then tinted)
         // keep the fur's own light/dark (texture × colour), just pushed to gold
         if(g>0.001)m.color.lerp(new THREE.Color(1.0,.74,.32),g*.62);
-        m.userData.arkAuraColor?.value.setRGB(1.0,.40+.42*g,.04+.30*g);
+        // rim hue: fire orange → gold (a Gold Change, or a hit streak's golden rim)
+        const rg=Math.max(0,Math.min(1,rim));
+        m.userData.arkAuraColor?.value.setRGB(1.0,.40+.42*rg,.04+.30*rg);
         // burnished-metal read: gold specular highlights + a faint gold glow
         // (Phong from FBX; PBR metalness would go black with no env map)
         if(m.specular){
@@ -438,6 +472,22 @@
         sp.material.rotation=d.jx*.6;
         sp.visible=true;
       }
+    };
+    actor.setHalo=(level)=>{
+      if(!(level>0.001)&&!actor.halos)return;
+      if(!actor.halos){
+        model.updateMatrixWorld(true);
+        const meshes=[];
+        model.traverse(o=>{if(o.isMesh&&!['MouthBag','ArkInk','ArkGlow'].includes(o.name))meshes.push(o);});
+        const s0=meshes[0]?.getWorldScale(new THREE.Vector3()).x||1;
+        // three nested shells, fainter as they widen: a soft falloff, not a band
+        const w=(window.__arkHaloW??.2)/s0;
+        actor.haloMats=[[.35,.55],[.7,.3],[1.15,.16]].map(([k,i])=>Object.assign(haloMaterial(w*k),{userData:{gain:i}}));
+        actor.halos=[];
+        for(const o of meshes.filter(o=>o.parent))for(const m of actor.haloMats){const h=haloHull(o,m);o.parent.add(h);actor.halos.push(h);}
+      }
+      for(const m of actor.haloMats)m.uniforms.uGlow.value=Math.max(0,level)*m.userData.gain;
+      for(const h of actor.halos)h.visible=level>0.001;
     };
     actor.native=(key,fadeSeconds=.15)=>{
       if(key!=='victory'&&key!=='roar')actor.resetHowlFace?.();
@@ -1580,15 +1630,25 @@
     if(defender)defender.pivot.visible=view?view.showDefender:true;
     const timing=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
     const victor=Boolean(sequence?.event?.finished&&timing&&sequence.elapsed>=timing.victoryStart&&!reduced());
-    // (tiebreak glow removed, see CLAUDE.md REFERENCE RULE)
+    // Streak aura (user, 2026-11-30): an animal that has landed two or more hits
+    // in a row glows between its strikes, a steady golden rim as in the real
+    // arcade clip (TiedAKanimation), brighter from three. No tie-only glow.
     const stNow=!sequence?window.NoahsCombat?.getState?.():null;
-    const tieGlow=0; // no tie-only glow: in the real tie (TiedAKanimation) the auras are there from frame one and do not change
+    const eng=window.ArkadeCombatEngine;
+    const streakGlow=[0,1].map(p=>{
+      if(!stNow||reduced()||!eng?.hitStreak)return 0;
+      const n=eng.hitStreak(stNow.history,p);
+      if(n<(eng.STREAK_GLOW||2))return 0;
+      return (n>=3?.72:.55)*(.88+.12*Math.sin((time||0)*.004+p*1.7));
+    });
     for(const actor of actors){
       // the coat turns gold with the title (after the clash and any splash)
       // (a Gold Change art turns gold after its ink splash card)
       const goldFrom=(timing?.titleIn??0)+(timing?.gold?(cinematics.GOLD_FILM?.[0]?.[1]||800):0);
       const gold=actor===attacker&&sequence?.event?.goldChange&&(victor||view?.active&&sequence.elapsed>=goldFrom)?1:0;
-      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):tieGlow,time||0,gold);
+      const streak=streakGlow[actors.indexOf(actor)]||0;
+      actor?.setHalo?.(streak*(window.__arkHaloK??1.25));
+      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):streak,time||0,gold,streak>0?.7:gold);
       if(actor){actor.roarLevel=actor===attacker&&view?view.roar:0;actor.spinRoar=false;}
     }
     // the animal in the spin close-up growls (head up, jaw parted / antler toss)
