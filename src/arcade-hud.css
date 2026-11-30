@@ -342,3 +342,41 @@
 .game.painted-enabled .ark-reference-layout .fight-deck .fight-side-1 .fight-pills{right:0}
 /* the P2 side box clipped its pills (overflow from the older opponent reel style) */
 .game.painted-enabled .ark-reference-layout .fight-deck .fight-side.ark-reel-opponent{overflow:visible!important}
+
+/* ---------- fire coin countdown (2026-11-30, Brown Bear reference 12–16 s) ----------
+   The arcade's countdown is a burning coin hanging in the arena between the
+   two animals, "Set your attack!" under it; it pops on every second. Ours is
+   our own drawing: a black face in a gold rim, a ring of fire burning down
+   (--left) with a comet flame circling it. The bottom deck keeps the button. */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-countdown{
+  position:absolute;left:50%;bottom:calc(100% + 33vh);z-index:6;
+  width:clamp(78px,7.2vw,116px);height:clamp(78px,7.2vw,116px);translate:-50% 0;
+  border-radius:50%;
+  background:
+    radial-gradient(circle,transparent 0 58%,#3a1000 59% 61%,transparent 62%),
+    conic-gradient(from -90deg,#fff2a0 0,#ffc53a calc(var(--left)*120deg),#ff7a12 calc(var(--left)*260deg),#ff3d0a calc(var(--left)*360deg),rgba(40,10,0,.75) 0);
+  filter:drop-shadow(0 0 14px rgba(255,140,20,.85)) drop-shadow(0 4px 0 #000)}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-countdown::before{
+  content:'';position:absolute;inset:14%;border-radius:50%;
+  background:radial-gradient(circle at 50% 30%,#4a1606 0,#1a0602 60%,#0a0200 100%);
+  box-shadow:inset 0 0 0 3px #f2b51a,inset 0 0 0 6px #3a1000,0 0 0 2px #000}
+/* the comet flame swinging round the rim */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-countdown::after{
+  content:'';position:absolute;inset:-22%;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 62%,rgba(255,90,10,.0) 62%,rgba(255,110,20,.75) 80%,#fff0a0 92%,transparent 93%);
+  -webkit-mask:radial-gradient(circle,transparent 0 46%,#000 50% 68%,transparent 72%);mask:radial-gradient(circle,transparent 0 46%,#000 50% 68%,transparent 72%);
+  filter:blur(2px);animation:ark-coin-flame .9s linear infinite}
+@keyframes ark-coin-flame{to{rotate:360deg}}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-countdown b{
+  position:relative;font:400 clamp(34px,3.4vw,56px)/1 'Russo One',sans-serif;color:#fff;
+  -webkit-text-stroke:2px #3a1000;text-shadow:0 0 10px #ffb02a,3px 3px 0 #000}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-countdown.is-tick b{animation:ark-coin-tick .32s cubic-bezier(.2,.9,.3,1.4) both}
+@keyframes ark-coin-tick{0%{transform:scale(1.7);opacity:.2}60%{transform:scale(.92);opacity:1}100%{transform:scale(1);opacity:1}}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-countdown[data-urgent="true"]{filter:drop-shadow(0 0 20px rgba(255,60,10,.95)) drop-shadow(0 4px 0 #000)}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-countdown[data-urgent="true"] b{color:#ffe0c0}
+/* "SET YOUR ATTACK!" / "ATTACK!" hang under the coin, as in the arcade */
+.game.painted-enabled .ark-reference-layout .fight-deck:not([data-phase="RESULT"]) .combat-reel-label{
+  /* moved with a transform only, so the deck's grid keeps its row */
+  transform:translateY(-31vh) skewX(-8deg)!important;position:relative;z-index:6;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.game .ark-reference-layout .fight-countdown::after,.game .ark-reference-layout .fight-countdown.is-tick b{animation:none!important}}
+.game.reduce-motion .ark-reference-layout .fight-countdown::after,.game.reduce-motion .ark-reference-layout .fight-countdown.is-tick b{animation:none!important}

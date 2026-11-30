@@ -180,6 +180,8 @@
         lastShownSecond=secs;
         node.querySelector('b').textContent=String(secs);
         node.dataset.urgent=secs<=3?'true':'false';
+        // the coin's number pops on every second
+        node.classList.remove('is-tick');void node.offsetWidth;node.classList.add('is-tick');
         node.style.setProperty('--left',String(Math.max(0,countdownLeft/COUNTDOWN_MS)));
         if(secs<=3&&secs>0)window.NoahsAudio?.cue('reelTick');
       }else node.style.setProperty('--left',String(Math.max(0,countdownLeft/COUNTDOWN_MS)));

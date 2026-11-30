@@ -427,6 +427,16 @@ chips skip it. Gold Change arts of all three animals rendered on the rigs
 Gold art (stills). The arcade's blue-sky outro after "You win!" stays out
 (see Victory grammar: the user dropped it).
 
+## Fire coin countdown (2026-11-30; Brown Bear y36Y_Ue2Pr0 12–16 s)
+The arcade's countdown is a burning coin hanging in the arena between the
+animals with "Set your attack!" under it. Ours (arcade-hud.css, our own
+drawing): `.fight-countdown` is absolutely placed above the deck
+(`bottom:calc(100% + 33vh)`, centred) — black face, gold rim, a ring of fire
+burning down with `--left`, a comet flame circling (`::after`), the digit
+pops each second (`.is-tick`, set in combat-ui `updateCountdown`). The reel
+label is lifted under it with a TRANSFORM only (`translateY(-31vh)`): taking
+it out of flow re-flowed the deck grid and moved player one's reels.
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly
