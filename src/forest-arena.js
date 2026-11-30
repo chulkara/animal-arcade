@@ -165,7 +165,7 @@
     }
     return group;
   }
-  function build(THREE,scene,{shadows=true}={}){
+  function buildForest(THREE,scene,{shadows=true}={}){
     const root=new THREE.Group();root.name='forest-arena';
     const r=rng(0xa12e);
     // sky dome (unaffected by fog, always behind everything)
@@ -344,16 +344,189 @@
     scene.add(root);
     return root;
   }
-  // A flat painting of the same forest for the no-3D fallback arena (CSS background).
+
+  // ── The arcade grassland (2026-11-30, user: "match the real arcade") ──
+  // The real cabinet fights on a wide open plain: dry gold-green grass worn to
+  // earth where the animals stand, a deep blue sky with fat cumulus, layered
+  // mesas and blue ranges on the horizon, a few flat-topped trees far off,
+  // warm haze. Our own procedural painting of that kind of place (no assets).
+  function acaciaCanvas(seed){
+    const c=canvas(512,256),g=c.getContext('2d'),r=rng(seed);
+    g.clearRect(0,0,512,256);
+    // trunk forks into a few limbs that hold one wide flat canopy
+    g.strokeStyle='#3a2a1c';g.lineCap='round';
+    const base=[256,256],fork=[256+(r()-.5)*30,150];
+    g.lineWidth=12;g.beginPath();g.moveTo(...base);g.quadraticCurveTo(250,200,...fork);g.stroke();
+    const tips=[];
+    for(let k=0;k<5;k++){const tx=120+k*68+(r()-.5)*30,ty=78+r()*18;tips.push([tx,ty]);
+      g.lineWidth=7-k%2*2;g.beginPath();g.moveTo(...fork);g.quadraticCurveTo((fork[0]+tx)/2,fork[1]-10,tx,ty);g.stroke();}
+    // canopy: many small leaf dabs in a flat lens, dark underside, lit top
+    for(let i=0;i<2600;i++){
+      const a=r()*Math.PI*2,d=Math.sqrt(r()),x=256+Math.cos(a)*d*230,y=62+Math.sin(a)*d*34+(r()-.5)*8;
+      const top=(y-62)/34;
+      g.fillStyle=top<-.25?(r()<.5?'#8a9a48':'#a3ad5a'):top<.25?(r()<.5?'#5f7032':'#6d7c38'):'#36421c';
+      g.fillRect(x,y,3+r()*3,2+r()*2);
+    }
+    return c;
+  }
+  function bushCanvas(seed){
+    const c=canvas(256,128),g=c.getContext('2d'),r=rng(seed);
+    g.clearRect(0,0,256,128);
+    for(let i=0;i<1500;i++){
+      const a=r()*Math.PI,d=Math.sqrt(r()),x=128+Math.cos(a)*d*118,y=124-Math.sin(a)*d*96;
+      const top=1-(y/124);
+      g.fillStyle=top>.6?(r()<.5?'#8c9446':'#9fa654'):top>.3?'#64702f':'#3a4219';
+      g.fillRect(x,y,3+r()*2,2+r()*2);
+    }
+    return c;
+  }
+  function dryTuftCanvas(seed){
+    const c=canvas(128,128),g=c.getContext('2d'),r=rng(seed);
+    g.clearRect(0,0,128,128);
+    for(let i=0;i<34;i++){
+      const x=18+r()*92,h=40+r()*80,lean=(r()-.5)*36;
+      const v=r();g.strokeStyle=v<.4?'#b8a868':v<.75?'#8f8a48':'#6f7438';g.lineWidth=2+r()*2;
+      g.beginPath();g.moveTo(x,128);g.quadraticCurveTo(x+lean*.3,128-h*.5,x+lean,128-h);g.stroke();
+    }
+    return c;
+  }
+  function grasslandCanvas(){
+    // tileable gold-green turf: soft macro patches + fine blades
+    const n=fbm(0x5a7,8,5),fine=fbm(0x2b1,32,3),blade=rng(0x1b3);
+    const c=paint(512,512,(u,v)=>{
+      const a=n(u,v),b=n(u*2+.3,v*2+.7),f=fine(u,v);
+      const gold=[178,160,98],green=[112,128,62],olive=[138,136,74],dirt=[146,114,78];
+      const t=smooth(.36,.64,a),q=smooth(.6,.78,b);
+      return [0,1,2].map(k=>mix(mix(mix(gold[k],green[k],t*.75),olive[k],.25),dirt[k],q*.35)*(.82+.36*(f-.5)));
+    });
+    const g=c.getContext('2d');
+    for(let i=0;i<9000;i++){const x=blade()*512,y=blade()*512,v=blade();
+      g.fillStyle=v<.45?'rgba(70,66,34,.42)':v<.8?'rgba(226,210,150,.36)':'rgba(120,140,70,.4)';g.fillRect(x,y,1,2+blade()*4);}
+    return c;
+  }
+  function rangeCanvas(){
+    // far blue ranges + nearer mesas, alpha above the skyline (a cylinder ring)
+    const W=4096,H=512,c=canvas(W,H),g=c.getContext('2d'),r=rng(0x4a11),rock=fbm(0x3f1,16,4);
+    g.clearRect(0,0,W,H);
+    const ridge=(base,amp,freq,seed,fill)=>{
+      const rr=rng(seed),ph=[rr()*6.28,rr()*6.28,rr()*6.28];
+      g.fillStyle=fill;g.beginPath();g.moveTo(0,H);
+      for(let x=0;x<=W;x+=4){const t=x/W*Math.PI*2;
+        const y=base-amp*(.55*Math.abs(Math.sin(t*freq+ph[0]))+.3*Math.sin(t*freq*2.7+ph[1])+.15*Math.sin(t*freq*7.3+ph[2]));
+        g.lineTo(x,y);}
+      g.lineTo(W,H);g.closePath();g.fill();
+    };
+    // the farthest range is almost sky; each nearer one darker and warmer
+    ridge(380,150,3,11,'rgba(160,184,206,.9)');
+    ridge(400,110,5,23,'rgba(128,150,166,.95)');
+    // mesas: flat tops, sheer sides, strata
+    const tone=[[158,120,92],[140,104,78]];
+    for(const [li,yb] of [[0,420],[1,436]]){
+      const tex=paint(1024,256,(u,v)=>{const s=.5+.5*Math.sin(v*80+rock(u*3,v*.6)*7);
+        const lum=.72+.22*s+.22*(rock(u*7,v*3)-.5),haze=li?.34:.5,sky=[170,192,214];
+        return [0,1,2].map(k=>mix(tone[li][k]*lum,sky[k],haze));});
+      let x=-300;
+      while(x<W+300){
+        const w=260+r()*700,h=(li?40:56)+r()*70,sl=w*(.07+r()*.07);
+        if(r()<.45){x+=w*.6;continue;}
+        g.save();g.beginPath();g.moveTo(x,yb);g.lineTo(x+sl,yb-h);
+        for(let k=1;k<=10;k++)g.lineTo(x+sl+(w-2*sl)*k/10,yb-h+(r()-.5)*6);
+        g.lineTo(x+w,yb);g.closePath();g.clip();
+        g.drawImage(tex,0,0,1024,256,x,yb-h-20,w,h+40);
+        const sh=g.createLinearGradient(x,0,x+w,0);
+        sh.addColorStop(0,'rgba(255,236,200,.12)');sh.addColorStop(.65,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(40,30,50,.25)');
+        g.fillStyle=sh;g.fillRect(x,yb-h-30,w,h+40);g.restore();
+        x+=w+r()*260;
+      }
+    }
+    // the plain meets them in a warm haze with a scrub line
+    const haze=g.createLinearGradient(0,400,0,H);haze.addColorStop(0,'rgba(196,192,160,0)');haze.addColorStop(1,'rgba(190,182,140,.95)');
+    g.fillStyle=haze;g.fillRect(0,400,W,H-400);
+    for(let x=0;x<W;x+=3){const h=3+r()*6+Math.sin(x*.01)*2;g.fillStyle=`rgba(${92+r()*24|0},${96+r()*18|0},56,.9)`;g.fillRect(x,470-h,3,h+44);}
+    return c;
+  }
+  function buildPlainsArena(THREE,scene,{shadows=true}={}){
+    // root/sky names match the forest's: the runtime's stage tint (red launch
+    // sky, Miracle skies) finds them the same way
+    const root=new THREE.Group();root.name='forest-arena';root.userData.stage='plains';
+    const r=rng(0xb17e);
+    const sky=new THREE.Mesh(new THREE.SphereGeometry(80,48,24),
+      new THREE.MeshBasicMaterial({map:texture(THREE,plainsSkyCanvas()),side:THREE.BackSide,fog:false,depthWrite:false}));
+    sky.name='forest-sky';sky.renderOrder=-10;root.add(sky);
+    const ring=new THREE.Mesh(new THREE.CylinderGeometry(52,52,13,96,1,true),
+      new THREE.MeshBasicMaterial({map:texture(THREE,rangeCanvas()),side:THREE.BackSide,transparent:true,alphaTest:.02,fog:false,depthWrite:false}));
+    ring.position.y=13/2-2.2;ring.renderOrder=-9;root.add(ring);
+    // ground: tiled turf, broken up by vertex colour (macro patches, worn earth
+    // where the animals stand, paler toward the horizon)
+    const geo=new THREE.PlaneGeometry(110,110,110,110);
+    const pos=geo.attributes.position,col=new Float32Array(pos.count*3),macro=fbm(0x77,6,4);
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=-pos.getY(i);
+      const worn=Math.max(0,1-Math.hypot(x/7.5,(z-.4)/3.2)),wear=smooth(0,.8,worn)*.75;
+      const m=macro((x+55)/110,(z+55)/110),far=smooth(14,46,Math.hypot(x,z));
+      const base=[mix(.94,1.08,m),mix(.92,1.06,m),mix(.86,.98,m)];
+      const earth=[1.06,.86,.66],pale=[1.12,1.08,1.0];
+      for(let k=0;k<3;k++)col[i*3+k]=mix(mix(base[k],earth[k],wear),pale[k],far*.55);
+    }
+    geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+    const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:texture(THREE,grasslandCanvas(),{wrap:true,repeat:22}),vertexColors:true}));
+    ground.rotation.x=-Math.PI/2;ground.position.y=-.035;ground.receiveShadow=shadows;root.add(ground);
+    // a few flat-topped trees and bushes far off (behind and to the sides only)
+    const acacia=[0xa1,0xb7,0xc3].map(sd=>new THREE.MeshLambertMaterial({map:texture(THREE,acaciaCanvas(sd)),alphaTest:.5,side:THREE.DoubleSide}));
+    const bush=[0xd1,0xe3].map(sd=>new THREE.MeshLambertMaterial({map:texture(THREE,bushCanvas(sd)),alphaTest:.5,side:THREE.DoubleSide}));
+    const far=(min,max)=>{for(;;){const a=(r()-.5)*Math.PI*1.4,d=min+r()*(max-min),x=Math.sin(a)*d*1.3,z=-Math.cos(a)*d-3;
+      if(z<-14||Math.abs(x)>22)return [x,z];}};
+    for(let i=0;i<9;i++){const [x,z]=far(32,48),h=3.4+r()*1.8,t=crossedQuad(THREE,acacia[i%3],h*1.7,h);
+      t.position.set(x,-.05,z);t.rotation.y=r()*Math.PI;root.add(t);}
+    for(let i=0;i<20;i++){const [x,z]=far(18,38),h=.7+r()*1.1,t=crossedQuad(THREE,bush[i%2],h*2,h);
+      t.position.set(x,-.05,z);t.rotation.y=r()*Math.PI;root.add(t);}
+    // dry grass tufts scattered outside the worn ring, never in the camera foreground
+    const tuftMats=[0x31,0x47].map(sd=>new THREE.MeshLambertMaterial({map:texture(THREE,dryTuftCanvas(sd)),alphaTest:.45,side:THREE.DoubleSide}));
+    for(let i=0;i<190;i++){
+      const x=(r()-.5)*48,z=-r()*30+5;
+      if(Math.hypot(x/8.8,(z-.4)/4.4)<1)continue;
+      if(z>1.2&&Math.abs(x)<10)continue;
+      const s=.18+r()*.3,t=crossedQuad(THREE,tuftMats[i%2],s*1.6,s);
+      t.position.set(x,-.04,z);t.rotation.y=r()*Math.PI;root.add(t);
+    }
+    // weathered boulders, low and far, flat-shaded
+    const rockMat=new THREE.MeshLambertMaterial({color:0x9a8a74,flatShading:true});
+    for(let i=0;i<7;i++){
+      const sz=.5+r()*1.1,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(sz,0),rockMat);
+      const [x,z]=far(17,32);
+      rock.position.set(x,sz*.3,z);rock.rotation.set(r()*3,r()*3,r()*3);rock.scale.y=.55;
+      rock.castShadow=shadows;rock.receiveShadow=shadows;root.add(rock);
+    }
+    scene.add(root);
+    scene.fog=new THREE.Fog(0xc9d4d6,24,78);
+    return root;
+  }
+  // The arena the fights use: the arcade grassland; ?stage=forest (or
+  // window.__arkStage='forest') brings back the old forest.
+  function stageName(){
+    try{const q=new URLSearchParams(location.search).get('stage');if(q)return q;}catch{}
+    return window.__arkStage||'plains';
+  }
+  function build(THREE,scene,opts={}){
+    return (opts.stage||stageName())==='forest'?buildForest(THREE,scene,opts):buildPlainsArena(THREE,scene,opts);
+  }
+  // A flat painting of the same arena for the no-3D fallback (CSS background).
   let cssCache='';
   function cssBackdrop(){
     if(cssCache)return cssCache;
     try{
       const W=1600,H=900,c=canvas(W,H),g=c.getContext('2d');
-      g.drawImage(skyCanvas(),0,0,512,256,0,0,W,H*.62);
-      g.drawImage(panoramaCanvas(),0,0,1024,512,0,H*.18,W,H*.48);
+      const forest=stageName()==='forest';
+      if(forest){
+        g.drawImage(skyCanvas(),0,0,512,256,0,0,W,H*.62);
+        g.drawImage(panoramaCanvas(),0,0,1024,512,0,H*.18,W,H*.48);
+      }else{
+        g.drawImage(plainsSkyCanvas(),0,0,1024,256,0,0,W,H*.62);
+        g.drawImage(rangeCanvas(),0,0,1400,512,0,H*.3,W,H*.34);
+      }
       const ground=g.createLinearGradient(0,H*.6,0,H);
-      ground.addColorStop(0,'#5d7f44');ground.addColorStop(.55,'#6f8a4a');ground.addColorStop(1,'#8a7552');
+      if(forest){ground.addColorStop(0,'#5d7f44');ground.addColorStop(.55,'#6f8a4a');ground.addColorStop(1,'#8a7552');}
+      else{ground.addColorStop(0,'#b8ae80');ground.addColorStop(.4,'#9c9a5c');ground.addColorStop(1,'#8a744e');}
       g.fillStyle=ground;g.fillRect(0,H*.6,W,H*.4);
       const clearing=g.createRadialGradient(W/2,H*.82,10,W/2,H*.82,W*.38);
       clearing.addColorStop(0,'rgba(170,140,95,.85)');clearing.addColorStop(1,'rgba(170,140,95,0)');

@@ -341,6 +341,7 @@
   let prevPct=[100,100],prevBattle=null;
   // Arcade-scale numbers on screen (display only; rules use the small values).
   const SHOW=n=>Math.round(n*(window.NoahsCinematicCore?.DISPLAY_SCALE||1));
+  const titleCase=t=>String(t||'').toLowerCase().replace(/(^|[\s-])\p{L}/gu,c=>c.toUpperCase());
   function hud(s,i){
     const f=s.animals[i],a=animal[f.id];
     const remaining=Math.round(f.hp/f.maxHp*100);
@@ -352,13 +353,19 @@
     const held=struck?Math.round(before/f.maxHp*100):prevPct[i];prevPct[i]=remaining;
     // a Resurrection refills from 0 (the bar drains to 0 first, see data-hp-ko)
     const from=struck&&e.resurrected?0:held;
+    // Arcade layout (our own drawing): a green "Health" flame tab, whose
+    // animal, its name, a long bar draining toward the outer edge, and the
+    // health number on an orange flame plate under it.
+    const who=s.mode==='SOLO'?(i===0?'Your animal':'Opponent animal'):`Player ${i+1}`;
     return `<div class="ark-arena-hud-player ark-arena-hud-player-${i}" aria-label="${actorName(s,i)} ${a.label}, ${SHOW(f.hp)} of ${SHOW(f.maxHp)} health">
       <div class="ark-hud-nameplate">
-        <span class="ark-hud-side">${actorName(s,i)}</span>
-        <strong>${a.label}</strong>${trait(s,i)}
-        <span class="ark-hud-health-value${struck?' is-struck':''}">${struck?`<i class="hp-before">${SHOW(before)}</i><i class="hp-zero">0</i>`:''}<i class="hp-after">${SHOW(f.hp)}</i> / ${SHOW(f.maxHp)}</span>
+        <span class="ark-hud-badge" aria-hidden="true">Health</span>
+        <span class="ark-hud-who"><span class="ark-hud-side" data-actor="${actorName(s,i)}">${who}</span>
+        <strong>${titleCase(a.label)}</strong></span>${trait(s,i)}
       </div>
       <div class="ark-hud-meter${struck?' is-struck':''}" aria-hidden="true"><span style="--held:${held}%;--from:${from}%;width:${remaining}%"></span></div>
+      <div class="ark-hud-plate"><span class="ark-hud-plate-label" aria-hidden="true">Health</span>
+      <span class="ark-hud-health-value${struck?' is-struck':''}">${struck?`<i class="hp-before">${SHOW(before)}</i><i class="hp-zero">0</i>`:''}<i class="hp-after">${SHOW(f.hp)}</i><s class="hp-max"> / ${SHOW(f.maxHp)}</s></span></div>
       ${s.regen?.[i]&&s.phase==='ATTACK'?`<span class="ark-hud-heal" role="status">+${SHOW(s.regen[i].heal)} ${s.regen[i].name}</span>`:''}
       ${stakes(s,i)}
       <div class="ark-hud-techniques" aria-hidden="true">
@@ -404,8 +411,8 @@
       ${hud(s,0)}
       <div class="ark-arena-hud-center" aria-label="Bout ${s.session.bout}, exchange ${s.round}">
         <span>NOAH'S ARKADE</span>
-        <b>BOUT ${s.session.bout}</b>
-        <small>EXCHANGE ${s.round}</small>
+        <b>ROUND ${s.round}</b>
+        <small>BOUT ${s.session.bout}</small>
       </div>
       ${hud(s,1)}
     </header>`;

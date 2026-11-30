@@ -1,0 +1,318 @@
+/* Noah's Arkade - arcade skin (2026-11-30, user: "match the real arcade").
+   Loaded LAST. Our own drawing of the cabinet's grammar, checked against the
+   user's real footage (Brown Bear y36Y_Ue2Pr0, TiedAKanimation):
+   rounded heavy lettering with a thick dark outline, a translucent teal HUD
+   frame, green "Health" flame tabs, long flat lime bars that drain toward the
+   outer edge, orange flame plates with outlined digits, "ROUND n" in white. */
+@font-face{font-family:'Arka Round';src:url('../assets/fonts/m-plus-rounded-1c-latin-800-normal.woff2') format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:'Arka Round';src:url('../assets/fonts/m-plus-rounded-1c-latin-900-normal.woff2') format('woff2');font-weight:900;font-display:swap}
+:root{
+  --ark-round:'Arka Round','Arial Rounded MT Bold','Arial Black',sans-serif;
+  --ark-ink:#0d1a08;
+  --ark-lime:#62e51e;
+  /* the arcade's outlined lettering: stroke painted under the fill */
+  --ark-outline:0 3px 0 rgba(0,0,0,.55);
+}
+.ark-outlined,
+.game .ark-reference-layout :is(.ark-hud-badge,.ark-hud-side,.ark-hud-nameplate strong,.ark-hud-plate,.ark-arena-hud-center b){
+  -webkit-text-stroke:var(--stroke,4px) var(--stroke-color,#0b1306);paint-order:stroke fill}
+
+/* ---------- top HUD frame ---------- */
+.game.painted-enabled .ark-reference-layout .ark-arena-hud{
+  height:clamp(104px,15svh,140px)!important;padding:clamp(6px,.8vw,12px) clamp(10px,1.6vw,26px) 0!important;
+  grid-template-columns:minmax(0,1fr) minmax(110px,13%) minmax(0,1fr)!important;gap:clamp(6px,1vw,16px)!important;
+  border:0!important;background:none!important;isolation:isolate}
+/* translucent teal shoulders, cut like the cabinet's (our own shape) */
+.game.painted-enabled .ark-reference-layout .ark-arena-hud::before,
+.game.painted-enabled .ark-reference-layout .ark-arena-hud::after{
+  content:"";position:absolute;z-index:-1;top:0;height:100%;width:47%;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(80,230,255,.10),rgba(0,0,0,0) 70%),
+    linear-gradient(100deg,rgba(18,120,150,.62),rgba(30,150,140,.38) 60%,rgba(40,170,120,.18));
+  clip-path:polygon(0 0,100% 0,100% 44%,93% 60%,58% 60%,52% 100%,0 100%);
+  box-shadow:inset 0 0 0 2px rgba(150,255,240,.25);
+  border-bottom:2px solid rgba(10,40,40,.5)}
+.game.painted-enabled .ark-reference-layout .ark-arena-hud::before{left:0}
+.game.painted-enabled .ark-reference-layout .ark-arena-hud::after{right:0;transform:scaleX(-1)}
+
+.game .ark-reference-layout .ark-arena-hud-player{gap:2px!important;position:relative}
+.game .ark-reference-layout .ark-hud-nameplate{
+  display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:end!important;gap:8px!important;
+  overflow:visible!important;font:900 12px/1 var(--ark-round)!important}
+/* the green flame tab with "Health" */
+.game .ark-reference-layout .ark-hud-badge{
+  position:relative;display:inline-block;padding:clamp(4px,.4vw,6px) clamp(22px,2vw,34px) clamp(3px,.35vw,5px) clamp(8px,.8vw,12px);
+  font:900 clamp(15px,1.45vw,22px)/1 var(--ark-round);letter-spacing:.01em;--stroke:4px;--stroke-color:#0a2003;
+  color:#ccff3a;text-shadow:0 2px 0 rgba(0,0,0,.5);z-index:0;isolation:isolate}
+.game .ark-reference-layout .ark-hud-badge::before{
+  /* the tab behind the word: a green plate with a flame tongue licking off its tail */
+  content:"";position:absolute;inset:0 0 0 0;z-index:-1;border-radius:6px 2px 2px 6px;
+  background:linear-gradient(180deg,#8ff23a,#2f9c0d 55%,#1b6a05);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.3),0 0 0 2px #0c2a04;
+  clip-path:polygon(0 0,74% 0,80% -20%,90% 10%,100% -30%,96% 40%,100% 70%,88% 100%,0 100%)}
+.game .ark-reference-layout .ark-hud-who{display:flex;flex-direction:column;min-width:0;line-height:1}
+.game .ark-reference-layout .ark-hud-nameplate .ark-hud-side{
+  font:900 clamp(11px,1vw,15px)/1.05 var(--ark-round)!important;letter-spacing:.01em!important;--stroke:3px;
+  color:#e7ff3a!important;text-shadow:none!important;text-transform:none!important}
+.game .ark-reference-layout .ark-hud-nameplate strong{
+  font:900 clamp(18px,1.9vw,30px)/1.05 var(--ark-round)!important;letter-spacing:.01em!important;--stroke:5px;
+  color:#fff!important;text-shadow:0 3px 0 rgba(0,0,0,.6)!important;white-space:nowrap;overflow:visible!important}
+/* P2 mirrors: tab on the outer (right) edge */
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-nameplate{direction:rtl}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-nameplate>*{direction:ltr}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-who{align-items:flex-end}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-badge{padding-left:clamp(22px,2vw,34px);padding-right:clamp(8px,.8vw,12px)}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-badge::before{transform:scaleX(-1);border-radius:6px 2px 2px 6px}
+
+/* the bar: long, flat lime, a dark recess, draining toward the OUTER edge */
+.game .ark-reference-layout .ark-hud-meter{
+  height:clamp(15px,1.55vw,24px)!important;border:2px solid #07140a!important;clip-path:none!important;
+  background:linear-gradient(180deg,#0b1a12,#22362a)!important;box-shadow:0 2px 0 rgba(0,0,0,.45),inset 0 2px 3px rgba(0,0,0,.6)!important;
+  margin-left:clamp(28px,3vw,46px)!important}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-meter{margin-left:0!important;margin-right:clamp(28px,3vw,46px)!important}
+.game .ark-reference-layout .ark-hud-meter span{
+  background:linear-gradient(180deg,#b6ff6a 0%,#6ef02a 30%,#4fd218 70%,#33a80c 100%)!important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18)!important}
+.game .ark-reference-layout .ark-arena-hud-player-0 .ark-hud-meter span{margin-left:auto!important}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-meter span{margin-left:0!important;margin-right:auto!important}
+
+/* the orange flame plate with the outlined health number */
+.game .ark-reference-layout .ark-hud-plate{
+  position:relative;align-self:flex-start;display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;
+  padding:3px clamp(26px,2.4vw,40px) 2px 10px;margin-top:2px;--stroke:0px;
+  background:linear-gradient(180deg,#ffb23a,#ff6a12 55%,#c93a06);border-radius:6px 2px 2px 6px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 0 0 2px #2a0d02,0 3px 0 rgba(0,0,0,.45);
+  clip-path:polygon(0 0,78% 0,84% -25%,92% 12%,100% -30%,97% 45%,100% 80%,90% 100%,0 100%)}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-plate{align-self:flex-end;align-items:flex-end;
+  padding:3px 10px 2px clamp(26px,2.4vw,40px);border-radius:2px 6px 6px 2px;
+  clip-path:polygon(100% 0,22% 0,16% -25%,8% 12%,0 -30%,3% 45%,0 80%,10% 100%,100% 100%)}
+.game .ark-reference-layout .ark-hud-plate-label{font:900 clamp(9px,.75vw,12px)/1 var(--ark-round);color:#fff3c8;
+  -webkit-text-stroke:2px #5a1a00;paint-order:stroke fill;letter-spacing:.02em}
+.game .ark-reference-layout .ark-hud-plate .ark-hud-health-value{
+  font:900 clamp(18px,1.75vw,28px)/1 var(--ark-round)!important;letter-spacing:.06em!important;opacity:1!important;
+  color:#2a1000!important;-webkit-text-stroke:3px #ffe23a;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.5)!important}
+.game .ark-reference-layout .ark-hud-health-value .hp-max{display:none}
+/* (the per-player trait, heal and stakes rows keep their look below the plate) */
+.game .ark-reference-layout .ark-hud-trait{align-self:end}
+
+/* centre: ROUND n in big outlined white, the bout under it (no plate) */
+.game.painted-enabled .ark-reference-layout .ark-arena-hud-center::before{display:none!important}
+.game.painted-enabled .ark-reference-layout .ark-arena-hud-center :is(span){display:none!important}
+/* the run/series line sits small under the round, as plain outlined text */
+.game.painted-enabled .ark-reference-layout .combat-series{
+  top:clamp(100px,14.4svh,136px)!important;background:none!important;border:0!important;padding:0!important;gap:14px!important;
+  font:900 clamp(10px,.8vw,12px)/1 var(--ark-round)!important;letter-spacing:.03em!important;color:#fff!important;
+  -webkit-text-stroke:3px #111;paint-order:stroke fill;text-transform:none}
+.game.painted-enabled .ark-reference-layout .combat-series b{color:#ffe23a!important}
+.game .ark-reference-layout .ark-arena-hud-center{
+  background:none!important;border:0!important;box-shadow:none!important;clip-path:none!important;
+  padding-top:clamp(34px,3.6vw,54px)!important;gap:2px!important}
+.game .ark-reference-layout .ark-arena-hud-center b{
+  font:900 clamp(20px,2.1vw,34px)/1 var(--ark-round)!important;letter-spacing:.04em!important;--stroke:6px;--stroke-color:#111;
+  color:#fff!important;text-shadow:0 3px 0 rgba(0,0,0,.55)!important;white-space:nowrap}
+.game .ark-reference-layout .ark-arena-hud-center small{
+  font:900 clamp(10px,.8vw,12px)/1 var(--ark-round)!important;letter-spacing:.06em!important;color:#fff2b0!important;
+  -webkit-text-stroke:2px #111;paint-order:stroke fill}
+
+@media(max-width:650px){
+  .game.painted-enabled .ark-reference-layout .ark-arena-hud{height:118px!important;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)!important}
+  .game .ark-reference-layout .ark-hud-nameplate{grid-template-columns:auto minmax(0,1fr)!important}
+  .game .ark-reference-layout .ark-hud-badge{font-size:11px;padding:3px 14px 2px 6px}
+  .game .ark-reference-layout .ark-hud-nameplate strong{font-size:13px!important;--stroke:3px}
+  .game .ark-reference-layout .ark-hud-meter{margin-left:0!important;margin-right:0!important}
+  .game .ark-reference-layout .ark-hud-plate .ark-hud-health-value{font-size:14px!important;-webkit-text-stroke:2px #ffe23a}
+  .game .ark-reference-layout .ark-arena-hud-center{padding-top:30px!important}
+  .game .ark-reference-layout .ark-arena-hud-center b{font-size:14px!important;--stroke:4px}
+}
+
+/* ---------- one lettering everywhere in the fight (and its films) ---------- */
+.game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout :is(.combat-reel-label,.fight-callout,.fight-callout *,.fight-countdown b,
+  .fight-slot-cap,.fight-side-name,.fight-pill,.combat-stop,.ark-hud-trait,.ark-hud-techniques span,.ark-hud-stakes,.ark-hud-stakes *,.ark-hud-heal,
+  .combat-instruction,.fight-clash i,.fight-shutter,.combat-finish,.combat-finish *,.combat-footer,.combat-footer button,.fight-skip,
+  [data-reel-current],.combat-reel-neighbor,.fight-slot b),
+.ark-cinema.ark-cinema.ark-cinema :is(*):not(svg *){font-family:var(--ark-round)!important}
+/* the big words keep their gradients but get the arcade's fat dark outline */
+.game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout .fight-callout-fight b{letter-spacing:-.01em!important}
+.game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout .fight-callout small{-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.5)!important}
+/* the old heading line ("BOUT 1 / 3 · EXCHANGE 1") duplicates ROUND/BOUT: kept for readers, not drawn */
+.game.painted-enabled .ark-reference-layout .combat-heading{opacity:0!important}
+
+/* ---------- reels: green-framed attack reel, gold-framed power reel ---------- */
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot{
+  width:clamp(88px,8.8vw,132px)!important;height:clamp(88px,8.8vw,132px)!important;
+  filter:drop-shadow(2px 0 0 #0b1206) drop-shadow(-2px 0 0 #0b1206) drop-shadow(0 2px 0 #0b1206) drop-shadow(0 -2px 0 #0b1206) drop-shadow(0 5px 0 rgba(0,0,0,.45))}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack{
+  background:linear-gradient(180deg,#c6ff6a 0%,#6fdc22 30%,#2f9c0c 70%,#1a6a05 100%)!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-power{
+  background:linear-gradient(180deg,#fff27a 0%,#ffd21e 30%,#f29a0c 70%,#b85c02 100%)!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot::before{inset:9px!important;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-empty{opacity:.7}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-locked b,
+.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current]{
+  font-weight:900!important;font-size:clamp(40px,4.3vw,64px)!important;letter-spacing:-.02em!important;
+  -webkit-text-stroke:2px rgba(255,255,255,.75);paint-order:stroke fill}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-locked b{-webkit-text-stroke:6px #000!important;text-shadow:0 4px 0 #000!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-cap{font-weight:900!important;font-size:10px!important;letter-spacing:.06em!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-side-name{font-style:normal!important;font-weight:900!important;-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:none!important;color:#e7ff3a!important;letter-spacing:.02em!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop{font-weight:900!important;font-size:11px!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-instruction{font-weight:800!important;-webkit-text-stroke:2px #000;paint-order:stroke fill;color:#fff!important}
+
+/* G / T / P picks under the plate: small blue cabinet pips */
+.game.game.painted-enabled .ark-reference-layout .ark-hud-techniques{gap:4px!important;margin-top:3px}
+.game.game.painted-enabled .ark-reference-layout .ark-hud-techniques span{
+  font-weight:900!important;font-size:11px!important;letter-spacing:0!important;padding:2px 7px 1px!important;color:#fff!important;
+  background:linear-gradient(180deg,#7fe3ff,#1f8fe0 55%,#0d4f9a)!important;border:2px solid #04162a!important;
+  -webkit-text-stroke:2px #04162a;paint-order:stroke fill;clip-path:none!important;border-radius:3px!important}
+.game.game.painted-enabled .ark-reference-layout .ark-hud-techniques span.is-picked{background:linear-gradient(180deg,#fff6a0,#ffc21a 55%,#d07a00)!important}
+/* trait badge: a small dark tag, lit orange while it is in effect */
+.game.game.painted-enabled .ark-reference-layout .ark-hud-trait{font-weight:900!important;font-size:10px!important;letter-spacing:.02em!important;
+  border-radius:3px!important;padding:3px 7px 2px!important}
+/* DEV toggle: tucked under the left HUD, out of the way */
+.game.painted-enabled .ark-reference-layout .combat-footer{top:clamp(150px,19svh,176px)!important;bottom:auto!important;left:10px!important;right:auto!important;justify-content:start!important}
+.game.painted-enabled .ark-reference-layout .combat-footer [data-dev-toggle]{min-height:22px!important;padding:3px 8px!important;font-size:10px!important}
+
+/* =====================================================================
+   MENUS: the screens after the painting, and the painting's buttons.
+   Arcade VS-screen grammar (our own drawing): chrome-bevelled frames on
+   dark red/black diagonal stripes, white rounded lettering with a fat dark
+   outline, green "Your animal" tags, orange flame plates, gold lit choice.
+   ===================================================================== */
+.game.painted-enabled{--ark-chrome:linear-gradient(180deg,#ffffff 0%,#dfe3e8 22%,#9aa3ae 48%,#6f7884 52%,#c6ccd3 78%,#f3f5f7 100%);
+  --ark-gold:linear-gradient(180deg,#fffbe0 0%,#ffe45a 25%,#ffb21a 55%,#e06a06 82%,#a84302 100%);
+  --ark-stripes:repeating-linear-gradient(118deg,#200606 0 26px,#3c0b08 26px 52px)}
+
+/* -- panels -- */
+.game.game.painted-enabled .interface .panel:not(.combat-panel){
+  font-family:var(--ark-round)!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,90,40,.22),rgba(0,0,0,0) 60%),
+    radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.65),rgba(0,0,0,0) 55%),var(--ark-stripes)!important;
+  border:0!important;border-radius:14px!important;
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 9px #c7cdd5,0 0 0 10px #6d7480,0 0 0 13px #0c0c0e,0 18px 40px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.08)!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel)::before,
+.game.game.painted-enabled .interface .panel:not(.combat-panel)::after{display:none!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) :is(h1,h2,h3,p,small,strong,b,i,em,span,button,li,label,kbd,div){font-family:var(--ark-round)!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .panel-title{
+  font-weight:900!important;font-size:clamp(26px,3vw,44px)!important;letter-spacing:.01em!important;text-transform:none!important;
+  color:#fff!important;-webkit-text-stroke:7px #0c0c0e;paint-order:stroke fill;text-shadow:0 4px 0 rgba(0,0,0,.5)!important;
+  text-align:center}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .panel-title::first-letter{color:#ffe23a}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .panel-title::before,
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .panel-title::after{border-left-color:#ffb21a!important;border-right-color:#ffb21a!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) :is(.section-eyebrow,.prototype-status){
+  font-weight:900!important;font-size:clamp(12px,1vw,15px)!important;letter-spacing:.02em!important;text-transform:none!important;
+  color:#9cff2e!important;-webkit-text-stroke:3px #0c1606;paint-order:stroke fill;text-shadow:none!important;text-align:center}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) :is(.prototype-note,.ark-card-local-note,.ark-binder-explainer,.ark-card-footnote,.pm-note){
+  font-weight:800!important;font-size:12px!important;letter-spacing:0!important;color:#f3e7d2!important;line-height:1.4!important}
+
+/* -- buttons: chrome plates; the lit / focused one is gold -- */
+.game.game.painted-enabled .interface .panel:not(.combat-panel) button:not(.animal-choice):not(.ark-card-tile):not(.pm-bar__seg):not(.pm-bar__btn){
+  font-weight:900!important;letter-spacing:.01em!important;text-transform:none;color:#14161a!important;
+  background:var(--ark-chrome)!important;border:3px solid #0c0c0e!important;border-radius:9px!important;clip-path:none!important;
+  box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 rgba(0,0,0,.25),0 4px 0 #0c0c0e!important;text-shadow:0 1px 0 rgba(255,255,255,.7)!important;
+  -webkit-text-stroke:0;transition:transform .08s,filter .08s}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) button:not(.animal-choice):not(.ark-card-tile):not(.pm-bar__seg):not(.pm-bar__btn):is(:hover,:focus-visible,.active,.on,[aria-pressed="true"],[aria-selected="true"]){
+  background:var(--ark-gold)!important;color:#fff!important;-webkit-text-stroke:4px #3a1400;paint-order:stroke fill;text-shadow:none!important;
+  box-shadow:inset 0 2px 0 #fff8d0,0 4px 0 #0c0c0e,0 0 18px rgba(255,170,40,.8)!important;outline:none!important;transform:translateY(-1px)}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) button:active{transform:translateY(3px)!important}
+
+/* -- animal select: chrome-framed fighter cards with rendered portraits -- */
+.game.game.painted-enabled .animal-select-panel .animal-choice{
+  position:relative;display:flex!important;flex-direction:column;align-items:stretch;gap:6px;padding:10px 10px 12px!important;
+  background:linear-gradient(180deg,#2a2f37,#14171c)!important;border:0!important;border-radius:10px!important;clip-path:none!important;
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 7px #c7cdd5,0 0 0 9px #0c0c0e,0 8px 18px rgba(0,0,0,.5)!important;transition:transform .1s,box-shadow .1s}
+.game.game.painted-enabled .animal-select-panel .animal-choice:is(:hover,:focus-visible){outline:none!important;transform:translateY(-3px) scale(1.02);
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 7px #ffc21a,0 0 0 9px #0c0c0e,0 0 26px rgba(255,170,30,.85),0 10px 22px rgba(0,0,0,.5)!important}
+.game.game.painted-enabled .animal-select-panel .ark-pick-name{order:-1;font-weight:900!important;font-size:clamp(17px,1.6vw,24px)!important;
+  color:#fff!important;-webkit-text-stroke:5px #0c0c0e;paint-order:stroke fill;text-transform:none!important;letter-spacing:0!important;text-align:left}
+.game.game.painted-enabled :is(.animal-select-panel .animal-art,.ark-vs-portrait){
+  display:block;aspect-ratio:4/3;overflow:hidden;border-radius:6px;background:#14313f!important;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.6),0 0 0 2px #0c0c0e!important}
+.game.game.painted-enabled :is(.animal-select-panel .animal-art,.ark-vs-portrait) img{width:100%!important;height:100%!important;object-fit:cover!important;
+  filter:none!important;opacity:1!important;transform:none!important;max-width:none!important}
+.game.game.painted-enabled .ark-pick-best{display:flex;align-items:baseline;gap:8px;padding:4px 10px 3px;border-radius:6px 2px 2px 6px;
+  background:linear-gradient(180deg,#ffb23a,#ff6a12 55%,#c93a06);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 0 0 2px #2a0d02}
+.game.game.painted-enabled .ark-pick-best i{font-style:normal;font-weight:900;font-size:10px;color:#fff3c8;-webkit-text-stroke:2px #5a1a00;paint-order:stroke fill;white-space:nowrap}
+.game.game.painted-enabled .ark-pick-best b{font-weight:900;font-size:clamp(12px,1vw,15px);color:#ffe23a;-webkit-text-stroke:3px #2a0d00;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game.game.painted-enabled .animal-select-panel .animal-choice small{font-weight:900!important;font-size:11px!important;color:#9cff2e!important;-webkit-text-stroke:3px #0c1606;paint-order:stroke fill;letter-spacing:.02em!important;text-transform:none}
+.game.game.painted-enabled .animal-select-panel .animal-legend{font-weight:800!important;font-size:12px!important;color:#e8ddc8!important;line-height:1.3!important}
+
+/* -- battle stage: the VS screen -- */
+.game.game.painted-enabled .battle-stage-panel .arena{background:none!important;border:0!important;box-shadow:none!important;gap:clamp(10px,2vw,28px)!important;align-items:center}
+.game.game.painted-enabled .battle-stage-panel .ark-vs-side{display:flex!important;flex-direction:column;gap:6px;padding:10px!important;
+  background:linear-gradient(180deg,#2a2f37,#14171c)!important;border-radius:10px;
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 7px #c7cdd5,0 0 0 9px #0c0c0e,0 8px 18px rgba(0,0,0,.5)!important}
+.game.game.painted-enabled .battle-stage-panel .ark-vs-side .arena-health{display:block!important;background:none!important;border:0!important;padding:0!important}
+.game.game.painted-enabled .battle-stage-panel .ark-vs-side .arena-health span{font-weight:900!important;font-size:clamp(13px,1.1vw,17px)!important;color:#9cff2e!important;
+  -webkit-text-stroke:3px #0c1606;paint-order:stroke fill;text-transform:none!important;letter-spacing:.01em!important}
+.game.game.painted-enabled .battle-stage-panel .ark-vs-side .arena-health div{display:none!important}
+.game.game.painted-enabled .battle-stage-panel .ark-vs-side strong{font-weight:900!important;font-size:clamp(20px,2vw,30px)!important;color:#fff!important;
+  -webkit-text-stroke:6px #0c0c0e;paint-order:stroke fill;text-transform:none!important;letter-spacing:0!important}
+.game.game.painted-enabled .battle-stage-panel .ark-vs-right{text-align:right}
+.game.game.painted-enabled .battle-stage-panel .ark-vs-right .ark-pick-best{align-self:flex-end;flex-direction:row-reverse;border-radius:2px 6px 6px 2px}
+.game.game.painted-enabled .battle-stage-panel .arena-versus{font-weight:900!important;font-size:clamp(40px,4.4vw,70px)!important;font-style:italic;
+  background:var(--ark-gold);-webkit-background-clip:text;background-clip:text;color:transparent!important;
+  filter:drop-shadow(3px 0 0 #0c0c0e) drop-shadow(-3px 0 0 #0c0c0e) drop-shadow(0 3px 0 #0c0c0e) drop-shadow(0 -3px 0 #0c0c0e) drop-shadow(0 6px 0 rgba(0,0,0,.5));
+  text-shadow:none!important;letter-spacing:-.04em}
+.game.game.painted-enabled .battle-stage-panel .prototype-announcer{font-weight:900!important;font-size:clamp(20px,2vw,30px)!important;letter-spacing:.01em!important;
+  text-transform:none;background:var(--ark-gold);-webkit-background-clip:text;background-clip:text;color:transparent!important;
+  filter:drop-shadow(2px 0 0 #2a0d00) drop-shadow(-2px 0 0 #2a0d00) drop-shadow(0 2px 0 #2a0d00) drop-shadow(0 -2px 0 #2a0d00);text-shadow:none!important}
+
+/* -- cards and binder -- */
+.game.game.painted-enabled .ark-collection-panel .ark-card-face img.is-portrait{width:100%!important;height:100%!important;object-fit:cover!important;filter:none!important;opacity:1!important}
+.game.game.painted-enabled .ark-collection-panel .ark-collection-summary :is(b,strong){font-weight:900!important;color:#fff!important;-webkit-text-stroke:5px #0c0c0e;paint-order:stroke fill}
+.game.game.painted-enabled .ark-collection-panel :is(.ark-card-tile){border-radius:10px!important;
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #c7cdd5,0 0 0 8px #0c0c0e,0 8px 16px rgba(0,0,0,.45)!important}
+.game.game.painted-enabled .ark-collection-panel .ark-card-tile:is(:hover,:focus-visible,:focus-within){
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #ffc21a,0 0 0 8px #0c0c0e,0 0 22px rgba(255,170,30,.8)!important;outline:none!important}
+.game.game.painted-enabled .ark-collection-panel .ark-card-tile :is(strong,h3){font-weight:900!important;color:#fff!important;-webkit-text-stroke:4px #0c0c0e;paint-order:stroke fill;text-transform:none}
+.game.game.painted-enabled .ark-collection-panel :is(.ark-deck-slot){border-radius:10px!important;background:linear-gradient(180deg,#2a2f37,#14171c)!important;
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #c7cdd5,0 0 0 8px #0c0c0e!important;border:0!important}
+
+/* -- the painting's buttons: arcade plates laid over the painted column -- */
+.game.painted-enabled .pm-plates{position:absolute;inset:0;pointer-events:none}
+.game.painted-enabled .pm-plate{position:absolute;display:grid;place-items:center;container-type:size;border-radius:999px;
+  background:var(--ark-chrome);box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 rgba(0,0,0,.28),0 0 0 3px #0c0c0e,0 4px 0 3px #0c0c0e;
+  transition:transform .12s,filter .12s}
+.game.painted-enabled .pm-plate__label{font:900 54cqh/1 var(--ark-round);color:#14161a;letter-spacing:.01em;text-shadow:0 1px 0 rgba(255,255,255,.75);white-space:nowrap}
+.game.painted-enabled .pm-plate.is-sel{background:var(--ark-gold);transform:scale(1.05);
+  box-shadow:inset 0 2px 0 #fff8d0,inset 0 -3px 0 rgba(120,40,0,.35),0 0 0 3px #0c0c0e,0 4px 0 3px #0c0c0e,0 0 26px 6px rgba(255,170,40,.75);
+  animation:ark-plate-glow 1.1s ease-in-out infinite alternate}
+.game.painted-enabled .pm-plate.is-sel .pm-plate__label{color:#fff;-webkit-text-stroke:max(3px,9cqh) #3a1400;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+@keyframes ark-plate-glow{to{filter:brightness(1.12)}}
+/* the old painted-style highlight layers are replaced by the plates */
+.game.painted-enabled :is(.pm-sel,.pm-lit-slot,.pm-runs){display:none!important}
+.game.painted-enabled .pm-unlit .pm-pill{display:none!important}
+.game.painted-enabled .painted-mobile-button{font-family:var(--ark-round)!important;font-weight:900!important;letter-spacing:.01em!important;color:#14161a!important;
+  background:var(--ark-chrome)!important;border:3px solid #0c0c0e!important;border-radius:999px!important;clip-path:none!important;box-shadow:0 4px 0 #0c0c0e!important}
+.game.painted-enabled .painted-mobile-button.active{background:var(--ark-gold)!important;color:#fff!important;-webkit-text-stroke:4px #3a1400;paint-order:stroke fill}
+@media (prefers-reduced-motion:reduce){.game.painted-enabled .pm-plate.is-sel{animation:none}}
+.game.reduce-motion .pm-plate.is-sel{animation:none}
+/* (fixes after the first menu render) */
+.game.game.painted-enabled .interface .panel:not(.combat-panel){clip-path:none!important;filter:none!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) *{letter-spacing:.01em!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) button:not(.animal-choice):not(.ark-card-tile)::before{display:none!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .mode-options button{height:auto!important;min-height:calc(var(--u)*2.7);font-size:calc(var(--u)*1.4)!important;line-height:1.1!important;padding:.25em 1em!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .arcade-back{width:auto!important;justify-self:center;margin-inline:auto!important;padding:.45em 1.2em!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .prototype-actions button{font-size:clamp(12px,1vw,15px)!important;padding:.6em 1.1em!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .mode-options button{min-height:max(38px,calc(var(--u)*2.7))!important;font-size:max(14px,calc(var(--u)*1.4))!important}
+@media(max-width:650px){
+  .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot{width:64px!important;height:64px!important}
+  .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot::before{inset:6px!important}
+  .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-locked b,
+  .game.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current]{font-size:30px!important}
+  .game .ark-reference-layout .ark-hud-badge{display:none!important}
+  .game .ark-reference-layout .ark-hud-nameplate{grid-template-columns:minmax(0,1fr)!important}
+  .game .ark-reference-layout .ark-hud-nameplate .ark-hud-side{font-size:10px!important}
+  .game .ark-reference-layout .ark-hud-nameplate strong{font-size:12px!important;white-space:normal!important;line-height:1.05!important}
+  .game .ark-reference-layout .ark-hud-trait{display:none!important}
+  .game .ark-reference-layout .ark-hud-plate{padding:2px 16px 1px 6px}
+  .game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-plate{padding:2px 6px 1px 16px}
+  .game.painted-enabled .ark-reference-layout .ark-arena-hud::before,.game.painted-enabled .ark-reference-layout .ark-arena-hud::after{width:50%}
+}
+@media(max-width:650px){
+  .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot{width:56px!important;height:56px!important}
+  .game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop{width:76px!important;height:76px!important;min-width:0!important;font-size:9px!important}
+  .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-cap{display:none!important}
+}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) .arcade-back{font-size:max(12px,calc(var(--u)*1.1))!important}

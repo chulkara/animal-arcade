@@ -27,6 +27,8 @@
   }
   function resetToSelect(){state.picks=[];state.phase='INTRO';open('ANIMAL_SELECT');}
   function showIntro(){if(state.picks.length!==2)return;state.phase='READY';open('BATTLE_STAGE');}
+  const titleCase=t=>String(t||'').toLowerCase().replace(/(^|[\s-])\p{L}/gu,c=>c.toUpperCase());
+  const pic=a=>a.portrait||a.art;
   function selectScreen(){
     const turn=state.mode==='DUEL'?state.picks.length+1:1;
     return `<section class="panel animal-select-panel screen-copy" aria-label="Choose your animal">
@@ -35,13 +37,14 @@
       <p class="prototype-status">${state.mode==='SOLO'?'1 PLAYER · OPPONENT ASSIGNED AUTOMATICALLY':'2 PLAYERS · PLAYER '+turn+' SELECTS'}</p>
       <div class="animal-grid">
         ${Object.entries(animals).map(([id,animal],i)=>`<button type="button" data-animal="${id}" class="animal-choice" ${i===0?'data-initial-focus':''}>
-          <span class="animal-art"><img src="${animal.art}" alt="" loading="eager"></span>
-          <strong>${animal.name}</strong>
+          <strong class="ark-pick-name">${titleCase(animal.name)}</strong>
+          <span class="animal-art"><img src="${pic(animal)}" alt="" loading="eager"></span>
+          <span class="ark-pick-best"><i>Best attack</i><b>${titleCase(animal.moves?.S||animal.moves?.P||'')}</b></span>
           <small>${animal.type}</small>
           <span class="animal-legend">${animal.legend}</span>
         </button>`).join('')}
       </div>
-      <p class="prototype-note">Active roster: Bear, Moose and Great White Shark. Original silhouettes stand in until a 3D model is loaded. Equipped Strong and Miracle cards still apply. Shark model: Mateus Schwaab, CC BY 4.0.</p>
+      <p class="prototype-note">Active roster: Bear, Moose and Great White Shark. Portraits are rendered from the game's own 3D animals. Equipped Strong and Miracle cards still apply. Shark model: Mateus Schwaab, CC BY 4.0.</p>
       <button type="button" class="arcade-back" data-prototype-mode>← BACK TO PLAY MENU</button>
     </section>`;
   }
@@ -53,16 +56,18 @@
       <h1 class="panel-title">BATTLE STAGE</h1>
       <p class="prototype-status">${state.mode==='SOLO'?'SINGLE PLAYER · THREE-CHALLENGER RUN':'LOCAL TWO-PLAYER · FIRST TO TWO BOUTS'}</p>
       <div class="arena" aria-label="Animal matchup">
-        <div class="arena-fighter">
-          <div class="arena-health"><span>PLAYER 1</span><div aria-hidden="true"><i></i></div></div>
-          <img src="${left.art}" alt="" class="arena-animal">
-          <strong>${left.name}</strong>
+        <div class="arena-fighter ark-vs-side ark-vs-left">
+          <div class="arena-health"><span>${state.mode==='SOLO'?'Your animal':'Player 1'}</span><div aria-hidden="true"><i></i></div></div>
+          <strong>${titleCase(left.name)}</strong>
+          <span class="ark-vs-portrait"><img src="${pic(left)}" alt="" class="arena-animal"></span>
+          <span class="ark-pick-best"><i>Best attack</i><b>${titleCase(left.moves?.S||'')}</b></span>
         </div>
         <div class="arena-versus" aria-hidden="true">VS</div>
-        <div class="arena-fighter">
-          <div class="arena-health"><span>${state.mode==='SOLO'?'CPU':'PLAYER 2'}</span><div aria-hidden="true"><i></i></div></div>
-          <img src="${right.art}" alt="" class="arena-animal">
-          <strong>${right.name}</strong>
+        <div class="arena-fighter ark-vs-side ark-vs-right">
+          <div class="arena-health"><span>${state.mode==='SOLO'?'Opponent animal':'Player 2'}</span><div aria-hidden="true"><i></i></div></div>
+          <strong>${titleCase(right.name)}</strong>
+          <span class="ark-vs-portrait"><img src="${pic(right)}" alt="" class="arena-animal"></span>
+          <span class="ark-pick-best"><i>Best attack</i><b>${titleCase(right.moves?.S||'')}</b></span>
         </div>
       </div>
       <p class="prototype-announcer" role="status">${state.phase==='READY'?'THE STAGE IS SET!':'TWO LEGENDS ENTER THE WILD'}</p>

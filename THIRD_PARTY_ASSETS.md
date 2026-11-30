@@ -31,3 +31,8 @@ The assets are licensed third-party work, not original Noah's Arkade models. The
   the arena's matte material settings and gold/aura tints.
 - The creator does not endorse this project. Credited in-game under SETTINGS → CREDITS
   and on the animal select screen.
+
+## M PLUS Rounded 1c font
+- Files: `assets/fonts/m-plus-rounded-1c-latin-800-normal.woff2`, `assets/fonts/m-plus-rounded-1c-latin-900-normal.woff2` (from the `@fontsource/m-plus-rounded-1c` npm package).
+- Licence: SIL Open Font License 1.1 — `assets/fonts/MPLUSRounded1c-OFL.txt`.
+- Used as "Arka Round", the game's arcade lettering (`src/arcade-skin.css`).

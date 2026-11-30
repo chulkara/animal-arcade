@@ -80,7 +80,7 @@
     const fin=card.type==='animal'&&finish!=='standard'?finish:'';
     return `<div class="ark-card-face ark-${card.type}" data-tech="${card.technique||''}" data-affinity="${card.affinity||''}"${fin?` data-finish="${fin}"`:''}>
       <span class="ark-card-ornament">✦ ${fin?FINISH[fin].name:typeLabel(card.type)} ✦</span>
-      ${card.art?`<img src="${card.art}" alt="" loading="lazy">`:
+      ${card.portrait||card.art?`<img src="${card.portrait||card.art}" alt="" loading="lazy"${card.portrait?' class="is-portrait"':''}>`:
         `<span class="ark-card-glyph" aria-hidden="true">${card.symbol}</span>`}${emblem}
       <span class="ark-card-face-foot">${card.tag}</span></div>`;
   }

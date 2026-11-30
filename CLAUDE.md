@@ -465,6 +465,40 @@ pops each second (`.is-tick`, set in combat-ui `updateCountdown`). The reel
 label is lifted under it with a TRANSFORM only (`translateY(-31vh)`): taking
 it out of flow re-flowed the deck grid and moved player one's reels.
 
+## Arcade skin (2026-11-30, user: "match the real arcade" for background,
+## font, timer, health bar, select/card screens and the painting's buttons)
+Checked against Brown Bear y36Y_Ue2Pr0 (HUD 19 s, VS screen 7 s) and
+TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
+- Lettering: M PLUS Rounded 1c 800/900 as "Arka Round" (`--ark-round`, OFL,
+  assets/fonts), white/colour fill with a fat dark `-webkit-text-stroke` +
+  `paint-order:stroke fill`. Fights and films (`.ark-cinema *`) use it too.
+- Battle HUD (combat-ui `hud()`): translucent teal shoulders (`.ark-arena-hud`
+  ::before/::after), green "Health" flame tab (`.ark-hud-badge`), "Your
+  animal"/"Opponent animal" (solo) or "Player N" over the title-cased name, a
+  long flat lime bar that drains toward the OUTER edge (P1 fill right-aligned,
+  P2 left), the health number on an orange flame plate (`.ark-hud-plate`;
+  " / max" kept in the DOM as `.hp-max`, hidden), blue G/T/P pips, "ROUND n"
+  (= exchange) + "BOUT n" in the centre. `.combat-heading` is kept for tests
+  and readers but not drawn.
+- Reels: attack reel in a green octagon frame, power reel in a gold one.
+- Arena: `NoahsForestArena.build` now builds the arcade GRASSLAND
+  (`buildPlainsArena`: deep-blue cumulus sky, ranges + mesas ring at r 52,
+  gold-green turf with worn earth at the marks, flat-topped trees ≥ 32 m and
+  bushes ≥ 18 m off, dry tufts outside the ring, fog 24–78). Root/sky names
+  are the forest's (`forest-arena`/`forest-sky`) so stage tints still work.
+  The old forest: `?stage=forest` or `window.__arkStage='forest'`.
+- Menus: panels are dark red/black diagonal stripes in a chrome bevel ring;
+  titles white outlined; eyebrows lime; buttons chrome plates, the lit /
+  focused one gold. Animal select + battle stage (VS screen) show rendered
+  PORTRAITS (`assets/portraits/*.webp`, from our own rigs in the plains via
+  the spin close-up hook; roster/cards field `portrait`, `art` stays the
+  silhouette for the 2D fallback) with an orange "Best attack" plate.
+- The painting's buttons: chrome `.pm-plate`s laid OVER the painted button
+  column (the painting file is untouched; checksum still verified); the lit
+  one is gold. The old `.pm-sel/.pm-lit-slot/.pm-runs` highlight is hidden.
+- Render harness: game3d.py forces the DEV drawer open for `load3d` but now
+  makes its buttons invisible (opacity 0), so screenshots show the real HUD.
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly

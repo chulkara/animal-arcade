@@ -15,13 +15,13 @@
   // it does not fit still adds its ✦ damage, but its special effect sleeps.
   const CARDS=Object.freeze([
     {id:'animal:bear',type:'animal',name:'BROWN BEAR',tag:'FOREST GUARDIAN',symbol:'熊',
-      animalId:'bear',affinity:'forest',art:'./assets/bear-placeholder.svg',stats:{G:4,T:3,P:5},
+      animalId:'bear',affinity:'forest',art:'./assets/bear-placeholder.svg',portrait:'./assets/portraits/bear.webp',stats:{G:4,T:3,P:5},
       description:'A mighty guardian of the old forest.'},
     {id:'animal:moose',type:'animal',name:'MOUNTAIN MOOSE',tag:'HIGHLAND TITAN',symbol:'鹿',
-      animalId:'moose',affinity:'highland',art:'./assets/moose-placeholder.svg',stats:{G:5,T:3,P:4},
+      animalId:'moose',affinity:'highland',art:'./assets/moose-placeholder.svg',portrait:'./assets/portraits/moose.webp',stats:{G:5,T:3,P:4},
       description:'The thunder of hooves across the highland.'},
     {id:'animal:shark',type:'animal',name:'GREAT WHITE SHARK',tag:'ABYSSAL HUNTER',symbol:'鮫',
-      animalId:'shark',affinity:'ocean',art:'./assets/shark-placeholder.svg',stats:{G:3,T:5,P:4},
+      animalId:'shark',affinity:'ocean',art:'./assets/shark-placeholder.svg',portrait:'./assets/portraits/shark.webp',stats:{G:3,T:5,P:4},
       description:'It swims through the air as if the forest were the sea.'},
     {id:'strong:fang',type:'strong',name:'FANG STANDARD',tag:'POWER · +8',symbol:'⚔',
       technique:'P',bonusDamage:8,effects:[],
