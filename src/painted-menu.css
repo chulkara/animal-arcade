@@ -88,10 +88,10 @@
 .pm-pill__face { inset:.18cqw; background:radial-gradient(ellipse at 30% 30%,rgba(255,255,255,.04),transparent 60%),#2c2f31; }
 .pm-pill__label {
   position:absolute; inset:0; display:grid; place-items:center; padding-left:.13em;
-  font-family:'Press Start 2P',monospace; font-size:1.99cqw; line-height:1; letter-spacing:.13em;
+  font-family:'Press Start 2P',monospace; font-size:2.45cqw; line-height:1; letter-spacing:.07em;
   color:#f4e0b4; -webkit-text-stroke:.035em currentColor;
 }
-.pm-pill--big .pm-pill__label { font-size:2.57cqw; letter-spacing:.17em; padding-left:.17em; }
+.pm-pill--big .pm-pill__label { font-size:3.05cqw; letter-spacing:.1em; padding-left:.1em; }
 .pm-pill--lit { filter:drop-shadow(0 0 .35cqw rgba(255,196,52,.9)) drop-shadow(0 0 1cqw rgba(255,170,40,.45)); animation:pm-lit-in .14s ease-out both; }
 .pm-pill--lit .pm-pill__edge { background:#fcf4a1; }
 .pm-pill--lit .pm-pill__face { background:linear-gradient(180deg,#e6b724 0%,#e6c42f 18%,#eacb32 50%,#e3c329 74%,#d7a51d 100%); }

@@ -503,6 +503,12 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   silhouette for the 2D fallback) with an orange "Best attack" plate.
 - The painting's buttons: unchanged (a chrome-plate overlay was tried and
   dropped at the user's request).
+- Bout-recording fixes (2026-11-30): names size from their column
+  (`.ark-hud-who` container, `7.2cqi`) so "BROWN BEAR" is never clipped; tally
+  chips use Play bold (Bartle digits overlapped); P2's plate sits on the OUTER
+  edge (its column is rtl: `align-self:flex-start`); the red total sits under
+  the bar beside the plate; the post-match panel keeps Press Start; the main
+  menu's overlay pill labels are larger Press Start to match the painted ones.
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

@@ -132,7 +132,7 @@
 /* ---------- one lettering everywhere in the fight (and its films) ---------- */
 .game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout :is(.combat-reel-label,.fight-callout,.fight-callout *,.fight-countdown b,
   .fight-slot-cap,.fight-side-name,.fight-pill,.ark-hud-trait,.ark-hud-techniques span,.ark-hud-stakes,.ark-hud-stakes *,.ark-hud-heal,
-  .combat-instruction,.fight-clash i,.fight-shutter,.combat-finish strong,.combat-finish span,.combat-finish p,
+  .combat-instruction,.fight-clash i,.fight-shutter,
   [data-reel-current],.combat-reel-neighbor,.fight-slot b),
 .ark-cinema.ark-cinema.ark-cinema :is(*):not(svg *){font-family:var(--ark-round)!important}
 /* the big words keep their gradients but get the arcade's fat dark outline */
@@ -290,7 +290,7 @@
    with the earlier rounded face; Play carries labels and body text. */
 .game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout :is(.ark-hud-badge,.ark-hud-side,.ark-hud-plate-label,.ark-hud-techniques span,
   .ark-hud-trait,.ark-hud-stakes,.ark-hud-stakes *,.ark-hud-heal,.combat-instruction,.fight-slot-cap,.fight-side-name,.fight-pill,.combat-series,.combat-series *,
-  .ark-arena-hud-center small,.fight-callout small,.combat-finish span,.combat-finish p){font-family:var(--ark-alt)!important}
+  .ark-arena-hud-center small,.fight-callout small){font-family:var(--ark-alt)!important}
 .game .ark-reference-layout .ark-hud-nameplate strong{font-size:clamp(14px,1.35vw,22px)!important;--stroke:5px}
 .game .ark-reference-layout .ark-arena-hud-center b{font-size:clamp(15px,1.5vw,24px)!important}
 .game .ark-reference-layout .ark-hud-plate .ark-hud-health-value{font-size:clamp(14px,1.3vw,21px)!important;letter-spacing:.02em!important}
@@ -319,3 +319,16 @@
 .game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout :is(.ark-hud-badge,.ark-hud-side,.ark-hud-plate-label,.ark-hud-techniques span,
   .ark-hud-trait,.combat-instruction,.fight-slot-cap,.fight-side-name,.combat-series,.ark-arena-hud-center small),
 .game.game.painted-enabled .interface .panel:not(.combat-panel) :is(.section-eyebrow,.prototype-status,.ark-pick-best,.ark-pick-best *,small){font-weight:700!important}
+
+/* (bout-recording fixes, 2026-11-30)
+   - Names fit their column at any width: sized from the column (container units).
+   - Tally chips in Play bold: Bartle's wide digits ran the chips into each other. */
+.game .ark-reference-layout .ark-hud-who{container-type:inline-size}
+.game .ark-reference-layout .ark-hud-nameplate strong{font-size:clamp(10px,min(1.35vw,7.2cqi),22px)!important}
+.ark-cinema.ark-cinema.ark-cinema .ark-hitpops b.ark-chip{font-family:var(--ark-alt)!important;font-weight:700!important;font-size:clamp(24px,2.6vw,40px)}
+/* the red total sits under the struck animal's bar, beside its orange health plate
+   (it fell on the move-name row under the new plate) */
+.ark-cinema.ark-cinema[data-solo="1"] .ark-cinema-total{top:clamp(66px,9.6svh,92px)!important;right:clamp(130px,12.5vw,200px)!important;font-size:clamp(22px,2.5vw,38px)!important}
+.ark-cinema.ark-cinema[data-solo="1"][data-defender="0"] .ark-cinema-total{right:auto!important;left:clamp(130px,12.5vw,200px)!important}
+/* P2's column is direction:rtl, so its plate's "flex-start" is the outer (right) edge */
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-plate{align-self:flex-start!important}
