@@ -332,3 +332,25 @@
 .ark-cinema.ark-cinema[data-solo="1"][data-defender="0"] .ark-cinema-total{right:auto!important;left:clamp(130px,12.5vw,200px)!important}
 /* P2's column is direction:rtl, so its plate's "flex-start" is the outer (right) edge */
 .game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-plate{align-self:flex-start!important}
+
+/* ===== Reference pass 2 (2026-12-01, user: "looks worse, look at the references") =====
+   Side by side with TiedAKanimation 0–12 s:
+   - no translucent teal panels over the sky: the arcade has only small dark
+     teal corner pieces behind the Health tab, the rest of the HUD floats on
+     the scene;
+   - the reels are BIG (about a fifth of the screen height) and sit low, in
+     from the corners. */
+.game.painted-enabled .ark-reference-layout .ark-arena-hud::before,
+.game.painted-enabled .ark-reference-layout .ark-arena-hud::after{
+  width:clamp(150px,17vw,250px);height:clamp(64px,8.8svh,86px);
+  background:linear-gradient(180deg,#1d6f78 0%,#0f4f5c 60%,#0a3a46 100%);
+  clip-path:polygon(0 0,100% 0,100% 38%,78% 38%,70% 62%,22% 62%,14% 100%,0 100%);
+  box-shadow:none;border:0;opacity:.92}
+.game .ark-reference-layout .ark-hud-nameplate strong,
+.game .ark-reference-layout .ark-hud-badge,
+.game .ark-reference-layout .ark-hud-plate{filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.game .ark-reference-layout .ark-hud-meter{height:clamp(17px,1.75vw,26px)!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot{
+  width:clamp(104px,11vw,168px)!important;height:clamp(104px,11vw,168px)!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-locked b,
+.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current]{font-size:clamp(36px,4vw,60px)!important}

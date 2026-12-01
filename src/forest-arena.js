@@ -266,8 +266,9 @@
     return paint(1024,512,(u,v)=>{
       // v: 0 = zenith, .5 = horizon. Deep blue that only pales right at the horizon.
       const e=Math.max(0,.5-v)/.5;                       // elevation 0..1
-      let r=mix(150,14,Math.pow(e,.38)),g=mix(196,72,Math.pow(e,.42)),b=mix(232,196,Math.pow(e,.5));
-      if(v>.5){r=176;g=168;b=128;}
+      // (2026-11-30, from TiedAKanimation: a deep saturated blue right down to the hills)
+      let r=mix(96,6,Math.pow(e,.32)),g=mix(156,52,Math.pow(e,.38)),b=mix(226,190,Math.pow(e,.45));
+      if(v>.5){r=120;g=112;b=72;}
       // cumulus band: squashed toward the horizon like a real dome
       const band=smooth(.06,.2,e)*(1-smooth(.62,.85,e));
       const cv=v*(1+(1-e)*.9);
@@ -276,7 +277,7 @@
       if(cloud>0){
         // lit tops, blue-grey undersides
         const shade=smooth(.45,.8,n(u*2,(cv-.016)*2.6))-smooth(.45,.8,c)*.5;
-        const lit=mix(238,255,shade),under=[178,192,214];
+        const lit=mix(244,255,shade),under=[150,168,198];
         const cr=mix(under[0],lit,.55+.45*shade),cg=mix(under[1],lit,.55+.45*shade),cb=mix(under[2],252,.6);
         r=mix(r,cr,cloud);g=mix(g,cg,cloud);b=mix(b,cb,cloud);
       }
@@ -395,13 +396,13 @@
     const n=fbm(0x5a7,8,5),fine=fbm(0x2b1,32,3),blade=rng(0x1b3);
     const c=paint(512,512,(u,v)=>{
       const a=n(u,v),b=n(u*2+.3,v*2+.7),f=fine(u,v);
-      const gold=[178,160,98],green=[112,128,62],olive=[138,136,74],dirt=[146,114,78];
-      const t=smooth(.36,.64,a),q=smooth(.6,.78,b);
-      return [0,1,2].map(k=>mix(mix(mix(gold[k],green[k],t*.75),olive[k],.25),dirt[k],q*.35)*(.82+.36*(f-.5)));
+      const straw=[122,108,62],green=[78,88,40],olive=[96,92,50],dirt=[104,80,56];
+      const t=smooth(.36,.64,a),q=smooth(.55,.75,b);
+      return [0,1,2].map(k=>mix(mix(mix(straw[k],green[k],t*.8),olive[k],.3),dirt[k],q*.55)*(.72+.56*(f-.5)));
     });
     const g=c.getContext('2d');
     for(let i=0;i<9000;i++){const x=blade()*512,y=blade()*512,v=blade();
-      g.fillStyle=v<.45?'rgba(70,66,34,.42)':v<.8?'rgba(226,210,150,.36)':'rgba(120,140,70,.4)';g.fillRect(x,y,1,2+blade()*4);}
+      g.fillStyle=v<.5?'rgba(40,36,18,.5)':v<.8?'rgba(176,158,100,.34)':'rgba(84,98,44,.45)';g.fillRect(x,y,1,2+blade()*4);}
     return c;
   }
   function rangeCanvas(){
@@ -417,13 +418,13 @@
       g.lineTo(W,H);g.closePath();g.fill();
     };
     // the farthest range is almost sky; each nearer one darker and warmer
-    ridge(380,150,3,11,'rgba(160,184,206,.9)');
-    ridge(400,110,5,23,'rgba(128,150,166,.95)');
+    ridge(380,150,3,11,'rgba(112,138,170,.95)');
+    ridge(400,110,5,23,'rgba(84,100,112,.98)');
     // mesas: flat tops, sheer sides, strata
-    const tone=[[158,120,92],[140,104,78]];
+    const tone=[[120,96,78],[92,74,60]];
     for(const [li,yb] of [[0,420],[1,436]]){
       const tex=paint(1024,256,(u,v)=>{const s=.5+.5*Math.sin(v*80+rock(u*3,v*.6)*7);
-        const lum=.72+.22*s+.22*(rock(u*7,v*3)-.5),haze=li?.34:.5,sky=[170,192,214];
+        const lum=.7+.24*s+.24*(rock(u*7,v*3)-.5),haze=li?.12:.26,sky=[120,150,190];
         return [0,1,2].map(k=>mix(tone[li][k]*lum,sky[k],haze));});
       let x=-300;
       while(x<W+300){
@@ -440,9 +441,9 @@
       }
     }
     // the plain meets them in a warm haze with a scrub line
-    const haze=g.createLinearGradient(0,400,0,H);haze.addColorStop(0,'rgba(196,192,160,0)');haze.addColorStop(1,'rgba(190,182,140,.95)');
+    const haze=g.createLinearGradient(0,400,0,H);haze.addColorStop(0,'rgba(120,112,72,0)');haze.addColorStop(1,'rgba(112,104,64,.95)');
     g.fillStyle=haze;g.fillRect(0,400,W,H-400);
-    for(let x=0;x<W;x+=3){const h=3+r()*6+Math.sin(x*.01)*2;g.fillStyle=`rgba(${92+r()*24|0},${96+r()*18|0},56,.9)`;g.fillRect(x,470-h,3,h+44);}
+    for(let x=0;x<W;x+=3){const h=3+r()*6+Math.sin(x*.01)*2;g.fillStyle=`rgba(${58+r()*20|0},${64+r()*16|0},34,.92)`;g.fillRect(x,470-h,3,h+44);}
     return c;
   }
   function buildPlainsArena(THREE,scene,{shadows=true}={}){
@@ -464,9 +465,9 @@
       const x=pos.getX(i),z=-pos.getY(i);
       const worn=Math.max(0,1-Math.hypot(x/7.5,(z-.4)/3.2)),wear=smooth(0,.8,worn)*.75;
       const m=macro((x+55)/110,(z+55)/110),far=smooth(14,46,Math.hypot(x,z));
-      const base=[mix(.94,1.08,m),mix(.92,1.06,m),mix(.86,.98,m)];
-      const earth=[1.06,.86,.66],pale=[1.12,1.08,1.0];
-      for(let k=0;k<3;k++)col[i*3+k]=mix(mix(base[k],earth[k],wear),pale[k],far*.55);
+      const base=[mix(.78,1.0,m),mix(.78,.98,m),mix(.72,.9,m)];
+      const earth=[.98,.78,.6],far2=[.92,.9,.84];
+      for(let k=0;k<3;k++)col[i*3+k]=mix(mix(base[k],earth[k],wear),far2[k],far*.3);
     }
     geo.setAttribute('color',new THREE.BufferAttribute(col,3));
     const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:texture(THREE,grasslandCanvas(),{wrap:true,repeat:22}),vertexColors:true}));
@@ -490,15 +491,15 @@
       t.position.set(x,-.04,z);t.rotation.y=r()*Math.PI;root.add(t);
     }
     // weathered boulders, low and far, flat-shaded
-    const rockMat=new THREE.MeshLambertMaterial({color:0x9a8a74,flatShading:true});
-    for(let i=0;i<7;i++){
-      const sz=.5+r()*1.1,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(sz,0),rockMat);
+    const rockMat=new THREE.MeshLambertMaterial({color:0x4e4640,flatShading:true});
+    for(let i=0;i<9;i++){
+      const sz=.9+r()*1.9,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(sz,1),rockMat);
       const [x,z]=far(17,32);
       rock.position.set(x,sz*.3,z);rock.rotation.set(r()*3,r()*3,r()*3);rock.scale.y=.55;
       rock.castShadow=shadows;rock.receiveShadow=shadows;root.add(rock);
     }
     scene.add(root);
-    scene.fog=new THREE.Fog(0xc9d4d6,24,78);
+    scene.fog=new THREE.Fog(0x9fb4c8,40,120);
     return root;
   }
   // The arena the fights use: the arcade grassland; ?stage=forest (or

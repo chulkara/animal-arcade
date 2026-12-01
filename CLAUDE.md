@@ -509,6 +509,12 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   edge (its column is rtl: `align-self:flex-start`); the red total sits under
   the bar beside the plate; the post-match panel keeps Press Start; the main
   menu's overlay pill labels are larger Press Start to match the painted ones.
+- Reference pass 2 (2026-12-01, user: "looks worse, look at the references";
+  side by side with TiedAKanimation 0–28 s): the savanna is DARK olive-brown
+  dry grass with earth patches (not pale gold), saturated deep-blue sky with
+  white cumulus, little haze (fog 40–120), big dark boulders (0x4e4640, r .9–
+  2.8); no translucent teal panels over the sky — only small dark-teal corner
+  pieces behind the Health tabs; reels are big (11vw, ≤168 px).
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 
