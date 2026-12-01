@@ -15,19 +15,19 @@
 }
 .game.painted-enabled .fight-deck .combat-reel-label {
   grid-column:1 / -1; justify-self:center; margin:0 !important; position:static !important; transform:none !important;
-  font-family:'Tiny5',monospace !important; font-size:clamp(12px,1.05vw,15px) !important; font-weight:400 !important; font-style:normal !important;
+  font-family:'Press Start 2P',monospace !important; font-size:clamp(12px,1.05vw,15px) !important; font-weight:400 !important; font-style:normal !important;
   letter-spacing:.2em !important; color:var(--pb-cream-text) !important; text-shadow:0 2px 0 #000 !important; background:none !important;
 }
 .game.painted-enabled .fight-deck .combat-instruction {
   grid-column:1 / -1; justify-self:center; margin:0 !important; position:static !important;
-  font-family:'Pixelify Sans',system-ui,sans-serif !important; font-size:12px !important; color:var(--pb-cream-dim) !important;
+  font-family:'Press Start 2P',system-ui,sans-serif !important; font-size:12px !important; color:var(--pb-cream-dim) !important;
 }
 
 /* sides */
 .game.painted-enabled .fight-side { display:flex; align-items:center; gap:12px; justify-content:flex-start; min-width:0; }
 .game.painted-enabled .fight-side-1 { flex-direction:row-reverse; }
 .game.painted-enabled .fight-side-name {
-  writing-mode:vertical-rl; transform:rotate(180deg); font-family:'Tiny5',monospace; font-size:12px; letter-spacing:.22em; color:var(--pb-cream-dim);
+  writing-mode:vertical-rl; transform:rotate(180deg); font-family:'Press Start 2P',monospace; font-size:12px; letter-spacing:.22em; color:var(--pb-cream-dim);
 }
 .game.painted-enabled .fight-side-1 .fight-side-name { transform:none; }
 .game.painted-enabled .fight-side.is-active .fight-side-name { color:var(--pb-yellow); text-shadow:0 0 8px rgba(255,214,92,.6); }
@@ -46,11 +46,11 @@
 }
 .game.painted-enabled .fight-deck .fight-slot-cap {
   position:absolute; bottom:6px; left:0; right:0; text-align:center; font-style:normal;
-  font-family:'Tiny5',monospace; font-size:9px; letter-spacing:.2em; color:var(--pb-cream-dim);
+  font-family:'Press Start 2P',monospace; font-size:9px; letter-spacing:.2em; color:var(--pb-cream-dim);
 }
 .game.painted-enabled .fight-deck .fight-slot.is-empty { opacity:.45; }
 .game.painted-enabled .fight-deck .fight-slot.is-locked b {
-  font-family:'Tiny5',monospace; font-weight:400; font-size:clamp(34px,3.6vw,52px); line-height:1; margin-top:-8px;
+  font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(34px,3.6vw,52px); line-height:1; margin-top:-8px;
   color:var(--pb-cream-text); text-shadow:0 3px 0 #000;
 }
 .game.painted-enabled .fight-deck .fight-slot-attack.is-locked[data-value="G"] b { color:#ff8a5c; }
@@ -68,7 +68,7 @@
 .game.painted-enabled .fight-deck .fight-slot-attack.is-spinning .fight-strip { animation-duration:.55s; animation-timing-function:steps(3); }
 .game.painted-enabled .fight-deck .fight-slot.is-spinning .fight-strip i {
   display:grid; place-items:center; height:clamp(74px,7.2vw,104px); font-style:normal;
-  font-family:'Tiny5',monospace; font-size:clamp(28px,3vw,44px); color:rgba(243,226,180,.55);
+  font-family:'Press Start 2P',monospace; font-size:clamp(28px,3vw,44px); color:rgba(243,226,180,.55);
 }
 @keyframes fd-strip { from { transform:translateY(0); } to { transform:translateY(-50%); } }
 
@@ -79,12 +79,12 @@
 .game.painted-enabled .fight-deck .combat-reel.is-live::before { background:linear-gradient(180deg,#e6b724,#eacb32 50%,#d7a51d); }
 .game.painted-enabled .fight-deck .combat-reel.is-live [data-combat-current] {
   position:static !important; width:auto !important; min-height:0 !important; margin:-4px 0 0 !important; padding:0 !important;
-  font-family:'Tiny5',monospace !important; font-size:clamp(36px,3.8vw,56px) !important; line-height:1 !important; font-style:normal !important;
+  font-family:'Press Start 2P',monospace !important; font-size:clamp(36px,3.8vw,56px) !important; line-height:1 !important; font-style:normal !important;
   color:#1d1f2a !important; text-shadow:none !important; background:none !important; box-shadow:none !important; border:0 !important; transform:none !important;
 }
 .game.painted-enabled .fight-deck .combat-reel.is-live .combat-reel-neighbor {
   position:absolute !important; left:0; right:0; text-align:center; transform:none !important; min-width:0 !important;
-  font-family:'Tiny5',monospace !important; font-size:12px !important; line-height:1 !important; color:rgba(29,31,42,.45) !important; text-shadow:none !important;
+  font-family:'Press Start 2P',monospace !important; font-size:12px !important; line-height:1 !important; color:rgba(29,31,42,.45) !important; text-shadow:none !important;
 }
 .game.painted-enabled .fight-deck .combat-reel.is-live .combat-reel-neighbor:first-of-type { top:7px; }
 .game.painted-enabled .fight-deck .combat-reel.is-live .combat-reel-neighbor:last-of-type { bottom:20px; display:none; }
@@ -103,19 +103,19 @@
   background:conic-gradient(var(--pb-yellow) calc(var(--left) * 360deg),rgba(236,214,164,.18) 0);
 }
 .game.painted-enabled .fight-countdown::before { content:''; position:absolute; inset:5px; border-radius:50%; background:#16171a; box-shadow:inset 0 0 0 1px rgba(236,214,164,.35); }
-.game.painted-enabled .fight-countdown b { position:relative; font-family:'Tiny5',monospace; font-weight:400; font-size:24px; color:var(--pb-cream-text); text-shadow:0 2px 0 #000; }
+.game.painted-enabled .fight-countdown b { position:relative; font-family:'Press Start 2P',monospace; font-weight:400; font-size:24px; color:var(--pb-cream-text); text-shadow:0 2px 0 #000; }
 .game.painted-enabled .fight-countdown[data-urgent="true"] { background:conic-gradient(#ff6a3c calc(var(--left) * 360deg),rgba(236,214,164,.18) 0); }
 .game.painted-enabled .fight-countdown[data-urgent="true"] b { color:#ff8a5c; animation:fd-urgent .5s steps(1) infinite; }
 @keyframes fd-urgent { 50% { opacity:.35; } }
 .game.painted-enabled .fight-deck .combat-stop {
   width:clamp(86px,8vw,112px) !important; height:clamp(86px,8vw,112px) !important; min-height:0 !important; margin:0 !important;
   border-radius:50% !important; padding:0 12px !important; display:grid !important; place-items:center !important; text-align:center !important;
-  font-family:'Tiny5',monospace !important; font-size:10px !important; line-height:1.25 !important; letter-spacing:.08em !important;
+  font-family:'Press Start 2P',monospace !important; font-size:10px !important; line-height:1.25 !important; letter-spacing:.08em !important;
 }
 .game.painted-enabled .fight-deck .combat-stop .combat-light { display:none !important; }
 .game.painted-enabled .fight-deck .fight-skip {
   position:relative; isolation:isolate; border:0; padding:12px 30px 11px; cursor:pointer;
-  font-family:'Tiny5',monospace; font-size:16px; letter-spacing:.18em; color:#2a2310; background:#ffe9a0;
+  font-family:'Press Start 2P',monospace; font-size:16px; letter-spacing:.18em; color:#2a2310; background:#ffe9a0;
   clip-path:polygon(0 50%,14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%);
   filter:drop-shadow(0 0 8px rgba(255,196,52,.5));
 }
@@ -129,10 +129,10 @@
 .game.painted-enabled .fight-clash { position:absolute; z-index:25; pointer-events:none; left:50%; translate:-50% 0; text-align:center; }
 .game.painted-enabled .fight-callout { top:30%; display:flex; flex-direction:column; align-items:center; }
 .game.painted-enabled .fight-callout b {
-  font-family:'Tiny5',monospace; font-weight:400; line-height:1; letter-spacing:.06em; color:var(--pb-yellow);
+  font-family:'Press Start 2P',monospace; font-weight:400; line-height:1; letter-spacing:.06em; color:var(--pb-yellow);
   -webkit-text-stroke:3px #1d1406; paint-order:stroke fill; text-shadow:0 6px 0 #1d1406,0 0 30px rgba(255,170,40,.55);
 }
-.game.painted-enabled .fight-callout small { font-family:'Tiny5',monospace; font-size:20px; letter-spacing:.3em; color:var(--pb-cream-text); text-shadow:0 3px 0 #000; }
+.game.painted-enabled .fight-callout small { font-family:'Press Start 2P',monospace; font-size:20px; letter-spacing:.3em; color:var(--pb-cream-text); text-shadow:0 3px 0 #000; }
 .game.painted-enabled .fight-callout-fight b { font-size:clamp(72px,9vw,132px); }
 .game.painted-enabled .fight-callout-small b { font-size:clamp(30px,3.4vw,48px); }
 .game.painted-enabled .fight-callout-tie { top:20%; }
@@ -146,7 +146,7 @@
 .game.painted-enabled .fight-clash span {
   --oct:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);
   display:grid; place-items:center; width:clamp(96px,9vw,140px); height:clamp(96px,9vw,140px); clip-path:var(--oct);
-  font-family:'Tiny5',monospace; font-size:clamp(48px,5vw,76px); color:#1d1f2a;
+  font-family:'Press Start 2P',monospace; font-size:clamp(48px,5vw,76px); color:#1d1f2a;
   background:linear-gradient(180deg,#f4f4f0,#c9cbd0 55%,#9da1a8); box-shadow:inset 0 0 0 4px #fff;
 }
 .game.painted-enabled .fight-clash .fight-clash-l { animation:fd-clash-l 1.9s cubic-bezier(.3,.9,.3,1) both; }
@@ -165,19 +165,19 @@
 
 /* damage numbers: big pixel numerals that pop and rise */
 .game.painted-enabled .ark-reference-layout .battlefield-damage {
-  font-family:'Tiny5',monospace !important; font-weight:400 !important; font-style:normal !important;
+  font-family:'Press Start 2P',monospace !important; font-weight:400 !important; font-style:normal !important;
   font-size:clamp(48px,5.4vw,80px) !important; color:#fff2b0 !important; letter-spacing:.02em;
   -webkit-text-stroke:3px #6a1d0e; paint-order:stroke fill; text-shadow:0 5px 0 #3a0e06 !important; z-index:24;
 }
 
 /* the cinematic move titles, in the same arcade type */
 .game.painted-enabled .ark-cinema-title strong {
-  font-family:'Tiny5',monospace !important; font-weight:400 !important; font-style:normal !important; letter-spacing:.08em !important;
+  font-family:'Press Start 2P',monospace !important; font-weight:400 !important; font-style:normal !important; letter-spacing:.08em !important;
   color:var(--pb-yellow) !important; -webkit-text-stroke:2px #1d1406; paint-order:stroke fill; text-shadow:0 4px 0 #1d1406 !important;
 }
-.game.painted-enabled .ark-cinema-title :is(small,span) { font-family:'Tiny5',monospace !important; letter-spacing:.22em !important; color:var(--pb-cream-text) !important; text-shadow:0 2px 0 #000 !important; }
+.game.painted-enabled .ark-cinema-title :is(small,span) { font-family:'Press Start 2P',monospace !important; letter-spacing:.22em !important; color:var(--pb-cream-text) !important; text-shadow:0 2px 0 #000 !important; }
 .game.painted-enabled .ark-cinema-win-stamp {
-  font-family:'Tiny5',monospace !important; font-style:normal !important; font-weight:400 !important; color:var(--pb-yellow) !important;
+  font-family:'Press Start 2P',monospace !important; font-style:normal !important; font-weight:400 !important; color:var(--pb-yellow) !important;
   -webkit-text-stroke:3px #1d1406; paint-order:stroke fill; text-shadow:0 6px 0 #1d1406,0 0 30px rgba(255,170,40,.5) !important;
 }
 

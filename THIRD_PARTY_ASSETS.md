@@ -32,7 +32,8 @@ The assets are licensed third-party work, not original Noah's Arkade models. The
 - The creator does not endorse this project. Credited in-game under SETTINGS → CREDITS
   and on the animal select screen.
 
-## BBH Bartle and Boldonse fonts (chosen by the user, 2026-11-30)
-- Files: `assets/fonts/bbh-bartle-regular.woff2` (BBH Bartle, © 2025 The BBH Project Authors) and `assets/fonts/boldonse-regular.woff2` (Boldonse, © 2024 The Boldonse Project Authors), converted to WOFF2 from the user's TTF downloads.
-- Licence: SIL Open Font License 1.1 — `assets/fonts/BBHBartle-OFL.txt`, `assets/fonts/Boldonse-OFL.txt`.
-- BBH Bartle is the primary face (titles, names, big words), Boldonse the secondary (labels, body text); see `src/arcade-skin.css`.
+## BBH Bartle, Play and Press Start 2P fonts (chosen by the user, 2026-11-30)
+- BBH Bartle (© 2025 The BBH Project Authors): `assets/fonts/bbh-bartle-regular.woff2`, licence `assets/fonts/BBHBartle-OFL.txt`. Primary face: titles, names, big words.
+- Play (© 2011 Jonas Hecksher, Playtypes, e-types AS; Reserved Font Name "Play"): `assets/fonts/play-regular.woff2`, `assets/fonts/play-bold.woff2`, licence `assets/fonts/Play-OFL.txt`. Secondary face: labels and body text.
+- Press Start 2P (© 2012 The Press Start 2P Project Authors; Reserved Font Name "Press Start 2P"): `assets/fonts/press-start-2p-regular.woff2`, licence `assets/fonts/PressStart2P-OFL.txt`. Every pixel-lettered spot (menu buttons, pills, key hints).
+- All SIL Open Font License 1.1, converted from the user's TTF downloads to WOFF2 without subsetting or other changes to the glyphs.

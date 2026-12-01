@@ -470,11 +470,15 @@ it out of flow re-flowed the deck grid and moved player one's reels.
 Checked against Brown Bear y36Y_Ue2Pr0 (HUD 19 s, VS screen 7 s) and
 TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
 - Lettering (USER CHOICE 2026-11-30): BBH Bartle PRIMARY (`--ark-round`:
-  titles, names, ROUND, big callouts, numbers, film titles) and Boldonse
-  SECONDARY (`--ark-alt`: labels, eyebrows, notes, pips, body text), both OFL
-  in assets/fonts. Bartle is very wide, so big words are set small. Fill
-  with a fat dark `-webkit-text-stroke` + `paint-order:stroke fill`. Neither
-  has ✦/arrows: those fall back per glyph.
+  titles, names, ROUND, big callouts, numbers, film titles), Play SECONDARY
+  (`--ark-alt`, 400/700: labels, eyebrows, notes, pips, body text) and Press
+  Start 2P for EVERY pixel-lettered spot (it replaced Tiny5 and Pixelify Sans
+  everywhere; @font-face in painted-menu.css with `size-adjust:62%` so labels
+  keep the widths they were laid out for). All OFL in assets/fonts, converted
+  to WOFF2 without subsetting (OFL reserved names: no modified glyph sets).
+  Bartle is very wide, so big words are set small. Fill with a fat dark
+  `-webkit-text-stroke` + `paint-order:stroke fill`. ✦/arrows missing from
+  some faces fall back per glyph.
 - Battle HUD (combat-ui `hud()`): translucent teal shoulders (`.ark-arena-hud`
   ::before/::after), green "Health" flame tab (`.ark-hud-badge`), "Your
   animal"/"Opponent animal" (solo) or "Player N" over the title-cased name, a
@@ -492,7 +496,7 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   The old forest: `?stage=forest` or `window.__arkStage='forest'`.
 - Menus: panels are dark red/black diagonal stripes in a chrome bevel ring;
   titles white outlined; eyebrows lime. BUTTONS KEEP THEIR EARLIER LOOK
-  (user, 2026-11-30): painted pills, Tiny5/Russo labels, the green stop
+  (user, 2026-11-30): painted pills, pixel/Russo labels, the green stop
   button as before — the skin does not restyle buttons or their fonts. Animal select + battle stage (VS screen) show rendered
   PORTRAITS (`assets/portraits/*.webp`, from our own rigs in the plains via
   the spin close-up hook; roster/cards field `portrait`, `art` stays the

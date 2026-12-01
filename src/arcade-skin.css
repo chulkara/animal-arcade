@@ -4,12 +4,14 @@
    rounded heavy lettering with a thick dark outline, a translucent teal HUD
    frame, green "Health" flame tabs, long flat lime bars that drain toward the
    outer edge, orange flame plates with outlined digits, "ROUND n" in white. */
-/* User's fonts (2026-11-30): BBH Bartle primary (wide display caps), Boldonse secondary (condensed, for labels and body). Both OFL. */
+/* User's fonts (2026-11-30): BBH Bartle primary (wide display caps), Play secondary (labels and body),
+   Press Start 2P for the pixel-lettered spots (declared in painted-menu.css). All OFL. */
 @font-face{font-family:'BBH Bartle';src:url('../assets/fonts/bbh-bartle-regular.woff2') format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Boldonse';src:url('../assets/fonts/boldonse-regular.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Play';src:url('../assets/fonts/play-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Play';src:url('../assets/fonts/play-bold.woff2') format('woff2');font-weight:700;font-display:swap}
 :root{
   --ark-round:'BBH Bartle','Arial Black',sans-serif;   /* primary */
-  --ark-alt:'Boldonse','Arial Narrow','Arial Black',sans-serif; /* secondary */
+  --ark-alt:'Play','Arial Narrow',sans-serif; /* secondary */
   --ark-ink:#0d1a08;
   --ark-lime:#62e51e;
   /* the arcade's outlined lettering: stroke painted under the fill */
@@ -283,9 +285,9 @@
   .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-cap{display:none!important}
 }
 
-/* ---------- the user's type: BBH Bartle (primary) / Boldonse (secondary) ----------
+/* ---------- the user's type: BBH Bartle (primary) / Play (secondary) ----------
    Bartle is a very wide display face, so the big words are set smaller than
-   with the earlier rounded face; Boldonse carries labels and body text. */
+   with the earlier rounded face; Play carries labels and body text. */
 .game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout :is(.ark-hud-badge,.ark-hud-side,.ark-hud-plate-label,.ark-hud-techniques span,
   .ark-hud-trait,.ark-hud-stakes,.ark-hud-stakes *,.ark-hud-heal,.combat-instruction,.fight-slot-cap,.fight-side-name,.fight-pill,.combat-series,.combat-series *,
   .ark-arena-hud-center small,.fight-callout small,.combat-finish span,.combat-finish p){font-family:var(--ark-alt)!important}
@@ -297,7 +299,7 @@
 .game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout .fight-deck .combat-reel-label{font-size:clamp(16px,1.75vw,27px)!important}
 .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-locked b,
 .game.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current]{font-size:clamp(28px,3vw,46px)!important}
-/* menus: titles, names and big words in Bartle; the rest in Boldonse */
+/* menus: titles, names and big words in Bartle; the rest in Play */
 .game.game.painted-enabled .interface .panel:not(.combat-panel) :is(.panel-title,.ark-pick-name,.ark-vs-side strong,.arena-versus,.prototype-announcer,
   .ark-collection-summary b,.ark-collection-summary strong,.ark-card-tile strong,.ark-card-tile h3,.ark-deck-slot strong){font-family:var(--ark-round)!important}
 .game.game.painted-enabled .interface .panel:not(.combat-panel) .panel-title{font-size:clamp(19px,2.1vw,32px)!important}
@@ -312,3 +314,8 @@
   .game .ark-reference-layout .ark-arena-hud-center b{font-size:12px!important}
 }
 .game.game.painted-enabled .battle-stage-panel .arena-versus{font-size:clamp(26px,2.8vw,44px)!important;overflow:visible!important;width:auto!important;min-width:2.4em;text-align:center;letter-spacing:0!important}
+
+/* Play's bold cut for every secondary label (it has 400 and 700 only) */
+.game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout :is(.ark-hud-badge,.ark-hud-side,.ark-hud-plate-label,.ark-hud-techniques span,
+  .ark-hud-trait,.combat-instruction,.fight-slot-cap,.fight-side-name,.combat-series,.ark-arena-hud-center small),
+.game.game.painted-enabled .interface .panel:not(.combat-panel) :is(.section-eyebrow,.prototype-status,.ark-pick-best,.ark-pick-best *,small){font-weight:700!important}
