@@ -354,3 +354,56 @@
   width:clamp(104px,11vw,168px)!important;height:clamp(104px,11vw,168px)!important}
 .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-locked b,
 .game.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current]{font-size:clamp(36px,4vw,60px)!important}
+
+/* ===== Reference pass 3 (2026-12-01, user: "as identical as possible, then our own twist") =====
+   TiedAKanimation 0.2 s / 6.8 s / 12 s, our own drawing of each element. */
+
+/* -- strength rows under the plate: emblem + five blue segments -- */
+.game .ark-reference-layout .ark-hud-techniques{display:none!important}
+.game .ark-reference-layout .ark-hud-stats{display:grid;gap:4px;margin-top:6px;width:min(100%,clamp(150px,15vw,230px))}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-hud-stats{justify-self:end;margin-left:auto}
+.game .ark-reference-layout .ark-stat{display:flex;align-items:center;gap:6px;height:clamp(18px,1.9vw,26px);
+  background:linear-gradient(90deg,rgba(30,110,50,.85),rgba(30,110,50,.35) 75%,rgba(30,110,50,0));border-radius:2px}
+.game .ark-reference-layout .ark-arena-hud-player-1 .ark-stat{flex-direction:row-reverse;
+  background:linear-gradient(270deg,rgba(30,110,50,.85),rgba(30,110,50,.35) 75%,rgba(30,110,50,0))}
+.game .ark-reference-layout .ark-stat-icon{flex:none;display:grid;place-items:center;width:clamp(22px,2.2vw,30px);aspect-ratio:1;border-radius:50%;
+  font:900 clamp(11px,1vw,15px)/1 var(--ark-round);font-style:normal;color:#fff;-webkit-text-stroke:2px #3a0e00;paint-order:stroke fill;
+  background:radial-gradient(circle at 40% 35%,#ffe08a,#ff7a10 55%,#b33a00);box-shadow:0 0 0 2px #1a0600,inset 0 2px 0 rgba(255,255,255,.45)}
+.game .ark-reference-layout .ark-stat-T .ark-stat-icon{border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  background:radial-gradient(circle at 50% 45%,#fff3a0,#ffb21a 55%,#c96a00);box-shadow:none}
+.game .ark-reference-layout .ark-stat-P .ark-stat-icon{background:radial-gradient(circle at 40% 35%,#fff7b0,#ffd21a 50%,#d07a00)}
+.game .ark-reference-layout .ark-stat b{display:flex;gap:2px}
+.game .ark-reference-layout .ark-stat u{display:block;width:clamp(12px,1.25vw,18px);height:clamp(10px,1vw,14px);border-radius:1px;
+  background:rgba(10,30,50,.55);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+.game .ark-reference-layout .ark-stat u.on{background:linear-gradient(180deg,#bff4ff 0%,#3cc4ff 40%,#0a7fe0 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px #032a55}
+@media(max-width:650px){.game .ark-reference-layout .ark-hud-stats{display:none}}
+
+/* -- reels: drum columns with the next symbols peeking above and below -- */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-col{position:relative;display:inline-grid;justify-items:center;align-content:center;grid-template-rows:auto auto auto}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb{display:grid;place-items:center;font-style:normal;
+  width:calc(clamp(104px,11vw,168px)*.66);height:calc(clamp(104px,11vw,168px)*.3);overflow:hidden;
+  font:900 calc(clamp(104px,11vw,168px)*.2)/1 var(--ark-round);color:#1a1a1a;-webkit-text-stroke:1.5px rgba(255,255,255,.7);paint-order:stroke fill;
+  background:linear-gradient(180deg,#e9edf1,#9aa4b0);box-shadow:0 0 0 3px #b07a00,0 0 0 5px #111;position:relative;z-index:0}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb-up{margin-bottom:-4px;border-radius:6px 6px 0 0;
+  clip-path:polygon(14% 0,86% 0,100% 30%,100% 100%,0 100%,0 30%);align-items:end;padding-bottom:2px}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb-down{margin-top:-4px;border-radius:0 0 6px 6px;
+  clip-path:polygon(0 0,100% 0,100% 70%,86% 100%,14% 100%,0 70%);align-items:start;padding-top:2px}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-col-attack .fight-nb{background:linear-gradient(180deg,#a9f07a,#2e9c12);color:#ff7a10;-webkit-text-stroke:2px #2a0a00;box-shadow:0 0 0 3px #1c6a06,0 0 0 5px #111}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb[data-v=""]{visibility:hidden}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb[data-v="MARK"]{color:#0a62e0}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-col .fight-slot{position:relative;z-index:1}
+/* the attack reel sits on a green angular wing that runs out to the screen edge */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-col-attack::before{content:"";position:absolute;z-index:-1;top:50%;height:46%;translate:0 -50%;
+  width:calc(100% + 60px);background:linear-gradient(180deg,#5fd42a,#1f8a0c 70%,#11590a);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 0 0 3px #0b2a04}
+.game.painted-enabled .ark-reference-layout .fight-side-0 .fight-col-attack::before{right:30%;clip-path:polygon(0 0,82% 0,100% 50%,82% 100%,0 100%)}
+.game.painted-enabled .ark-reference-layout .fight-side-1 .fight-col-attack::before{left:30%;clip-path:polygon(18% 0,100% 0,100% 100%,18% 100%,0 50%)}
+/* the arcade's reels are pure graphics: no ATTACK/POWER captions under them */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-cap{display:none!important}
+@media(max-width:650px){.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb{display:none}
+  .game.painted-enabled .ark-reference-layout .fight-deck .fight-col-attack::before{display:none}}
+@media (prefers-reduced-motion:reduce){.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb{transition:none}}
+/* vertical PLAYER 1/2 labels: not in the arcade (kept for screen readers) */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-side-name{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap}
+/* DEV toggle out of the HUD: bottom-left corner */
+.game.painted-enabled .ark-reference-layout .combat-footer{top:auto!important;bottom:4px!important;left:6px!important}

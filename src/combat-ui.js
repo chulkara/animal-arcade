@@ -106,6 +106,10 @@
       const pi=(at+values.length-1)%values.length,ni=(at+1)%values.length;
       if(prev){prev.textContent=token(values[pi]);prev.dataset.face=marks[pi]||'';}
       if(nxt){nxt.textContent=token(values[ni]);nxt.dataset.face=marks[ni]||'';}
+      const colEl=box.closest('.fight-col');
+      if(colEl){const u=colEl.querySelector('[data-nb-up]'),d=colEl.querySelector('[data-nb-down]');
+        if(u){u.textContent=token(values[pi]);u.dataset.v=String(values[pi]);}
+        if(d){d.textContent=token(values[ni]);d.dataset.v=String(values[ni]);}}
       box.classList.toggle('is-shuttered',v.shutter);
       box.classList.toggle('is-spinning-live',v.spinning&&flow.elapsed>=0);
     }
@@ -368,10 +372,24 @@
       <span class="ark-hud-health-value${struck?' is-struck':''}">${struck?`<i class="hp-before">${SHOW(before)}</i><i class="hp-zero">0</i>`:''}<i class="hp-after">${SHOW(f.hp)}</i><s class="hp-max"> / ${SHOW(f.maxHp)}</s></span></div>
       ${s.regen?.[i]&&s.phase==='ATTACK'?`<span class="ark-hud-heal" role="status">+${SHOW(s.regen[i].heal)} ${s.regen[i].name}</span>`:''}
       ${stakes(s,i)}
+      ${statRows(s,i)}
       <div class="ark-hud-techniques" aria-hidden="true">
         ${['G','T','P'].map(t=>`<span${s.selected[i].technique===t?' class="is-picked"':''}>${t} ${s.selected[i].technique===t?'◆':'·'}</span>`).join('')}
         <span>${s.selected[i].power==='MARK'?'✦':token(s.selected[i].power)}</span>
       </div>
+    </div>`;
+  }
+  // The arcade's three strength rows: an emblem per attack type and a blue
+  // segment bar for how strong this animal is at it (its card's stats, 1-5).
+  function statRows(s,i){
+    if(!['ATTACK','POWER'].includes(s.phase))return '';
+    const st=s.modifiers?.[i]?.effects?.find(e=>e.kind==='stat')||
+      window.ArkadeCardsCore?.CARDS?.find(c=>c.animalId===s.animals[i].id)?.stats;
+    if(!st)return '';
+    const name={G:'Guts',T:'Technique',P:'Power'};
+    return `<div class="ark-hud-stats" aria-label="${['G','T','P'].map(t=>name[t]+' '+st[t]+' of 5').join(', ')}">
+      ${['G','T','P'].map(t=>`<div class="ark-stat ark-stat-${t}"><i class="ark-stat-icon" aria-hidden="true">${t}</i><b aria-hidden="true">${
+        Array.from({length:5},(_,k)=>`<u${k<st[t]?' class="on"':''}></u>`).join('')}</b></div>`).join('')}
     </div>`;
   }
   // Each animal's trait, lit while it is in effect (or armed).
@@ -487,10 +505,25 @@
     }
     return `<div class="fight-slot fight-slot-${kind} is-empty" aria-hidden="true"><em class="fight-slot-cap">${cap}</em></div>`;
   }
+  // The arcade's reels are drums seen through a window: the symbols above and
+  // below the current one show as cut-off tiles (TiedAKanimation 6.8-12 s).
+  function neighbours(s,i,type){
+    const sel=s.selected[i],val=type==='ATTACK'?sel.technique:sel.power;
+    if(val===null||val===undefined)return ['',''];
+    const strip=battle?.reel?.(i,type)||(type==='ATTACK'?api.TECHNIQUES:api.POWERS);
+    const at=strip.indexOf(val);if(at<0)return ['',''];
+    return [token(strip[(at+strip.length-1)%strip.length]),token(strip[(at+1)%strip.length])];
+  }
+  function col(s,i,type){
+    const kind=type==='ATTACK'?'attack':'power';
+    const [up,down]=neighbours(s,i,type);
+    return `<span class="fight-col fight-col-${kind}" data-col-player="${i}" data-col-type="${type}">
+      <i class="fight-nb fight-nb-up" data-nb-up aria-hidden="true" data-v="${up}">${up}</i>${slot(s,i,type)}<i class="fight-nb fight-nb-down" data-nb-down aria-hidden="true" data-v="${down}">${down}</i></span>`;
+  }
   function side(s,i){
     return `<div class="fight-side fight-side-${i}${i===1?' ark-reel-opponent':''}${(flowApi?!(s.mode==='SOLO'&&i===1):s.actor===i)&&['ATTACK','POWER'].includes(s.phase)?' is-active':''}" aria-label="${actorName(s,i)} slots">
       <span class="fight-side-name">${actorName(s,i)}</span>${pills(s,i)}
-      ${slot(s,i,'ATTACK')}${slot(s,i,'POWER')}</div>`;
+      ${col(s,i,'ATTACK')}${col(s,i,'POWER')}</div>`;
   }
   function controls(s){
     if(s.phase==='FINISHED'){

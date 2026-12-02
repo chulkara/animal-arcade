@@ -515,6 +515,16 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   white cumulus, little haze (fog 40–120), big dark boulders (0x4e4640, r .9–
   2.8); no translucent teal panels over the sky — only small dark-teal corner
   pieces behind the Health tabs; reels are big (11vw, ≤168 px).
+- Reference pass 3 (2026-12-01, USER GOAL: "as identical as possible" to the
+  arcade first, then our own twist; layout/flow/timing replicated, every
+  graphic, name, sound and text still our own): HUD strength rows
+  (`statRows`, `.ark-hud-stats`: G ember / T star / P bolt emblems + 5 blue
+  segments from the Animal card's stats; reel phases only); reels are drum
+  columns (`col()` → `.fight-col` with `.fight-nb-up/down` tiles showing the
+  strip's previous/next symbol, live ones updated in the reel tick); the
+  attack reel sits on a green wing to the screen edge; no ATTACK/POWER
+  captions, no vertical PLAYER labels (kept for screen readers); DEV toggle
+  bottom-left.
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 
