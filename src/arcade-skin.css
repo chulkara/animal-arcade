@@ -405,3 +405,70 @@
 .game .ark-reference-layout .ark-hud-nameplate strong{font-size:clamp(14px,min(1.9vw,9cqi),30px)!important}
 .game .ark-reference-layout .ark-arena-hud-center b{font-size:clamp(18px,2vw,32px)!important;line-height:.95!important;white-space:normal!important;max-width:6.5em;text-align:center}
 @media(max-width:650px){.game .ark-reference-layout .ark-hud-strength{font-size:14px;-webkit-text-stroke:2px #ffe23a}}
+
+/* -- solo run screen (2026-12-01, layout from Brown Bear y36Y_Ue2Pr0 6 s):
+   your animal's big card left, the run's three challengers right, the last
+   one hidden. Our own drawing: chrome frames, flame plates, G/T/P emblems. -- */
+.game.game.painted-enabled .battle-stage-panel .arena.ark-ladder{display:grid!important;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+  gap:clamp(14px,2.4vw,36px)!important;align-items:stretch;padding:4px 0!important}
+.game .ark-ladder-label{display:block;margin:0 0 13px 4px;font:900 clamp(13px,1.1vw,17px)/1 var(--ark-round);color:#9cff2e;
+  -webkit-text-stroke:3px #0c1606;paint-order:stroke fill;text-align:left}
+.game .ark-ladder-card{position:relative;display:grid;grid-template-rows:auto 1fr auto auto;gap:8px;padding:10px 12px 12px;border-radius:10px;
+  background:linear-gradient(180deg,#2a2f37,#14171c);box-shadow:0 0 0 3px #0c0c0e,0 0 0 7px #c7cdd5,0 0 0 9px #0c0c0e,0 8px 18px rgba(0,0,0,.5)}
+.game .ark-ladder-card strong{font:900 clamp(22px,2.2vw,34px)/1 var(--ark-round)!important;color:#fff!important;-webkit-text-stroke:6px #0c0c0e;
+  paint-order:stroke fill;text-align:left;letter-spacing:0!important;margin:0!important}
+/* portrait over speed lines */
+.game .ark-ladder-portrait{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:6px;
+  background:repeating-conic-gradient(from 0deg at 50% 55%,#1d5f86 0 4deg,#0f3550 4deg 9deg);box-shadow:inset 0 0 0 2px rgba(0,0,0,.6),0 0 0 2px #0c0c0e}
+.game .ark-ladder-portrait img{position:relative;width:100%!important;height:100%!important;object-fit:cover!important;max-width:none!important;
+  filter:none!important;opacity:1!important;transform:none!important;margin:0!important}
+.game .ark-ladder-strength{justify-self:start;display:inline-flex;align-items:baseline;gap:10px;padding:4px clamp(28px,2.6vw,44px) 3px 12px;
+  background:linear-gradient(180deg,#ffb23a,#ff6a12 55%,#c93a06);border-radius:6px 2px 2px 6px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 0 0 2px #2a0d02,0 3px 0 rgba(0,0,0,.45);
+  clip-path:polygon(0 0,78% 0,84% -25%,92% 12%,100% -30%,97% 45%,100% 80%,90% 100%,0 100%)}
+.game .ark-ladder-strength i{font:900 clamp(10px,.85vw,13px)/1 var(--ark-alt);font-style:normal;color:#fff3c8;-webkit-text-stroke:2px #5a1a00;paint-order:stroke fill}
+.game .ark-ladder-strength b{font:900 clamp(22px,2.2vw,34px)/1 var(--ark-round);color:#fff;-webkit-text-stroke:6px #2a0d00;paint-order:stroke fill}
+.game .ark-ladder-move{display:flex;align-items:center;gap:10px;text-align:left}
+.game .ark-ladder-move>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.game .ark-ladder-move i:not(.ark-ladder-emblem){font:900 11px/1 var(--ark-alt);font-style:normal;color:#9cff2e;-webkit-text-stroke:3px #0c1606;paint-order:stroke fill}
+.game .ark-ladder-move b{font:900 clamp(14px,1.3vw,20px)/1.05 var(--ark-round);color:#ffe23a;-webkit-text-stroke:4px #2a0d00;paint-order:stroke fill}
+/* G ember / T star / P bolt-gold emblems (same family as the HUD strength rows) */
+.game .ark-ladder-emblem{flex:none;display:grid;place-items:center;width:clamp(26px,2.4vw,34px);aspect-ratio:1;border-radius:50%;
+  font:900 clamp(13px,1.15vw,17px)/1 var(--ark-round);font-style:normal;color:#fff;-webkit-text-stroke:3px #1a0a00;paint-order:stroke fill;
+  background:radial-gradient(circle at 40% 35%,#d9dde3,#8e959f 55%,#3d434b);box-shadow:0 0 0 2px #0c0c0e}
+.game .ark-ladder-emblem.is-big{width:clamp(38px,3.4vw,52px);font-size:clamp(18px,1.6vw,24px)}
+.game .ark-ladder-emblem-G{background:radial-gradient(circle at 40% 35%,#ffd7a0,#ff5a1a 55%,#a01d00)}
+.game .ark-ladder-emblem-T{border-radius:0;box-shadow:none;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  background:radial-gradient(circle at 50% 45%,#f3fbff,#7fd2ff 50%,#1a77c8)}
+.game .ark-ladder-emblem-P{background:radial-gradient(circle at 40% 35%,#fff7b0,#ffd21a 50%,#d07a00)}
+/* the challengers */
+.game .ark-ladder-run{display:flex;flex-direction:column;min-width:0}
+.game .ark-ladder-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(8px,1vw,14px);flex:1}
+.game .ark-ladder-row{flex:1;display:grid;grid-template-columns:auto clamp(64px,6.4vw,96px) minmax(0,1fr) auto;align-items:center;gap:12px;
+  padding:8px 14px 8px 10px;border-radius:8px;background:linear-gradient(180deg,#2a2f37,#14171c);
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #c7cdd5,0 0 0 8px #0c0c0e,0 6px 14px rgba(0,0,0,.45)}
+.game .ark-ladder-step{font:900 clamp(18px,1.6vw,26px)/1 var(--ark-round);color:#ffe23a;-webkit-text-stroke:5px #2a0d00;paint-order:stroke fill;min-width:1ch}
+.game .ark-ladder-thumb{display:block;aspect-ratio:1;overflow:hidden;border-radius:5px;background:#14313f;box-shadow:0 0 0 2px #0c0c0e}
+.game .ark-ladder-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;max-width:none!important;margin:0!important;filter:none;opacity:1}
+.game .ark-ladder-who{display:flex;flex-direction:column;gap:5px;min-width:0;text-align:left}
+.game .ark-ladder-who b{font:900 clamp(16px,1.5vw,23px)/1 var(--ark-round);color:#fff;-webkit-text-stroke:5px #0c0c0e;paint-order:stroke fill;
+  padding:3px 0;overflow-wrap:anywhere}
+.game .ark-ladder-who small{font:900 clamp(10px,.85vw,13px)/1 var(--ark-alt);color:#fff3c8;-webkit-text-stroke:3px #2a0d00;paint-order:stroke fill;letter-spacing:.01em}
+.game .ark-ladder-who em{font:900 clamp(14px,1.25vw,19px)/1 var(--ark-round);font-style:normal;color:#ffb23a;margin-left:6px}
+.game .ark-ladder-best{display:flex;flex-direction:column;align-items:center;gap:4px}
+.game .ark-ladder-best small{font:900 10px/1 var(--ark-alt);color:#9cff2e;-webkit-text-stroke:3px #0c1606;paint-order:stroke fill;white-space:nowrap}
+/* the hidden final challenger: a blacked-out silhouette in a red frame */
+.game .ark-ladder-row.is-hidden{background:linear-gradient(180deg,#3a0d0d,#160606);
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #d23a1a,0 0 0 8px #0c0c0e,0 0 18px rgba(255,60,20,.35)}
+.game .ark-ladder-row.is-hidden .ark-ladder-thumb{display:grid;place-items:center;
+  background:repeating-linear-gradient(135deg,#2a0606 0 8px,#160303 8px 16px);box-shadow:0 0 0 2px #0c0c0e,inset 0 0 14px rgba(255,60,20,.45)}
+.game .ark-ladder-row.is-hidden .ark-ladder-thumb::after{content:'?';font:900 clamp(30px,3vw,46px)/1 var(--ark-round);color:#ff6a3a;
+  -webkit-text-stroke:6px #1a0300;paint-order:stroke fill}
+.game .ark-ladder-row.is-hidden .ark-ladder-who b{color:#ff6a3a}
+.game .ark-ladder-row.is-hidden .ark-ladder-emblem{background:radial-gradient(circle at 40% 35%,#ff9a7a,#c21a00 60%,#4a0500)}
+@media (max-width:700px){
+  .game.game.painted-enabled .battle-stage-panel .arena.ark-ladder{grid-template-columns:1fr}
+  .game .ark-ladder-card{grid-template-rows:auto auto auto auto}
+  .game .ark-ladder-portrait{aspect-ratio:16/9}
+}

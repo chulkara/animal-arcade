@@ -38,7 +38,17 @@
     const modifiers=picks.map((animalId,i)=>
       mode==='SOLO'&&i===1?(window.ArkadeCardsCore?.cpuModifiers?.(animalId)||{}):
         (window.NoahsCards?.getModifiers(i,animalId)||{}));
-    battle=matchApi.createMatch({mode,picks,modifiers,cpuAim:.3});
+    // solo: a ladder of three opponents (roster-core), each with its own deck
+    // and tier (rookie / rival / boss)
+    const roster=window.NoahsRoster;
+    const ladder=mode==='SOLO'&&roster?.ladderOf?roster.ladderOf(picks[0]):null;
+    const tiered=(id,bout)=>{
+      const m=window.ArkadeCardsCore?.cpuModifiers?.(id)||{};
+      const tier=ladder?.[bout-1]?.tier;
+      return {...m,effects:(m.effects||[]).map(e=>e.kind==='stat'?{...e,...roster.tierStats(e,tier)}:e)};
+    };
+    battle=matchApi.createMatch({mode,picks,modifiers,cpuAim:.3,
+      opponents:ladder?ladder.map(l=>l.id):null,modifiersFor:ladder?tiered:null});
     matchReward=null;rewardClaimed=false;
     slotIndex=0;
     open();
@@ -391,7 +401,7 @@
     const st=s.modifiers?.[i]?.effects?.find(e=>e.kind==='stat')||
       window.ArkadeCardsCore?.CARDS?.find(c=>c.animalId===s.animals[i].id)?.stats;
     if(!st)return '????';
-    return String(Math.round((st.G+st.T+st.P)/15*100)*100);
+    return String(window.NoahsRoster?.strengthOf?.(st)??Math.round((st.G+st.T+st.P)/15*100)*100);
   }
   // The arcade's three strength rows: an emblem per attack type and a blue
   // segment bar for how strong this animal is at it (its card's stats, 1-5).

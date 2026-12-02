@@ -230,7 +230,8 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
   }
   function finishFor(slot,id){
     const s=state();
-    if(slot===1&&s?.session?.mode==='SOLO')return 'standard';
+    // the solo run's final boss wears chrome; other CPU opponents stay standard
+    if(slot===1&&s?.session?.mode==='SOLO')return s.session.boss?'chrome':'standard';
     try{return window.NoahsCards?.getFinish?.(slot,id)||'standard';}catch{return 'standard';}
   }
   function makeActor(id,slot){

@@ -546,9 +546,11 @@ await run('battle-feel-desktop-1440x900',{width:1440,height:900},async page=>{
   assert.equal(await page.locator('.combat-reel').getAttribute('data-reel-type'),'POWER');
   assert.match(await page.locator('.combat-reel-label').innerText(),/^ATTACK!$/);
   await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
-  for(let i=0;i<20;i++){
-    if(!await page.locator('[data-combat-stop]').count())break;
-    await page.keyboard.press('y');
+  // a tie's clash beat refuses locks and rerolls, so keep pressing until a result shows
+  for(let i=0;i<80;i++){
+    if(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count())break;
+    if(await page.locator('[data-combat-stop]').count())await page.keyboard.press('y');
+    await page.waitForTimeout(150);
   }
   assert.ok(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count()>0);
   assert.equal(await page.locator('.combat-battlefield.battlefield-impact').count(),1);

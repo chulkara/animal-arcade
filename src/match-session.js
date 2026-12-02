@@ -12,15 +12,21 @@
 })(typeof window!=='undefined'?window:null,function(engine){
   'use strict';
   if(!engine?.createBattle)throw Error('Combat engine must load before match coordinator');
-  function createMatch({mode='SOLO',picks=['bear','moose'],modifiers=[],rng=Math.random,cpuAim=0}={}){
+  // opponents: solo only, the CPU animal for each bout (a ladder); modifiersFor(id,bout)
+  // gives that bout's CPU modifiers. Without them every bout replays picks[1].
+  function createMatch({mode='SOLO',picks=['bear','moose'],modifiers=[],rng=Math.random,cpuAim=0,opponents=null,modifiersFor=null}={}){
     if(!['SOLO','DUEL'].includes(mode))throw Error('Invalid match mode');
     if(!Array.isArray(picks)||picks.length!==2)throw Error('Match requires two animals');
     const target=mode==='SOLO'?3:2;
     const originalPicks=[...picks],originalModifiers=[...modifiers];
     let battle,bout,wins,complete,processed;
+    const ladder=mode==='SOLO'&&Array.isArray(opponents)&&opponents.length?[...opponents]:null;
     function newBout(startingHp=[engine.BASE_HP,engine.BASE_HP]){
+      const opp=ladder?.[bout-1]??originalPicks[1];
+      const boutPicks=[originalPicks[0],opp];
+      const boutMods=[originalModifiers[0],ladder&&modifiersFor?modifiersFor(opp,bout):originalModifiers[1]];
       battle=engine.createBattle({
-        mode,picks:originalPicks,modifiers:originalModifiers,
+        mode,picks:boutPicks,modifiers:boutMods,
         rng,initialHp:startingHp,
         // the solo CPU lands its best number a little more often each bout
         cpuAim:mode==='SOLO'&&cpuAim>0?Math.min(.55,cpuAim+.1*(bout-1)):0
@@ -37,6 +43,7 @@
       const winner=battleState.phase==='FINISHED'?battleState.winner:null;
       return {...battleState,session:{
         mode,bout,goal:target,wins:[...wins],complete,
+        opponents:ladder?[...ladder]:null,boss:Boolean(ladder)&&bout>=target,
         result:complete?
           (mode==='SOLO'?(wins[0]>=target?'CLEARED':'DEFEATED'):'SET_COMPLETE'):
           (winner!==null?'BOUT_COMPLETE':'IN_PROGRESS')

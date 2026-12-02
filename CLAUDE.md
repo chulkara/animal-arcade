@@ -534,6 +534,18 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   but is visually hidden — health is the bar. Centre reads FINAL ROUND on the
   deciding bout (`finalBout`: solo bout ≥ goal, duel at one win each), else
   "ROUND n". Default wide camera y 2.35 z 10.6 (was 3 / 12).
+- Solo run ladder (2026-12-01, from the playlist the user sent,
+  PLnInMVF-TyN0oZkqbsOnInFmBROn-QBWR; Brown Bear y36Y_Ue2Pr0 6 s): the solo
+  BATTLE_STAGE is THE RUN screen (`ladderStage`/`ladderScreen` in prototype.js,
+  `.ark-ladder-*` in arcade-skin.css): your animal's big card (portrait on
+  speed lines, TOTAL STRENGTH flame plate, Best attack emblem + move) and the
+  three challengers, the last one hidden (??? / "Final"). Each bout brings the
+  next rung: `NoahsRoster.ladderOf(id)` → [{id,tier}] rookie/rival/boss
+  (`LADDER`; the first rung is always `opponentOf(id)`), `tierStats` (rookie −1
+  on its best stat, boss +1 each, max 5), `strengthOf`, `bestType`.
+  match-session `createMatch({opponents, modifiersFor(id,bout)})` swaps the CPU
+  per bout; `session.boss` is true on the last solo bout and the runtime gives
+  the boss the CHROME finish. DUEL keeps the VS screen.
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

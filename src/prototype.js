@@ -48,8 +48,45 @@
       <button type="button" class="arcade-back" data-prototype-mode>← BACK TO PLAY MENU</button>
     </section>`;
   }
+  // the arcade's solo run screen (Brown Bear y36Y_Ue2Pr0 6 s): your animal's
+  // big card on the left, the three opponents of the run on the right, the last
+  // one hidden. Layout only; every word, emblem and picture here is our own.
+  const TYPE={G:'Guts',T:'Technique',P:'Power'};
+  const statsOf=id=>window.ArkadeCardsCore?.CARDS?.find(c=>c.animalId===id)?.stats||{G:3,T:3,P:3};
+  const emblem=(t,big)=>`<i class="ark-ladder-emblem ark-ladder-emblem-${t}${big?' is-big':''}" aria-hidden="true">${t}</i>`;
+  function ladderScreen(){
+    const roster=window.NoahsRoster;
+    const me=animals[state.picks[0]],mine=statsOf(state.picks[0]),best=roster.bestType(mine);
+    const rows=roster.ladderOf(state.picks[0]).map((rung,i)=>{
+      const a=animals[rung.id],st=roster.tierStats(statsOf(rung.id),rung.tier),t=roster.bestType(st);
+      const hidden=rung.tier==='boss';
+      return `<li class="ark-ladder-row${hidden?' is-hidden':''}" data-ladder-tier="${rung.tier}">
+        <span class="ark-ladder-step">${i+1}</span>
+        <span class="ark-ladder-thumb">${hidden?'':`<img src="${pic(a)}" alt="">`}</span>
+        <span class="ark-ladder-who"><b>${hidden?'???':titleCase(a.name)}</b>
+          <small>Total Strength <em>${hidden?'????':roster.strengthOf(st)}</em></small></span>
+        <span class="ark-ladder-best">${hidden?'<i class="ark-ladder-emblem" aria-hidden="true">?</i>':emblem(t)}<small>${hidden?'Final':TYPE[t]}</small></span>
+      </li>`;
+    }).join('');
+    return `<div class="arena ark-ladder" aria-label="Your three-challenger run">
+        <div class="ark-ladder-me">
+          <span class="ark-ladder-label">Your animal</span>
+          <div class="ark-ladder-card">
+            <strong>${titleCase(me.name)}</strong>
+            <span class="ark-ladder-portrait"><img src="${pic(me)}" alt="" class="arena-animal"></span>
+            <span class="ark-ladder-strength"><i>Total Strength</i><b>${roster.strengthOf(mine)}</b></span>
+            <span class="ark-ladder-move">${emblem(best,true)}<span><i>Best attack</i><b>${titleCase(me.moves?.[best]||'')}</b></span></span>
+          </div>
+        </div>
+        <div class="ark-ladder-run">
+          <span class="ark-ladder-label">Challengers</span>
+          <ol class="ark-ladder-rows">${rows}</ol>
+        </div>
+      </div>`;
+  }
   function stageScreen(){
     if(state.picks.length!==2)return selectScreen();
+    if(state.mode==='SOLO'&&window.NoahsRoster?.ladderOf)return ladderStage();
     const [left,right]=state.picks.map(id=>animals[id]);
     return `<section class="panel battle-stage-panel screen-copy ${state.phase==='READY'?'battle-ready':''}" aria-label="Battle stage prototype">
       <div class="section-eyebrow">THE ARENA AWAITS</div>
@@ -72,6 +109,20 @@
       </div>
       <p class="prototype-announcer" role="status">${state.phase==='READY'?'THE STAGE IS SET!':'TWO LEGENDS ENTER THE WILD'}</p>
       <p class="prototype-note">This is the illustrated staging preview. Select START BATTLE for green/yellow reel combat and your equipped cards. The solo challenge runs up to three battles with HP carried over; local two-player ends after two bout wins. Exact historical damage formulas are still being researched.</p>
+      <div class="prototype-actions">
+        ${state.phase!=='READY'?'<button type="button" data-prototype-intro data-initial-focus>BEGIN INTRO</button>':'<button type="button" data-prototype-fight data-initial-focus>START BATTLE · BETA</button>'}
+        <button type="button" data-prototype-restart ${state.phase==='READY'?'data-initial-focus':''}>CHOOSE AGAIN</button>
+        <button type="button" data-prototype-menu>MAIN MENU</button>
+      </div>
+    </section>`;
+  }
+  function ladderStage(){
+    return `<section class="panel battle-stage-panel ark-ladder-panel screen-copy ${state.phase==='READY'?'battle-ready':''}" aria-label="Battle stage prototype">
+      <div class="section-eyebrow">SINGLE PLAYER · THREE-CHALLENGER RUN</div>
+      <h1 class="panel-title">THE RUN</h1>
+      ${ladderScreen()}
+      <p class="prototype-announcer" role="status">${state.phase==='READY'?'THE STAGE IS SET!':'BEAT ALL THREE TO CLEAR THE RUN'}</p>
+      <p class="prototype-note">HP carries over between battles; the last challenger is stronger. Select START BATTLE for green/yellow reel combat and your equipped cards. Exact historical damage formulas are still being researched.</p>
       <div class="prototype-actions">
         ${state.phase!=='READY'?'<button type="button" data-prototype-intro data-initial-focus>BEGIN INTRO</button>':'<button type="button" data-prototype-fight data-initial-focus>START BATTLE · BETA</button>'}
         <button type="button" data-prototype-restart ${state.phase==='READY'?'data-initial-focus':''}>CHOOSE AGAIN</button>

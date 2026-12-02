@@ -19,6 +19,29 @@ const ids=Object.freeze(Object.keys(ANIMALS));
 // Solo opponent: Bear and Moose keep their rivalry; the shark hunts the Bear.
 const RIVAL=Object.freeze({bear:'moose',moose:'bear',shark:'bear'});
 function opponentOf(id){if(!Object.hasOwn(ANIMALS,id))throw new RangeError('Invalid roster animal');return RIVAL[id];}
+// Solo run ladder (2026-12-01, from the arcade's three-opponent run, Brown
+// Bear y36Y_Ue2Pr0 6 s): a weaker first opponent, a full-strength second,
+// and a hidden final BOSS — the rival again, stronger, in a chrome coat.
+const LADDER=Object.freeze({
+ bear:Object.freeze(['moose','shark','moose']),
+ moose:Object.freeze(['bear','shark','bear']),
+ shark:Object.freeze(['bear','moose','bear'])
+});
+const TIERS=Object.freeze(['rookie','rival','boss']);
+function ladderOf(id){if(!Object.hasOwn(ANIMALS,id))throw new RangeError('Invalid roster animal');
+ return LADDER[id].map((opp,i)=>Object.freeze({id:opp,tier:TIERS[i]}));}
+// a card's G/T/P (1-5) adjusted for the ladder tier: rookie loses one point
+// from its best stat, boss gains one on each (max 5)
+function tierStats(stats,tier){
+ const st={G:stats?.G??3,T:stats?.T??3,P:stats?.P??3};
+ if(tier==='rookie'){const best=['G','T','P'].reduce((a,b)=>st[b]>st[a]?b:a,'G');st[best]=Math.max(1,st[best]-1);}
+ if(tier==='boss')for(const t of ['G','T','P'])st[t]=Math.min(5,st[t]+1);
+ return st;
+}
+// the arcade's TOTAL STRENGTH readout: G+T+P, 15 points = 10 000 (display only)
+function strengthOf(stats){return Math.round(((stats?.G||0)+(stats?.T||0)+(stats?.P||0))/15*100)*100;}
+// the type of an animal's best attack: its highest stat (ties: P, then T, then G)
+function bestType(stats){return ['P','T','G'].reduce((a,b)=>(stats?.[b]||0)>(stats?.[a]||0)?b:a,'P');}
 function motionFor(id,{technique=null,special=false,reaction=null}={}){
  const a=ANIMALS[id];if(!a)throw new RangeError('Invalid roster animal');
  if(reaction){if(!['idle','run','hit','knockout','victory'].includes(reaction))throw new RangeError('Invalid reaction');return {id:reaction,kind:'native',file:a.native[reaction]};}
@@ -27,5 +50,5 @@ function motionFor(id,{technique=null,special=false,reaction=null}={}){
  if(id==='bear')return {id:key,kind:'native',file:a.native[key]};
  return {id:key,kind:'procedural',move:{G:'Guts',T:'Technique',P:'Power',S:'Special'}[key]};
 }
-return Object.freeze({ANIMALS,ids,opponentOf,motionFor});
+return Object.freeze({ANIMALS,ids,opponentOf,motionFor,LADDER,ladderOf,tierStats,strengthOf,bestType});
 });

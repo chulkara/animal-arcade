@@ -111,3 +111,35 @@ test('battle starting health validates exact bounded integers',()=>{
   battle.reset();
   assert.equal(battle.getState().animals[0].hp,83);
 });
+
+test('solo run ladder: each bout brings the next challenger with its own modifiers',()=>{
+  const roster=require('../src/roster-core.js');
+  const ladder=roster.ladderOf('bear');
+  assert.deepEqual(ladder.map(l=>l.tier),['rookie','rival','boss']);
+  assert.equal(ladder[0].id,roster.opponentOf('bear'),'the first challenger is the animal shown before the run');
+  const seen=[];
+  const session=createMatch({mode:'SOLO',picks:['bear',ladder[0].id],rng:()=>0,
+    opponents:ladder.map(l=>l.id),modifiersFor:(id,bout)=>{seen.push([id,bout]);return {};}});
+  for(let bout=1;bout<=3;bout++){
+    const s=session.getState();
+    assert.equal(s.animals[1].id,ladder[bout-1].id);
+    assert.equal(s.animals[0].id,'bear');
+    assert.equal(s.session.boss,bout===3,'only the last bout is the boss');
+    winSoloBout(session);
+    if(bout<3)session.nextBout();
+  }
+  assert.deepEqual(seen,[['moose',1],['shark',2],['moose',3]]);
+  session.reset();
+  assert.equal(session.getState().animals[1].id,'moose','reset starts the ladder again');
+});
+
+test('ladder tiers: rookie weaker, boss stronger, strength readout',()=>{
+  const {tierStats,strengthOf,bestType}=require('../src/roster-core.js');
+  assert.deepEqual(tierStats({G:4,T:3,P:5},'rookie'),{G:4,T:3,P:4});
+  assert.deepEqual(tierStats({G:4,T:3,P:5},'rival'),{G:4,T:3,P:5});
+  assert.deepEqual(tierStats({G:4,T:3,P:5},'boss'),{G:5,T:4,P:5});
+  assert.equal(strengthOf({G:4,T:3,P:5}),8000);
+  assert.equal(strengthOf({G:5,T:5,P:5}),10000);
+  assert.equal(bestType({G:5,T:3,P:4}),'G');
+  assert.equal(bestType({G:4,T:4,P:4}),'P');
+});
