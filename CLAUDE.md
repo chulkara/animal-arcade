@@ -546,6 +546,12 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   match-session `createMatch({opponents, modifiersFor(id,bout)})` swaps the CPU
   per bout; `session.boss` is true on the last solo bout and the runtime gives
   the boss the CHROME finish. DUEL keeps the VS screen.
+- Reels pass (2026-12-01): an idle reel is a closed riveted shutter (blue-grey
+  face, two rows of studs, wavy seam; TiedAKanimation 0.2 s; SVG data URI in
+  arcade-skin.css — `#` must be `%23` there); a spinning attack reel and its
+  neighbour tiles are orange with black letters (Brown Bear 13–15 s). The
+  EXPEDITION WINS pill is visually hidden (kept for readers/tests); HUD names
+  size from `--chars` so long names fit.
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

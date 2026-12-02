@@ -402,7 +402,7 @@
   overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap}
 .game .ark-reference-layout .ark-hud-strength{font:900 clamp(20px,2vw,32px)/1 var(--ark-round);letter-spacing:.04em;
   color:#2a1000;-webkit-text-stroke:3px #ffe23a;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.5)}
-.game .ark-reference-layout .ark-hud-nameplate strong{font-size:clamp(14px,min(1.9vw,9cqi),30px)!important}
+.game .ark-reference-layout .ark-hud-nameplate strong{font-size:clamp(12px,min(1.9vw,calc(150cqi / var(--chars,10))),30px)!important}
 .game .ark-reference-layout .ark-arena-hud-center b{font-size:clamp(18px,2vw,32px)!important;line-height:.95!important;white-space:normal!important;max-width:6.5em;text-align:center}
 @media(max-width:650px){.game .ark-reference-layout .ark-hud-strength{font-size:14px;-webkit-text-stroke:2px #ffe23a}}
 
@@ -472,3 +472,22 @@
   .game .ark-ladder-card{grid-template-rows:auto auto auto auto}
   .game .ark-ladder-portrait{aspect-ratio:16/9}
 }
+
+/* idle reel: a closed riveted shutter (TiedAKanimation 0.2 s: blue-grey face, two
+   rows of studs, a wavy seam), our own drawing; it opens when that reel spins */
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-empty{opacity:1!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-empty::before{
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237d94b4'/%3E%3Cstop offset='.5' stop-color='%2356709a'/%3E%3Cstop offset='1' stop-color='%233c5378'/%3E%3C/linearGradient%3E%3CradialGradient id='r' cx='.4' cy='.35' r='.7'%3E%3Cstop offset='0' stop-color='%23c9d6e8'/%3E%3Cstop offset='1' stop-color='%232c3e5c'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url%28%23a%29'/%3E%3Cg fill='url%28%23r%29' stroke='%231d2a40' stroke-width='1.2'%3E%3Ccircle cx='30' cy='24' r='4.6'/%3E%3Ccircle cx='50' cy='24' r='4.6'/%3E%3Ccircle cx='70' cy='24' r='4.6'/%3E%3Ccircle cx='30' cy='76' r='4.6'/%3E%3Ccircle cx='50' cy='76' r='4.6'/%3E%3Ccircle cx='70' cy='76' r='4.6'/%3E%3C/g%3E%3Cpath d='M0 47 Q8 40 16 47 T32 47 T48 47 T64 47 T80 47 T96 47 T112 47' fill='none' stroke='%23e9f0fa' stroke-width='3.2'/%3E%3Cpath d='M0 54 Q8 47 16 54 T32 54 T48 54 T64 54 T80 54 T96 54 T112 54' fill='none' stroke='%231d2a40' stroke-width='3.2'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),inset 0 0 10px rgba(0,0,0,.45)!important}
+/* the arcade has no score pill over the arena (the run screen carries the progress):
+   kept for screen readers, not drawn; it sat under FINAL ROUND on the last bout */
+.game.painted-enabled .ark-reference-layout .combat-series{position:absolute!important;width:1px!important;height:1px!important;
+  overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;padding:0!important}
+/* spinning attack reel: orange octagon tiles with black letters (Brown Bear
+   y36Y_Ue2Pr0 13–15 s), our own drawing; locked picks keep their G/T/P emblems */
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack:is(.is-live,.is-spinning)::before{
+  background:radial-gradient(circle at 50% 38%,#ffd38a 0,#ff9a2a 42%,#ef6a0a 75%,#b84402 100%)!important}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-live [data-reel-current],
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-spinning .fight-strip i{
+  color:#111!important;-webkit-text-stroke:2px rgba(255,240,210,.85)!important;paint-order:stroke fill;text-shadow:0 2px 0 rgba(255,255,255,.35)!important}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-col-attack .fight-nb{
+  background:linear-gradient(180deg,#ffc06a,#ef6a0a);color:#111;-webkit-text-stroke:1.5px rgba(255,240,210,.8);box-shadow:0 0 0 3px #7a2a00,0 0 0 5px #111}

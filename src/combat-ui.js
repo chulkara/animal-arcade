@@ -375,7 +375,7 @@
       <div class="ark-hud-nameplate">
         <span class="ark-hud-badge" aria-hidden="true">Health</span>
         <span class="ark-hud-who"><span class="ark-hud-side" data-actor="${actorName(s,i)}">${who}</span>
-        <strong>${titleCase(a.label)}</strong></span>${trait(s,i)}
+        <strong style="--chars:${Math.max(8,String(a.label).length)}">${titleCase(a.label)}</strong></span>${trait(s,i)}
       </div>
       <div class="ark-hud-meter${struck?' is-struck':''}" aria-hidden="true"><span style="--held:${held}%;--from:${from}%;width:${remaining}%"></span></div>
       <div class="ark-hud-plate"><span class="ark-hud-plate-label" aria-hidden="true">Total Strength</span><b class="ark-hud-strength" aria-label="Total strength ${totalStrength(s,i)}">${totalStrength(s,i)}</b>
