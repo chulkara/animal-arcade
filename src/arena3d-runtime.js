@@ -2387,7 +2387,7 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
     // Camera azimuth must survive portrait-stage scaling. Scaling the
     // camera's orbit offset by .27 made all four angles indistinguishable.
     const x=focusX+((wants?.x??0)-(wants?.targetX??0));
-    const y=wants?.y??3,z=wants?.z??12;
+    const y=wants?.y??2.35,z=wants?.z??10.6; // (2026-12-01: lower, closer, as the arcade's wide shot)
     const focusY=(wants?.targetY??1.18)*fit;
     const wanted=new THREE.Vector3(x,y,z);
     const focus=new THREE.Vector3(focusX,focusY,wants?.targetZ??0);

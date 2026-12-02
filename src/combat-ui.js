@@ -368,7 +368,7 @@
         <strong>${titleCase(a.label)}</strong></span>${trait(s,i)}
       </div>
       <div class="ark-hud-meter${struck?' is-struck':''}" aria-hidden="true"><span style="--held:${held}%;--from:${from}%;width:${remaining}%"></span></div>
-      <div class="ark-hud-plate"><span class="ark-hud-plate-label" aria-hidden="true">Health</span>
+      <div class="ark-hud-plate"><span class="ark-hud-plate-label" aria-hidden="true">Total Strength</span><b class="ark-hud-strength" aria-label="Total strength ${totalStrength(s,i)}">${totalStrength(s,i)}</b>
       <span class="ark-hud-health-value${struck?' is-struck':''}">${struck?`<i class="hp-before">${SHOW(before)}</i><i class="hp-zero">0</i>`:''}<i class="hp-after">${SHOW(f.hp)}</i><s class="hp-max"> / ${SHOW(f.maxHp)}</s></span></div>
       ${s.regen?.[i]&&s.phase==='ATTACK'?`<span class="ark-hud-heal" role="status">+${SHOW(s.regen[i].heal)} ${s.regen[i].name}</span>`:''}
       ${stakes(s,i)}
@@ -378,6 +378,20 @@
         <span>${s.selected[i].power==='MARK'?'✦':token(s.selected[i].power)}</span>
       </div>
     </div>`;
+  }
+  // The arcade calls the deciding bout FINAL ROUND (TiedAKanimation): the
+  // last bout of a solo run, or a duel at one win each.
+  function finalBout(s){
+    const se=s.session;if(!se||!se.goal)return false;
+    return se.mode==='SOLO'?se.bout>=se.goal:se.wins?.every(n=>n===se.goal-1);
+  }
+  // The arcade's orange plate shows the animal's TOTAL STRENGTH (its card's
+  // Guts + Technique + Power, 15 = 10 000), display only; health is the bar.
+  function totalStrength(s,i){
+    const st=s.modifiers?.[i]?.effects?.find(e=>e.kind==='stat')||
+      window.ArkadeCardsCore?.CARDS?.find(c=>c.animalId===s.animals[i].id)?.stats;
+    if(!st)return '????';
+    return String(Math.round((st.G+st.T+st.P)/15*100)*100);
   }
   // The arcade's three strength rows: an emblem per attack type and a blue
   // segment bar for how strong this animal is at it (its card's stats, 1-5).
@@ -429,7 +443,7 @@
       ${hud(s,0)}
       <div class="ark-arena-hud-center" aria-label="Bout ${s.session.bout}, exchange ${s.round}">
         <span>NOAH'S ARKADE</span>
-        <b>ROUND ${s.round}</b>
+        <b>${finalBout(s)?'FINAL ROUND':'ROUND\u00a0'+s.round}</b>
         <small>BOUT ${s.session.bout}</small>
       </div>
       ${hud(s,1)}

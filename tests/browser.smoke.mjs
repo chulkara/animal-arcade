@@ -196,10 +196,12 @@ await run('combat-solo-1440x900',{width:1440,height:900},async page=>{
   await page.keyboard.press('g');
   assert.match(await page.locator('.combat-reel-label').innerText(),/^ATTACK!$/);
   await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
-  for(let turn=0;turn<15;turn++){
-    const controls=await page.locator('[data-combat-stop]').count();
-    if(!controls)break;
-    await page.keyboard.press('y');
+  // keep stopping until the exchange settles: a tie rerolls after a 1.3 s
+  // clash beat that refuses locks, so a fixed burst of presses can miss it
+  for(let turn=0;turn<80;turn++){
+    if(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count())break;
+    if(await page.locator('[data-combat-stop]').count())await page.keyboard.press('y');
+    await page.waitForTimeout(150);
   }
   assert.ok(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count()>0,'Solo slot should settle to a result');
   const hp=await page.locator('.combat-hp').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('aria-valuenow'))));

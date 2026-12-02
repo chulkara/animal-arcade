@@ -525,6 +525,15 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   attack reel sits on a green wing to the screen edge; no ATTACK/POWER
   captions, no vertical PLAYER labels (kept for screen readers); DEV toggle
   bottom-left.
+- Reference pass 4 (2026-12-01, user said yes to: rounded lettering for the
+  replica phase, Total Strength, closer wide shot): `--ark-round`/`--ark-alt`
+  both point at M PLUS Rounded 1c 800/900 ("Arka Round") for now; BBH Bartle
+  + Play stay declared and come back in the redesign (swap the two vars).
+  The orange plate shows TOTAL STRENGTH (`totalStrength`: card G+T+P, 15 =
+  10 000, display only); the health number stays in the DOM (tests, drain)
+  but is visually hidden — health is the bar. Centre reads FINAL ROUND on the
+  deciding bout (`finalBout`: solo bout ≥ goal, duel at one win each), else
+  "ROUND n". Default wide camera y 2.35 z 10.6 (was 3 / 12).
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

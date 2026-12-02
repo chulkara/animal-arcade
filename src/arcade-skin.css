@@ -7,11 +7,16 @@
 /* User's fonts (2026-11-30): BBH Bartle primary (wide display caps), Play secondary (labels and body),
    Press Start 2P for the pixel-lettered spots (declared in painted-menu.css). All OFL. */
 @font-face{font-family:'BBH Bartle';src:url('../assets/fonts/bbh-bartle-regular.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Arka Round';src:url('../assets/fonts/m-plus-rounded-1c-latin-800-normal.woff2') format('woff2');font-weight:100 800;font-display:swap}
+@font-face{font-family:'Arka Round';src:url('../assets/fonts/m-plus-rounded-1c-latin-900-normal.woff2') format('woff2');font-weight:900;font-display:swap}
 @font-face{font-family:'Play';src:url('../assets/fonts/play-regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Play';src:url('../assets/fonts/play-bold.woff2') format('woff2');font-weight:700;font-display:swap}
 :root{
-  --ark-round:'BBH Bartle','Arial Black',sans-serif;   /* primary */
-  --ark-alt:'Play','Arial Narrow',sans-serif; /* secondary */
+  /* REPLICA PHASE (user, 2026-12-01): the arcade's rounded heavy lettering
+     everywhere. For the redesign switch these back to the user's pick:
+     --ark-round:'BBH Bartle'…; --ark-alt:'Play'… */
+  --ark-round:'Arka Round','Arial Rounded MT Bold','Arial Black',sans-serif;
+  --ark-alt:'Arka Round','Arial Rounded MT Bold',sans-serif;
   --ark-ink:#0d1a08;
   --ark-lime:#62e51e;
   /* the arcade's outlined lettering: stroke painted under the fill */
@@ -291,41 +296,25 @@
 .game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout :is(.ark-hud-badge,.ark-hud-side,.ark-hud-plate-label,.ark-hud-techniques span,
   .ark-hud-trait,.ark-hud-stakes,.ark-hud-stakes *,.ark-hud-heal,.combat-instruction,.fight-slot-cap,.fight-side-name,.fight-pill,.combat-series,.combat-series *,
   .ark-arena-hud-center small,.fight-callout small){font-family:var(--ark-alt)!important}
-.game .ark-reference-layout .ark-hud-nameplate strong{font-size:clamp(14px,1.35vw,22px)!important;--stroke:5px}
-.game .ark-reference-layout .ark-arena-hud-center b{font-size:clamp(15px,1.5vw,24px)!important}
-.game .ark-reference-layout .ark-hud-plate .ark-hud-health-value{font-size:clamp(14px,1.3vw,21px)!important;letter-spacing:.02em!important}
-.game .ark-reference-layout .ark-hud-badge{font-size:clamp(15px,1.4vw,21px)}
-.game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout .fight-callout-fight b{font-size:clamp(54px,6.2vw,96px)!important}
-.game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout .fight-deck .combat-reel-label{font-size:clamp(16px,1.75vw,27px)!important}
 .game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-locked b,
-.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current]{font-size:clamp(28px,3vw,46px)!important}
 /* menus: titles, names and big words in Bartle; the rest in Play */
 .game.game.painted-enabled .interface .panel:not(.combat-panel) :is(.panel-title,.ark-pick-name,.ark-vs-side strong,.arena-versus,.prototype-announcer,
   .ark-collection-summary b,.ark-collection-summary strong,.ark-card-tile strong,.ark-card-tile h3,.ark-deck-slot strong){font-family:var(--ark-round)!important}
-.game.game.painted-enabled .interface .panel:not(.combat-panel) .panel-title{font-size:clamp(19px,2.1vw,32px)!important}
-.game.game.painted-enabled .animal-select-panel .ark-pick-name{font-size:clamp(12px,1.05vw,17px)!important}
-.game.game.painted-enabled .battle-stage-panel .ark-vs-side strong{font-size:clamp(13px,1.3vw,21px)!important}
-.game.game.painted-enabled .battle-stage-panel .prototype-announcer{font-size:clamp(15px,1.5vw,23px)!important}
-.game.game.painted-enabled .ark-collection-panel .ark-card-tile :is(strong,h3){font-size:clamp(10px,.85vw,14px)!important}
 .game.game.painted-enabled .ark-pick-best b{font-family:var(--ark-alt)!important}
 @media(max-width:650px){
-  .game .ark-reference-layout .ark-hud-nameplate strong{font-size:10px!important;--stroke:3px}
-  .game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout .fight-callout-fight b{font-size:44px!important}
-  .game .ark-reference-layout .ark-arena-hud-center b{font-size:12px!important}
 }
-.game.game.painted-enabled .battle-stage-panel .arena-versus{font-size:clamp(26px,2.8vw,44px)!important;overflow:visible!important;width:auto!important;min-width:2.4em;text-align:center;letter-spacing:0!important}
 
-/* Play's bold cut for every secondary label (it has 400 and 700 only) */
+/* secondary labels heavy (rounded 800) */
 .game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout :is(.ark-hud-badge,.ark-hud-side,.ark-hud-plate-label,.ark-hud-techniques span,
   .ark-hud-trait,.combat-instruction,.fight-slot-cap,.fight-side-name,.combat-series,.ark-arena-hud-center small),
-.game.game.painted-enabled .interface .panel:not(.combat-panel) :is(.section-eyebrow,.prototype-status,.ark-pick-best,.ark-pick-best *,small){font-weight:700!important}
+.game.game.painted-enabled .interface .panel:not(.combat-panel) :is(.section-eyebrow,.prototype-status,.ark-pick-best,.ark-pick-best *,small){font-weight:800!important}
 
 /* (bout-recording fixes, 2026-11-30)
    - Names fit their column at any width: sized from the column (container units).
    - Tally chips in Play bold: Bartle's wide digits ran the chips into each other. */
 .game .ark-reference-layout .ark-hud-who{container-type:inline-size}
 .game .ark-reference-layout .ark-hud-nameplate strong{font-size:clamp(10px,min(1.35vw,7.2cqi),22px)!important}
-.ark-cinema.ark-cinema.ark-cinema .ark-hitpops b.ark-chip{font-family:var(--ark-alt)!important;font-weight:700!important;font-size:clamp(24px,2.6vw,40px)}
+.ark-cinema.ark-cinema.ark-cinema .ark-hitpops b.ark-chip{font-family:var(--ark-alt)!important;font-weight:900!important;font-size:clamp(24px,2.6vw,40px)}
 /* the red total sits under the struck animal's bar, beside its orange health plate
    (it fell on the move-name row under the new plate) */
 .ark-cinema.ark-cinema[data-solo="1"] .ark-cinema-total{top:clamp(66px,9.6svh,92px)!important;right:clamp(130px,12.5vw,200px)!important;font-size:clamp(22px,2.5vw,38px)!important}
@@ -407,3 +396,12 @@
 .game.painted-enabled .ark-reference-layout .fight-deck .fight-side-name{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap}
 /* DEV toggle out of the HUD: bottom-left corner */
 .game.painted-enabled .ark-reference-layout .combat-footer{top:auto!important;bottom:4px!important;left:6px!important}
+
+/* ===== Reference pass 4 (2026-12-01): Total Strength plate, rounded lettering, closer wide shot ===== */
+.game .ark-reference-layout .ark-hud-plate .ark-hud-health-value{position:absolute!important;width:1px!important;height:1px!important;
+  overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap}
+.game .ark-reference-layout .ark-hud-strength{font:900 clamp(20px,2vw,32px)/1 var(--ark-round);letter-spacing:.04em;
+  color:#2a1000;-webkit-text-stroke:3px #ffe23a;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.game .ark-reference-layout .ark-hud-nameplate strong{font-size:clamp(14px,min(1.9vw,9cqi),30px)!important}
+.game .ark-reference-layout .ark-arena-hud-center b{font-size:clamp(18px,2vw,32px)!important;line-height:.95!important;white-space:normal!important;max-width:6.5em;text-align:center}
+@media(max-width:650px){.game .ark-reference-layout .ark-hud-strength{font-size:14px;-webkit-text-stroke:2px #ffe23a}}

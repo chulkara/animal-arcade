@@ -37,3 +37,7 @@ The assets are licensed third-party work, not original Noah's Arkade models. The
 - Play (© 2011 Jonas Hecksher, Playtypes, e-types AS; Reserved Font Name "Play"): `assets/fonts/play-regular.woff2`, `assets/fonts/play-bold.woff2`, licence `assets/fonts/Play-OFL.txt`. Secondary face: labels and body text.
 - Press Start 2P (© 2012 The Press Start 2P Project Authors; Reserved Font Name "Press Start 2P"): `assets/fonts/press-start-2p-regular.woff2`, licence `assets/fonts/PressStart2P-OFL.txt`. Every pixel-lettered spot (menu buttons, pills, key hints).
 - All SIL Open Font License 1.1, converted from the user's TTF downloads to WOFF2 without subsetting or other changes to the glyphs.
+
+## M PLUS Rounded 1c font (replica phase, 2026-12-01)
+- Files: `assets/fonts/m-plus-rounded-1c-latin-800-normal.woff2`, `assets/fonts/m-plus-rounded-1c-latin-900-normal.woff2` (from the `@fontsource/m-plus-rounded-1c` npm package, unmodified).
+- Licence: SIL Open Font License 1.1 — `assets/fonts/MPLUSRounded1c-OFL.txt`.
