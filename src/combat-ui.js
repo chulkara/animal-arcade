@@ -330,8 +330,26 @@
     window.NoahsAudio?.cue('move');
     open();
   }
+  // Between bouts the arcade wipes to white under its gold crest (Brown Bear
+  // y36Y_Ue2Pr0 247 s); ours is the Arkade "A" crest in a gold sunburst.
+  function boutWipe(){
+    document.querySelector('.ark-bout-wipe')?.remove();
+    const el=document.createElement('div');
+    el.className='ark-bout-wipe'+(reducedMotion()?' is-reduced':'');el.setAttribute('aria-hidden','true');
+    const rays=Array.from({length:16},(_,i)=>`<path d="M100 100 L${(100+96*Math.cos((i*22.5-4)*Math.PI/180)).toFixed(1)} ${(100+96*Math.sin((i*22.5-4)*Math.PI/180)).toFixed(1)} L${(100+96*Math.cos((i*22.5+4)*Math.PI/180)).toFixed(1)} ${(100+96*Math.sin((i*22.5+4)*Math.PI/180)).toFixed(1)}Z"/>`).join('');
+    el.innerHTML=`<svg class="ark-bout-crest" viewBox="0 0 200 200">
+      <defs><linearGradient id="arkWipeGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#f2b81c"/><stop offset="1" stop-color="#a8620a"/></linearGradient></defs>
+      <g class="ark-bout-rays" fill="url(#arkWipeGold)" stroke="#6a3a04" stroke-width="2">${rays}</g>
+      <circle cx="100" cy="100" r="50" fill="#0b1a2a" stroke="url(#arkWipeGold)" stroke-width="9"/>
+      <circle cx="100" cy="100" r="40" fill="none" stroke="#d4b477" stroke-width="2"/>
+      <path d="M76 124 100 74 124 124 M86 108H114" fill="none" stroke="url(#arkWipeGold)" stroke-width="11" stroke-linejoin="bevel"/>
+    </svg>`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),reducedMotion()?500:1400);
+  }
   function nextBout(){
     if(current()?.phase!=='FINISHED'||current()?.session.complete)return;
+    boutWipe();
     battle.nextBout();
     window.NoahsAudio?.cue('reveal');
     open();
@@ -454,7 +472,7 @@
       <div class="ark-arena-hud-center" aria-label="Bout ${s.session.bout}, exchange ${s.round}">
         <span>NOAH'S ARKADE</span>
         <b>${finalBout(s)?'FINAL ROUND':'ROUND\u00a0'+s.round}</b>
-        <small>BOUT ${s.session.bout}</small>
+        ${finalBout(s)?'':`<small>BOUT ${s.session.bout}</small>`}
       </div>
       ${hud(s,1)}
     </header>`;
@@ -556,7 +574,14 @@
         (s.session.result==='CLEARED'?'THREE-VICTORY RUN COMPLETE':
           s.session.result==='DEFEATED'?'ARCADE RUN OVER':'MATCH WINNER'):
         'BOUT COMPLETE';
-      return `<div class="combat-finish" role="status">
+      // a cleared solo run: our champion ending (from the arcade's flow, Brown
+      // Bear y36Y_Ue2Pr0 512–540 s: praise over the winner, then the world)
+      const champion=complete&&s.session.result==='CLEARED'?`<div class="ark-champion" aria-hidden="true">
+          <div class="ark-champ-lines"><b>Great job!</b><b>Champion of the Ark!</b></div>
+          <div class="ark-champ-world"><i class="ark-champ-globe"></i>
+            <b>RUN CLEAR!</b><small>All ${s.session.goal} challengers beaten</small></div>
+        </div>`:'';
+      return `${champion}<div class="combat-finish${champion?' is-after-champion':''}" role="status">
         <strong>${winLabel}</strong>
         <span>${actorName(s,s.winner)} — ${animal[s.animals[s.winner].id].label} is victorious.</span>
         ${complete?
@@ -740,5 +765,5 @@
   },true);
   window.addEventListener('arkade:screenchange',syncTimer);
   document.addEventListener('visibilitychange',syncTimer);
-  window.NoahsCombat={start,render,getState:current,stopSlot:player=>stopSlot(player,{skipStakes:true}),next,nextBout,rematch};
+  window.NoahsCombat={start,render,getState:current,stopSlot:player=>stopSlot(player,{skipStakes:true}),next,nextBout,rematch,boutWipe};
 })();

@@ -1079,15 +1079,18 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
     filmCamera.lookAt(cameraLook);
     layout=new THREE.Group();scene.add(layout);
     const forest=Boolean(window.NoahsForestArena);
-    scene.add(forest?new THREE.HemisphereLight(0xdcecff,0x4a5a32,1.9):new THREE.HemisphereLight(0xf6e4c0,0x344b4c,2.0));
-    const sun=new THREE.DirectionalLight(0xffdeb0,3.4);
+    hemiLight=forest?new THREE.HemisphereLight(0xdcecff,0x4a5a32,1.9):new THREE.HemisphereLight(0xf6e4c0,0x344b4c,2.0);
+    scene.add(hemiLight);
+    const sun=new THREE.DirectionalLight(0xffdeb0,3.4);sunLight=sun;
     sun.position.set(-4,8,5);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);
     sun.shadow.camera.left=-7;sun.shadow.camera.right=7;
     sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;
     scene.add(sun);
-    const fill=new THREE.DirectionalLight(0xb9d7d6,1.4);
+    const fill=new THREE.DirectionalLight(0xb9d7d6,1.4);fillLight=fill;
     fill.position.set(5,3,-4);scene.add(fill);
+    lightBase={hemi:[hemiLight.color.getHex(),hemiLight.groundColor.getHex(),hemiLight.intensity],
+      sun:[sun.color.getHex(),sun.intensity],fill:[fill.color.getHex(),fill.intensity]};
     // Warm procedural key light for charged attacks and the winner.
     // Short reach: it lights the attacker's face, not the downed loser, whose
     // pale belly fur turned white under sun + hemisphere + this light.
@@ -1097,8 +1100,9 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
     // grass with a worn clearing). Scenery stays behind the fighters and off to
     // the sides so no cinematic camera is ever blocked. See forest-arena.js.
     if(forest){
-      forestRoot=window.NoahsForestArena.build(THREE,scene,{shadows:true});
-      forestFog=scene.fog;
+      arenaStage=window.NoahsForestArena.stageFor?.(state()?.session?.bout)||null;
+      forestRoot=window.NoahsForestArena.build(THREE,scene,{shadows:true,stage:arenaStage});
+      forestFog=scene.fog;applyArenaLight();
     }
     else{
       // Real ground geometry gives the animals a shared shadow plane
@@ -1348,7 +1352,33 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
     g.putImageData(img,0,0);return c;
   }
   let fireVoid=null;const backdropTex={};
-  let forestRoot=null,forestFog=null;
+  let forestRoot=null,forestFog=null,arenaStage=null,hemiLight=null,sunLight=null,fillLight=null,lightBase=null;
+  // Per-bout arenas (forest-arena.js stageFor): the grassland, the city
+  // street, the ruins. Swapped only between bouts, never during a film.
+  function applyArenaLight(){
+    if(!lightBase||!hemiLight)return;
+    const L=forestRoot?.userData?.light||{};
+    const h=L.hemi||lightBase.hemi,su=L.sun||lightBase.sun,f=L.fill||lightBase.fill;
+    hemiLight.color.setHex(h[0]);hemiLight.groundColor.setHex(h[1]);hemiLight.intensity=h[2];
+    sunLight.color.setHex(su[0]);sunLight.intensity=su[1];
+    fillLight.color.setHex(f[0]);fillLight.intensity=f[1];
+  }
+  function setArena(stageName){
+    if(!scene||!window.NoahsForestArena||!stageName||stageName===arenaStage)return false;
+    if(forestRoot){
+      // put the old stage's tint back first, then drop it whole
+      if(stageMats)for(const m of stageMats)if(m.userData.stageBase)m.color.copy(m.userData.stageBase);
+      scene.remove(forestRoot);
+      const seen=new Set();
+      forestRoot.traverse(o=>{if(o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}
+        for(const m of [].concat(o.material||[]))if(m&&!seen.has(m)){seen.add(m);if(m.map&&!seen.has(m.map)){seen.add(m.map);m.map.dispose();}m.dispose();}});
+    }
+    if(redSkyMesh){redSkyMesh.parent?.remove(redSkyMesh);redSkyMesh.material.dispose();redSkyMesh=null;}
+    stageMats=null;stageRed=0;skyMesh=null;skyMap=null;fogBase=null;stageKind='red';
+    forestRoot=window.NoahsForestArena.build(THREE,scene,{shadows:true,stage:stageName});
+    forestFog=scene.fog;arenaStage=stageName;applyArenaLight();
+    return true;
+  }
   // The film never leaves the arena (the reference's plains *is* its arena).
   // Only the victim's launch is re-lit: a red sky and a red-washed stage.
   let stageMats=null,stageRed=0,skyMesh=null,skyMap=null,redSkyTex=null,fogBase=null;
@@ -2663,6 +2693,7 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
     if(renderer&&layer){
       if(battlefield!==stage){stage=battlefield;stage.append(layer);fitStage();}
       let changed=force;
+      if(window.NoahsForestArena?.stageFor&&setArena(window.NoahsForestArena.stageFor(s.session?.bout)))changed=true;
       for(let i=0;i<2;i++){
         const id=s.animals[i]?.id;
         if(actors[i]?.id!==id||(!actors[i]&&loaded[id])){
@@ -2905,7 +2936,7 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
       ground.position.y=-.025;
       ground.receiveShadow=true;
       // Same PS2-era forest as the fight, so the match-cut stays in one world.
-      const forestRoot=window.NoahsForestArena?.build(THREE,world,{shadows:false});
+      const forestRoot=window.NoahsForestArena?.build(THREE,world,{shadows:false,stage:arenaStage||undefined});
       if(forestRoot){
         forestRoot.traverse(o=>{if(o.geometry)disposable.push(o.geometry);
           if(o.material){disposable.push(o.material);if(o.material.map)disposable.push(o.material.map);}});

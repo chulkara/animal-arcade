@@ -604,7 +604,8 @@
 /* the post-match buttons fade in over the held, roaring winner */
 .ark-reference-layout.ark-cinematic-active[data-vic-controls="1"] .combat-finish{
  visibility:visible!important;pointer-events:auto!important;animation:ark-vic-controls .45s ease-out both}
-@keyframes ark-vic-controls{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* keep the panel's own translateX(-50%) centring: 'none' pushed it half off screen */
+@keyframes ark-vic-controls{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.ark-reference-layout[data-vic-controls="1"] .combat-finish{animation:none}}
 
 /* Card call-out (Nov 28): the owner's card name on a parchment plate,

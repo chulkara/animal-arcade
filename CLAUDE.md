@@ -552,6 +552,23 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   neighbour tiles are orange with black letters (Brown Bear 13–15 s). The
   EXPEDITION WINS pill is visually hidden (kept for readers/tests); HUD names
   size from `--chars` so long names fit.
+- Per-bout arenas (2026-12-03, Brown Bear y36Y_Ue2Pr0: bout 2 a city street
+  120–200 s, the final bout ancient ruins under a sepia sky 252–300 s):
+  `NoahsForestArena.stageFor(bout)` → plains / city / ruins (`?stage=` or
+  `__arkStage` forces one for every bout); `buildCityArena` (asphalt, crosswalk
+  behind the marks, lane dashes, pavements, facade-textured towers, skyline
+  ring, street trees) and `buildRuinsArena` (flagstones, a temple colonnade with
+  a broken pediment, a broken colonnade, low walls, stumps and fallen drums,
+  sepia dusk sky). Each root carries `userData.light` (hemi/sun/fill); the
+  runtime's `setArena(stage)` (called from syncScene when the bout's stage
+  differs) disposes the old root, resets the stage-tint caches
+  (`stageMats`, `redSkyMesh`…) and applies the light. Same layout rule: nothing
+  in front of the fighters.
+- Between bouts a white wipe under our gold "A" crest (`boutWipe()` in
+  combat-ui, `.ark-bout-wipe`, 1.4 s; arcade 247 s). A cleared solo run ends
+  with `.ark-champion` (Brown Bear 512–540 s flow): "Great job!" / "Champion of
+  the Ark!" over the held winner, then our globe among the stars with RUN
+  CLEAR!; the finish panel waits 5.6 s (`.is-after-champion`).
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

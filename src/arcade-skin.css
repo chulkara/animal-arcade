@@ -491,3 +491,48 @@
   color:#111!important;-webkit-text-stroke:2px rgba(255,240,210,.85)!important;paint-order:stroke fill;text-shadow:0 2px 0 rgba(255,255,255,.35)!important}
 .game.painted-enabled .ark-reference-layout .fight-deck .fight-col-attack .fight-nb{
   background:linear-gradient(180deg,#ffc06a,#ef6a0a);color:#111;-webkit-text-stroke:1.5px rgba(255,240,210,.8);box-shadow:0 0 0 3px #7a2a00,0 0 0 5px #111}
+
+/* between bouts: a white wipe under our gold Arkade crest (pointer-events off) */
+.ark-bout-wipe{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:grid;place-items:center;
+  background:#fff;animation:ark-bout-wipe 1.4s ease-in-out forwards}
+.ark-bout-wipe .ark-bout-crest{width:min(34vmin,320px);filter:drop-shadow(0 6px 10px rgba(90,50,0,.35));
+  animation:ark-bout-crest 1.4s cubic-bezier(.2,.9,.25,1.15) forwards}
+.ark-bout-wipe .ark-bout-rays{transform-origin:100px 100px;animation:ark-bout-rays 1.4s linear forwards}
+.ark-bout-wipe.is-reduced,.ark-bout-wipe.is-reduced *{animation-duration:.5s!important}
+.ark-bout-wipe.is-reduced .ark-bout-rays{animation:none!important}
+@keyframes ark-bout-wipe{0%{opacity:0}12%{opacity:1}72%{opacity:1}100%{opacity:0}}
+@keyframes ark-bout-crest{0%{transform:scale(2.4);opacity:0}22%{transform:scale(.92);opacity:1}32%{transform:scale(1)}78%{transform:scale(1.04);opacity:1}100%{transform:scale(1.25);opacity:0}}
+@keyframes ark-bout-rays{from{transform:rotate(0)}to{transform:rotate(60deg)}}
+
+/* cleared solo run: praise over the held winner, then our world among the stars;
+   the REMATCH / MODE SELECT panel waits until it is over */
+.game .ark-champion{display:none}
+.game .ark-reference-layout[data-vic-controls="1"] .ark-champion{display:block;position:absolute;inset:0;z-index:60;pointer-events:none;overflow:hidden;
+  animation:ark-champ-hide 0s 5.6s forwards}
+.game .ark-champ-lines{position:absolute;inset:0;animation:ark-champ-lines 2.8s ease-out forwards}
+.game .ark-champ-lines b{position:absolute;left:0;right:0;text-align:center;font:900 clamp(30px,4.4vw,64px)/1 var(--ark-round);
+  color:#ffd23a;-webkit-text-stroke:9px #3a1600;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+.game .ark-champ-lines b:first-child{top:14%;color:#ffb21a}
+/* the champion lines replace the PERFECT! / You win! banner */
+.game .ark-reference-layout[data-vic-controls="1"]:has(.ark-champion) .ark-cinema-win{opacity:0!important;transition:opacity .25s}
+.game .ark-champ-lines b:last-child{bottom:20%;font-size:clamp(24px,3.4vw,50px);color:#fff}
+.game .ark-champ-world{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;opacity:0;
+  background:radial-gradient(1.4px 1.4px at 12% 22%,#fff 60%,transparent),radial-gradient(1px 1px at 33% 71%,#cfe 60%,transparent),
+    radial-gradient(1.6px 1.6px at 58% 14%,#fff 60%,transparent),radial-gradient(1px 1px at 81% 63%,#fff 60%,transparent),
+    radial-gradient(1.2px 1.2px at 91% 28%,#ffe 60%,transparent),radial-gradient(1px 1px at 7% 84%,#fff 60%,transparent),
+    radial-gradient(1px 1px at 46% 90%,#dff 60%,transparent),radial-gradient(1.3px 1.3px at 69% 42%,#fff 60%,transparent),
+    radial-gradient(ellipse at 50% 55%,#13245a 0,#070b22 60%,#02030a 100%);
+  background-size:220px 220px,300px 300px,260px 260px,340px 340px,280px 280px,240px 240px,320px 320px,200px 200px,100% 100%;
+  animation:ark-champ-world 3s 2.6s ease-in-out forwards}
+.game .ark-champ-globe{width:min(42vmin,380px);aspect-ratio:1;border-radius:50%;display:block;
+  background:url(../assets/globe-map.webp) 0 0/auto 100% repeat-x;
+  box-shadow:inset -3.2vmin -2.4vmin 5vmin rgba(0,0,20,.75),inset 1.2vmin 1vmin 3vmin rgba(255,255,255,.25),0 0 6vmin rgba(120,180,255,.45);
+  animation:ark-champ-spin 6s linear infinite}
+.game .ark-champ-world b{font:900 clamp(30px,4.2vw,60px)/1 var(--ark-round);color:#ffd23a;-webkit-text-stroke:8px #2a1000;paint-order:stroke fill}
+.game .ark-champ-world small{font:900 clamp(13px,1.3vw,19px)/1 var(--ark-alt);color:#fff;-webkit-text-stroke:4px #0a0a1a;paint-order:stroke fill;letter-spacing:.04em}
+.game .ark-reference-layout[data-vic-controls="1"] .combat-finish.is-after-champion{animation-delay:5.6s!important}
+@keyframes ark-champ-lines{0%{opacity:0;transform:scale(1.4)}12%{opacity:1;transform:scale(.96)}18%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+@keyframes ark-champ-world{0%{opacity:0}18%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes ark-champ-spin{from{background-position:0 0}to{background-position:calc(min(42vmin,380px)*-2) 0}}
+@keyframes ark-champ-hide{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.game .ark-champ-globe{animation:none}}
