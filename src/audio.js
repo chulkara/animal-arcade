@@ -109,6 +109,11 @@
     if(!ctx)return;
     switch(name){
       case 'move': tone(480,.065,'sine',.14);break;
+      // the binder: a page turning, a card under the pointer, lifted, slotted
+      case 'pageFlip':burst(.24,.07,2400);burst(.12,.04,5200,.1);tone(190,.07,'sine',.04,.16);break;
+      case 'cardHover':tone(1975.5,.025,'sine',.018);break;
+      case 'cardPick':sweep(320,980,.16,'triangle',.045);burst(.12,.03,4200);break;
+      case 'cardSlot':tone(150,.1,'square',.06);tone(96,.22,'sine',.12,.02);burst(.07,.08,1400);tone(1318.5,.18,'sine',.04,.06);break;
       case 'back': tone(310,.12,'triangle',.14);tone(220,.16,'sine',.10,.04);break;
       case 'confirm': tone(420,.15,'triangle',.17);tone(640,.22,'sine',.13,.07);tone(820,.34,'sine',.1,.15);break;
       case 'reveal': tone(261.6,.6,'triangle',.07);tone(392,.52,'sine',.055,.08);tone(523.2,.55,'sine',.05,.18);break;

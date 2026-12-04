@@ -594,6 +594,25 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   axes through the victim's chest, burst + sparks; `makeComet()` = the Super
   Miracle's falling star (head, aura, tail). Their DOM versions
   (`.ark-gc-cross`, `.ark-xslash`, `.ark-falling-star`) are the no-3D fallback.
+- Binder redesign (2026-12-04, user: "more organized, nicer look and feel,
+  addictive to scroll, navigate and play around with"): `src/binder.css`
+  (loads after arcade-skin.css) + cards-ui.js. MY CARDS is a ring-binder BOOK:
+  spreads of two 3×3 pages of plastic sleeves, every card numbered (`No.NN`,
+  rarity stars from what it does), undiscovered ones as "?"; the ALL view adds
+  a RARE FINISHES gallery page (3 animals × 3 finishes, odds on the locked
+  ones) and a FIELD JOURNAL page (progress bars, next card to find). Pages turn
+  in place (`turn()`, no re-render) with a 3D leaf, by ‹ ›, dots, wheel, swipe
+  or ← →. Clicking a card holds it up (`.ark-insp`, a sibling of the panel,
+  position fixed): pointer tilt + holo glare, click / F flips it to our card
+  back, ‹ › / ← → browse without closing, EQUIP · P1 / P2, Esc puts it back
+  (a capture keydown stops the app's own Esc). Every card face tilts and
+  glares under the pointer (`.ark-holo`, `--rx/--ry/--mx/--my`; miracles and
+  finishes get a foil). BATTLE BINDER = a sticky deck column (mini faces,
+  IN BATTLE summary, TOTAL STRENGTH) + horizontal SHELVES per type (wheel /
+  drag / ‹ › scroll, snap); EQUIP flies the card face into its slot (`flyTo`,
+  slot pops). `refresh()` keeps the panel's and each shelf's scroll. Audio
+  cues `pageFlip`, `cardHover`, `cardPick`, `cardSlot`. Test-facing classes
+  (`.ark-card-tile`, `.ark-deck-slot`, `[data-card-*]`) are unchanged.
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

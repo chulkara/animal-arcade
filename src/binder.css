@@ -1,0 +1,261 @@
+/* Noah's Arkade — the collection book (MY CARDS) and the battle binder
+   (loadout shelves). Loads after arcade-skin.css. Our own design: a navy
+   ring binder of plastic sleeves, numbered collectible cards with a holo
+   glare that follows the pointer, a card you can hold up and flip, and
+   scrolling shelves that slot a card into the deck with a flourish. */
+
+/* ---------- the panel and header ---------- */
+.game.game.painted-enabled .ark-collection-panel{width:min(1280px,97vw)!important;max-height:94svh!important;
+  padding:clamp(12px,1.6vw,22px) clamp(12px,2vw,28px)!important}
+.game.game.painted-enabled .ark-collection-panel .panel-title{font-size:clamp(26px,2.6vw,40px)!important;margin:0!important}
+.game.game.painted-enabled .ark-collection-panel .ark-card-subhead{margin:2px auto 8px!important}
+.game.game.painted-enabled .ark-collection-panel .ark-collection-summary{grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  max-width:980px!important;margin:0 auto 10px!important;padding:8px 0!important;align-items:center}
+.game.game.painted-enabled .ark-collection-panel .ark-collection-summary strong{font-size:clamp(17px,1.8vw,26px)!important}
+/* completion bar under the discovered count */
+.game .ark-ring{position:relative;padding-bottom:12px!important}
+.game .ark-ring::after{content:'';position:absolute;left:50%;bottom:0;width:min(150px,80%);height:7px;translate:-50% 0;border-radius:9px;
+  background:linear-gradient(90deg,#ffe58a,#ffb21a) 0 0/calc(var(--p)*1%) 100% no-repeat,rgba(255,255,255,.14);
+  box-shadow:0 0 0 2px #0c0c0e,0 0 10px rgba(255,190,40,.4)}
+.game.game.painted-enabled .ark-collection-panel .ark-card-subhead{display:none!important}
+.game.game.painted-enabled .ark-collection-panel .ark-card-tabs{margin:4px auto 8px!important}
+.game.game.painted-enabled .ark-collection-panel .ark-card-controls{margin:4px auto 10px!important}
+
+/* ---------- the card face: numbered, holo, tilting ---------- */
+.game.game.painted-enabled .ark-collection-panel .ark-card-face,.ark-insp .ark-card-face,.ark-fly.ark-card-face{
+  aspect-ratio:5/7;border-radius:9px;border:0!important;overflow:hidden;position:relative;
+  box-shadow:0 0 0 2px #0c0c0e,inset 0 0 0 3px rgba(255,255,255,.18),0 6px 14px rgba(0,0,0,.45)!important;
+  transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out,box-shadow .2s;
+  transform-style:preserve-3d;will-change:transform}
+.game .ark-collection-panel .ark-card-face.is-tilt,.ark-insp .ark-card-face.is-tilt{transition:transform .06s linear;
+  box-shadow:0 0 0 2px #0c0c0e,inset 0 0 0 3px rgba(255,255,255,.3),0 14px 26px rgba(0,0,0,.55),0 0 18px rgba(255,200,80,.35)!important}
+.ark-card-face::before,.ark-card-face::after{display:none!important}
+.ark-card-face .ark-holo{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s;mix-blend-mode:overlay;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.75),rgba(255,255,255,0) 45%)}
+.ark-card-face.is-tilt .ark-holo{opacity:1}
+/* foils: miracles shimmer, finishes go full rainbow / pearl / sketch */
+.ark-card-face.ark-miracle .ark-holo,.ark-card-face[data-finish] .ark-holo{mix-blend-mode:color-dodge;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.6),transparent 40%),
+    linear-gradient(115deg,transparent 20%,rgba(255,80,160,.35) 35%,rgba(80,220,255,.35) 48%,rgba(255,240,90,.35) 60%,transparent 75%);
+  background-size:100% 100%,240% 240%;background-position:0 0,calc(var(--mx,50%) * .8) calc(var(--my,50%) * .8)}
+.ark-card-face.ark-miracle .ark-holo{opacity:.35}
+.ark-card-face[data-finish="porcelain"] .ark-holo{background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.8),transparent 50%),
+  linear-gradient(130deg,rgba(255,230,240,.3),rgba(220,240,255,.35),rgba(255,250,230,.3))}
+.ark-card-face[data-finish="doodle"] .ark-holo{mix-blend-mode:multiply;opacity:.25;
+  background:repeating-linear-gradient(45deg,rgba(0,0,0,.25) 0 1px,transparent 1px 5px)}
+.ark-card-face .ark-card-ornament{font:900 10px/1 var(--ark-alt,Georgia)!important;padding:6px 4px 5px!important;letter-spacing:.08em!important}
+.ark-card-face .ark-card-no{position:absolute;right:6px;top:26px;z-index:3;font:900 10px/1 var(--ark-round,Impact);color:#fff;
+  background:rgba(8,14,24,.75);padding:3px 6px;border-radius:9px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.ark-card-face .ark-card-face-foot{display:flex!important;flex-direction:column;align-items:center;gap:2px;min-height:0!important;padding:5px 4px 6px!important}
+.ark-card-face .ark-card-face-foot b{font:900 clamp(9px,.85vw,12px)/1.05 var(--ark-round,Impact);color:#fff;-webkit-text-stroke:3px #0c0c0e;paint-order:stroke fill;
+  letter-spacing:0;text-align:center}
+.ark-stars{color:#ffc21a;font-size:11px;letter-spacing:1px;text-shadow:0 1px 0 #000}
+.ark-stars i{font-style:normal;color:rgba(255,255,255,.2)}
+.ark-card-face.ark-locked{background:repeating-linear-gradient(135deg,#17283a 0 8px,#122133 8px 16px)!important;filter:none!important}
+.ark-card-face.ark-locked .ark-card-mystery{font:900 clamp(40px,4vw,64px)/1 var(--ark-round,Impact)!important;color:rgba(255,255,255,.16)!important;font-style:normal!important}
+
+/* ---------- the book ---------- */
+.ark-bk{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;gap:8px 10px;margin:0 auto 8px;max-width:1220px}
+.ark-bk-book{grid-column:2;position:relative;justify-self:center;width:min(100%,calc((94svh - 270px) * 1.48));aspect-ratio:1.48;
+  perspective:2400px;display:block}
+.ark-bk-track{display:grid;width:100%;height:100%;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.ark-bk-spread{grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr) clamp(22px,2.4vw,34px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0;
+  transition:opacity .2s .26s,visibility 0s .26s}
+.ark-bk-spread[aria-hidden="true"]{opacity:0;visibility:hidden;pointer-events:none}
+.ark-bk-page{position:relative;min-height:0;padding:clamp(8px,1.1vw,16px);border-radius:10px;
+  background:radial-gradient(ellipse at 50% 40%,#1d3a5a,#0d1d31 80%);
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #6f4a1e,0 0 0 8px #0c0c0e,0 18px 30px rgba(0,0,0,.55),inset 0 0 40px rgba(0,0,0,.5)}
+.ark-bk-page-left{border-radius:10px 2px 2px 10px;box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #6f4a1e,0 0 0 8px #0c0c0e,0 18px 30px rgba(0,0,0,.55),inset -22px 0 30px -14px rgba(0,0,0,.7)}
+.ark-bk-page-right{border-radius:2px 10px 10px 2px;box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #6f4a1e,0 0 0 8px #0c0c0e,0 18px 30px rgba(0,0,0,.55),inset 22px 0 30px -14px rgba(0,0,0,.7)}
+/* stitched leather grain on the page edges */
+.ark-bk-page::after{content:'';position:absolute;inset:5px;border:1px dashed rgba(255,214,150,.22);border-radius:7px;pointer-events:none}
+.ark-bk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(6px,.8vw,12px);height:100%}
+.ark-bk-pocket{position:relative;border-radius:10px;display:grid;place-items:center;min-height:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -8px 14px rgba(0,0,0,.25)}
+/* the plastic sleeve: a soft sheen across the top */
+.ark-bk-pocket::after{content:'';position:absolute;inset:0;border-radius:10px;pointer-events:none;z-index:6;
+  background:linear-gradient(160deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.02) 30%,transparent 55%,rgba(255,255,255,.06) 90%)}
+.ark-bk-pocket.is-empty{background:rgba(0,0,0,.18)}
+.game.game.painted-enabled .ark-collection-panel .ark-bk-pocket .ark-card-tile{all:unset;position:relative;display:block;height:100%;aspect-ratio:5/7;max-width:100%;cursor:pointer;
+  border-radius:9px;box-shadow:none!important;padding:0!important;background:none!important}
+.game.game.painted-enabled .ark-collection-panel .ark-bk-pocket .ark-card-tile .ark-card-face{width:100%;height:100%}
+.game.game.painted-enabled .ark-collection-panel .ark-bk-pocket .ark-card-tile:focus-visible{outline:3px solid #ffc21a!important;outline-offset:3px}
+.ark-bk-pocket .ark-card-tile:hover .ark-card-face{z-index:3}
+.ark-bk-count{position:absolute;left:6px;top:26px;z-index:5;font:900 11px/1 var(--ark-round,Impact);color:#1a0d00;background:#ffc21a;padding:3px 6px;border-radius:9px;box-shadow:0 0 0 2px #0c0c0e}
+.ark-bk-folio{position:absolute;bottom:-1px;left:50%;translate:-50% 100%;font:900 11px var(--ark-alt,Georgia);color:rgba(255,230,180,.6)}
+/* the spine and its three rings */
+.ark-bk-spine{position:relative;background:linear-gradient(90deg,#1a0f05,#5a3a16 30%,#8a5a22 50%,#5a3a16 70%,#1a0f05);border-radius:3px;
+  display:flex;flex-direction:column;justify-content:space-around;align-items:center;box-shadow:0 0 0 2px #0c0c0e}
+.ark-bk-spine i{width:170%;height:clamp(12px,1.4vw,18px);border-radius:999px;
+  background:linear-gradient(180deg,#f4f6f8,#9aa3ad 45%,#5c636b 55%,#d6dbe0);box-shadow:0 2px 3px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.4)}
+/* turn arrows and page dots */
+.game.game.painted-enabled .ark-collection-panel .ark-bk-turn{all:unset;display:grid;place-items:center;width:clamp(40px,3.6vw,56px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;
+  font:900 clamp(26px,2.6vw,38px)/1 var(--ark-round,Impact);color:#1a0d00;background:radial-gradient(circle at 40% 35%,#fff1a8,#ffc21a 55%,#c46d00);
+  box-shadow:0 0 0 3px #0c0c0e,0 6px 0 #6a3a04,0 8px 14px rgba(0,0,0,.5);transition:transform .12s}
+.game.game.painted-enabled .ark-collection-panel .ark-bk-turn:hover:not(:disabled){transform:translateY(-2px) scale(1.06)}
+.game.game.painted-enabled .ark-collection-panel .ark-bk-turn:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 3px #0c0c0e,0 2px 0 #6a3a04}
+.game.game.painted-enabled .ark-collection-panel .ark-bk-turn:disabled{filter:grayscale(1) brightness(.55);cursor:default}
+.ark-bk-dots{grid-column:2;display:flex;justify-content:center;gap:10px;padding-top:12px}
+.game.game.painted-enabled .ark-collection-panel .ark-bk-dots button{all:unset;width:14px;height:14px;border-radius:50%;border:0;padding:0;cursor:pointer;background:rgba(255,255,255,.25);box-shadow:0 0 0 2px #0c0c0e}
+.game.game.painted-enabled .ark-collection-panel .ark-bk-dots button[aria-selected="true"]{background:#ffc21a;transform:scale(1.25)}
+.ark-bk.is-bump .ark-bk-book{animation:ark-bk-bump .3s}
+@keyframes ark-bk-bump{30%{transform:translateX(-6px)}60%{transform:translateX(5px)}100%{transform:none}}
+/* the leaf: one page swinging about the spine as the spread changes */
+.ark-bk-leaf{position:absolute;top:0;bottom:0;width:calc(50% - clamp(11px,1.2vw,17px));z-index:20;pointer-events:none;border-radius:4px;
+  background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 20%),radial-gradient(ellipse at 50% 40%,#21406a,#0d1d31 80%);
+  box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #6f4a1e;backface-visibility:visible}
+.ark-bk-leaf.is-next{right:0;transform-origin:calc(-1 * clamp(11px,1.2vw,17px)) 50%;animation:ark-leaf-next .6s cubic-bezier(.45,.05,.35,1) forwards}
+.ark-bk-leaf.is-prev{left:0;transform-origin:calc(100% + clamp(11px,1.2vw,17px)) 50%;animation:ark-leaf-prev .6s cubic-bezier(.45,.05,.35,1) forwards}
+@keyframes ark-leaf-next{0%{transform:rotateY(0);filter:brightness(1)}50%{filter:brightness(.6)}100%{transform:rotateY(-180deg);filter:brightness(1)}}
+@keyframes ark-leaf-prev{0%{transform:rotateY(0);filter:brightness(1)}50%{filter:brightness(.6)}100%{transform:rotateY(180deg);filter:brightness(1)}}
+
+/* ---------- a card held up close ---------- */
+.ark-insp{position:fixed;inset:0;z-index:9000;display:grid;grid-template-columns:auto auto minmax(0,380px) auto;align-items:center;justify-content:center;
+  gap:clamp(12px,2.4vw,36px);padding:2vmin;animation:ark-insp-in .25s ease-out}
+.ark-insp-backdrop{position:absolute;inset:0;border:0;background:rgba(4,8,16,.82);backdrop-filter:blur(4px);cursor:zoom-out}
+.ark-insp>*:not(.ark-insp-backdrop){position:relative;z-index:1}
+.ark-insp-card{height:min(76vh,640px);aspect-ratio:5/7;perspective:1400px;cursor:pointer;transform-style:preserve-3d;
+  transition:transform .55s cubic-bezier(.3,.7,.3,1);animation:ark-insp-card .35s cubic-bezier(.2,.9,.3,1.15)}
+.ark-insp-card.is-flipped{transform:rotateY(180deg)}
+.ark-insp-front,.ark-insp-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ark-insp-front .ark-card-face{width:100%;height:100%}
+.ark-insp-front .ark-card-face .ark-card-face-foot b{font-size:clamp(16px,1.8vw,26px)}
+.ark-insp-front .ark-card-face .ark-card-ornament{font-size:14px!important;padding:10px!important}
+.ark-insp-front .ark-card-face .ark-card-no{font-size:15px;top:40px;right:10px}
+.ark-insp-front .ark-stars{font-size:20px}
+.ark-insp-back{transform:rotateY(180deg)}
+.ark-cardback{position:absolute;inset:0;border-radius:12px;display:grid;place-content:center;justify-items:center;gap:10px;
+  background:radial-gradient(circle at 50% 45%,rgba(255,200,60,.25),transparent 45%),repeating-conic-gradient(from 0deg at 50% 45%,#0e2340 0 6deg,#0a1a30 6deg 12deg);
+  box-shadow:0 0 0 3px #0c0c0e,inset 0 0 0 10px #142a46,inset 0 0 0 13px #c9a14a,inset 0 0 0 16px #0c0c0e,0 18px 40px rgba(0,0,0,.6)}
+.ark-cardback b{width:44%;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;font:900 clamp(60px,7vw,110px)/1 var(--ark-round,Impact);
+  color:#ffd25a;-webkit-text-stroke:6px #3a1c00;paint-order:stroke fill;background:radial-gradient(circle,#173058,#0b1a30);
+  box-shadow:0 0 0 6px #c9a14a,0 0 0 9px #0c0c0e,0 0 30px rgba(255,190,40,.5)}
+.ark-cardback small{font:900 13px var(--ark-alt,Georgia);letter-spacing:.3em;color:#e9cf8a}
+.ark-insp-info{max-height:80vh;overflow:auto;padding:18px 18px 14px;border-radius:12px;text-align:left;color:#e8e2d4;
+  background:linear-gradient(180deg,#232a34,#12161c);box-shadow:0 0 0 3px #0c0c0e,0 0 0 6px #c7cdd5,0 0 0 8px #0c0c0e,0 16px 30px rgba(0,0,0,.5);
+  animation:ark-insp-info .35s .05s both}
+.ark-insp-info h2{font:900 clamp(22px,2vw,30px)/1.05 var(--ark-round,Impact);color:#fff;-webkit-text-stroke:5px #0c0c0e;paint-order:stroke fill;margin:6px 0 2px}
+.ark-insp-info .ark-card-meta{display:flex;justify-content:space-between;font:900 11px var(--ark-alt,Georgia);color:#9cff2e;letter-spacing:.06em}
+.ark-insp-tag{font:900 12px var(--ark-alt,Georgia);color:#ffc21a;margin:0 0 8px}
+.ark-insp-desc{font:italic 13px/1.45 Georgia,serif;color:#cfc6b2;margin:8px 0}
+.ark-insp-owned{font:900 12px var(--ark-alt,Georgia);color:#fff;margin:8px 0}
+.ark-insp-info .ark-card-rules{padding-left:18px;margin:6px 0;font:13px/1.4 var(--ark-alt,Georgia)}
+.ark-insp-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.ark-insp-actions button,.ark-insp-close{flex:1;min-height:40px;border:0;border-radius:8px;cursor:pointer;font:900 12px var(--ark-alt,Georgia);letter-spacing:.05em;
+  color:#1a0d00;background:linear-gradient(180deg,#ffe58a,#ffb21a);box-shadow:0 0 0 2px #0c0c0e,0 4px 0 #8a4a00}
+.ark-insp-actions button:active,.ark-insp-close:active{transform:translateY(3px);box-shadow:0 0 0 2px #0c0c0e,0 1px 0 #8a4a00}
+.ark-insp-close{display:block;width:100%;margin-top:8px;background:linear-gradient(180deg,#4a5563,#252c35);color:#fff}
+.ark-insp-step{width:52px;aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;font:900 34px/1 var(--ark-round,Impact);color:#fff;
+  background:rgba(255,255,255,.12);box-shadow:0 0 0 2px rgba(255,255,255,.35);transition:background .15s,transform .15s}
+.ark-insp-step:hover{background:rgba(255,194,26,.85);color:#1a0d00;transform:scale(1.08)}
+@keyframes ark-insp-in{from{opacity:0}to{opacity:1}}
+@keyframes ark-insp-card{from{transform:translateY(40px) scale(.7) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes ark-insp-info{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- the battle binder: deck column + shelves ---------- */
+.ark-ld{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:clamp(12px,1.6vw,24px);align-items:start;text-align:left}
+.ark-ld-deck{position:sticky;top:0;display:flex;flex-direction:column;gap:10px}
+.game.game.painted-enabled .ark-collection-panel .ark-ld .ark-player-tabs{margin:0!important;justify-content:flex-start}
+.game.game.painted-enabled .ark-collection-panel .ark-ld .ark-deck{grid-template-columns:1fr!important;gap:12px!important;margin:4px 0!important;max-width:none!important}
+.game.game.painted-enabled .ark-collection-panel .ark-ld .ark-deck-slot{display:grid!important;grid-template-columns:74px minmax(0,1fr);gap:12px;align-items:center;padding:10px!important}
+.ark-deck-mini{width:74px;aspect-ratio:5/7;border-radius:7px;display:grid;place-items:center;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
+.ark-deck-mini .ark-card-face{width:100%;height:100%;transform:none!important}
+.ark-deck-mini .ark-card-face .ark-card-face-foot,.ark-deck-mini .ark-card-face .ark-card-no{display:none!important}
+.ark-deck-mini .ark-card-face .ark-card-ornament{font-size:7px!important;padding:3px!important}
+.ark-deck-empty{font:900 30px var(--ark-round,Impact);color:rgba(255,255,255,.3)}
+.ark-deck-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ark-deck-text>span{font:900 10px var(--ark-alt,Georgia);color:#9cff2e;letter-spacing:.1em}
+.ark-deck-text>strong{font-size:clamp(15px,1.3vw,19px)!important;margin:0!important}
+.ark-deck-text>small{font:11px/1.3 var(--ark-alt,Georgia);color:#bdb5a5}
+.ark-deck-text>button{align-self:flex-start!important;margin-top:4px!important}
+.ark-deck-slot.is-pop{animation:ark-slot-pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ark-slot-pop{0%{transform:scale(1)}35%{transform:scale(1.05);filter:brightness(1.5)}100%{transform:scale(1)}}
+.ark-deck-strength{display:flex;align-items:baseline;gap:8px;margin:6px 0}
+.ark-deck-strength small{font:900 10px var(--ark-alt,Georgia);color:#ffc21a;letter-spacing:.08em}
+.ark-deck-strength b{font:900 24px/1 var(--ark-round,Impact);color:#fff;-webkit-text-stroke:5px #2a0d00;paint-order:stroke fill}
+.game.game.painted-enabled .ark-collection-panel .ark-ld .ark-deck-summary{margin:0!important}
+.ark-ld .ark-binder-explainer{font-size:12px!important;margin:0!important}
+.ark-ld-shelves{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ark-ld-shelves .ark-binder-tip{margin:0!important}
+.ark-sh header{display:flex;align-items:baseline;gap:12px;margin:0 0 8px}
+.ark-sh header b{font:900 clamp(18px,1.6vw,24px)/1 var(--ark-round,Impact);color:#fff;-webkit-text-stroke:5px #0c0c0e;paint-order:stroke fill}
+.ark-sh header small{font:11px var(--ark-alt,Georgia);color:#cbbf9f;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ark-sh-arrows{display:flex;gap:6px}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-arrows button{all:unset;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;font:900 22px/1 var(--ark-round,Impact);color:#1a0d00;
+  background:radial-gradient(circle at 40% 35%,#fff1a8,#ffc21a 55%,#c46d00);box-shadow:0 0 0 2px #0c0c0e,0 3px 0 #6a3a04}
+.ark-sh-row{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;padding:12px 10px 16px;scroll-snap-type:x proximity;scroll-behavior:smooth;
+  cursor:grab;-webkit-mask:linear-gradient(90deg,transparent,#000 2%,#000 98%,transparent);mask:linear-gradient(90deg,transparent,#000 2%,#000 98%,transparent);
+  scrollbar-width:thin;scrollbar-color:#ffc21a rgba(255,255,255,.1)}
+.ark-sh-row.is-dragging{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto;user-select:none}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-card-tile{flex:0 0 clamp(190px,17vw,230px);scroll-snap-align:start;margin:4px}
+.ark-sh-row .ark-card-tile .ark-card-face{width:100%}
+.ark-sh-row .ark-card-info h3{font-size:16px!important;margin:4px 0 2px!important}
+.ark-sh-row .ark-card-info p{font-size:11px!important}
+.ark-sh-empty{font:italic 13px Georgia,serif;color:#b9ad92;margin:10px}
+.ark-fly{position:fixed;z-index:9500;pointer-events:none;margin:0}
+
+@media (max-width:860px){
+  .ark-ld{grid-template-columns:1fr}
+  .ark-ld-deck{position:static}
+}
+@media (max-width:700px){
+  .game.game.painted-enabled .ark-collection-panel .ark-collection-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .ark-bk{grid-template-columns:1fr;gap:8px}
+  .ark-bk-book{grid-column:1;width:100%;aspect-ratio:auto}
+  .ark-bk-track,.ark-bk-spread{height:auto}
+  .ark-bk-spread{grid-template-columns:1fr;gap:16px}
+  .ark-bk-spine{display:none}
+  .ark-bk-page{aspect-ratio:5/7.3}
+  .game.game.painted-enabled .ark-collection-panel .ark-bk-turn{display:none}
+  .ark-bk-dots{grid-column:1}
+  .ark-insp{grid-template-columns:1fr;overflow:auto;align-content:start;justify-items:center}
+  .ark-insp-card{height:auto;width:min(72vw,300px)}
+  .ark-insp-step{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .ark-card-face,.ark-insp-card,.ark-insp,.ark-insp-info,.ark-deck-slot.is-pop{animation:none!important;transition:none!important}
+}
+/* the back pages: the rare-finish gallery and the field journal */
+.ark-bk-page.is-finishes{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.ark-bk-pagehead{margin:0 0 8px;text-align:center;font:900 clamp(13px,1.2vw,17px)/1 var(--ark-round,Impact);color:#ffc21a;-webkit-text-stroke:4px #2a0d00;paint-order:stroke fill;letter-spacing:.06em}
+.ark-bk-fin{position:relative;height:100%;aspect-ratio:5/7;max-width:100%;border-radius:9px}
+.ark-bk-fin.is-have{cursor:pointer}
+.ark-bk-fin .ark-card-face{width:100%;height:100%}
+.ark-bk-fin [data-finish-ghost] .ark-card-face-foot b{color:#ffc21a}
+.ark-bk-fin [data-finish-ghost="chrome"]{background:repeating-linear-gradient(135deg,#2a2f37 0 8px,#1e2229 8px 16px)!important}
+.ark-bk-fin [data-finish-ghost="porcelain"]{background:repeating-linear-gradient(135deg,#1c2a44 0 8px,#16213a 8px 16px)!important}
+.ark-bk-journal{height:100%;display:flex;flex-direction:column;gap:clamp(8px,1.2vw,16px);padding:clamp(6px,1vw,14px);text-align:left;color:#e8e2d4}
+.ark-bk-journal h3{margin:0;font:900 clamp(18px,1.7vw,26px)/1 var(--ark-round,Impact);color:#fff;-webkit-text-stroke:5px #0c0c0e;paint-order:stroke fill}
+.ark-bk-journal ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(8px,1vw,14px)}
+.ark-bk-journal li{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font:900 clamp(11px,.95vw,13px) var(--ark-alt,Georgia);letter-spacing:.06em}
+.ark-bk-journal li b{font-family:var(--ark-round,Impact);color:#ffc21a}
+.ark-bk-journal li i{grid-column:1/-1;height:9px;border-radius:9px;box-shadow:0 0 0 2px #0c0c0e;
+  background:linear-gradient(90deg,#9cff2e,#3fbf1a) 0 0/calc(var(--p)*1%) 100% no-repeat,rgba(255,255,255,.12)}
+.ark-bk-tofind{margin:auto 0 0;padding:12px;border-radius:10px;background:rgba(255,194,26,.12);box-shadow:inset 0 0 0 2px rgba(255,194,26,.4);
+  font:900 clamp(12px,1.05vw,15px)/1.35 var(--ark-alt,Georgia);color:#fff}
+.ark-bk-tofind b{color:#ffc21a}.ark-bk-tofind small{font-weight:400;color:#cbbf9f}
+.ark-bk-wins{margin:0;font:900 12px var(--ark-alt,Georgia);color:#cbbf9f}
+.ark-bk-wins b{font:900 22px var(--ark-round,Impact);color:#fff}
+
+/* faces as a column: ornament, the picture filling the middle, the name plate */
+.ark-card-face:not(.ark-locked){display:flex!important;flex-direction:column!important;justify-content:flex-start!important}
+.ark-card-face img.is-portrait{flex:1 1 auto;min-height:0;width:100%!important;height:auto!important;object-fit:cover!important;opacity:1;margin:0}
+/* shelves stay compact: a smaller card and no flavour text (it is in MY CARDS) */
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-card-tile{flex-basis:clamp(168px,14vw,196px)!important}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-card-info>p:not(.ark-card-fit):not(.ark-card-trait){display:none!important}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-card-info .ark-card-meta{font-size:9px!important}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-card-trait{font-size:10px!important;line-height:1.3!important}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-arrows button{min-width:0!important;min-height:0!important;width:38px!important;height:34px!important;padding:0!important;font-size:18px!important}
+/* finish chips on a shelf card: a row of small swatches, not full buttons */
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes{display:flex!important;flex-wrap:wrap!important;gap:4px!important;align-items:center;margin:4px 0 6px!important}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes>span{width:100%;font:900 9px var(--ark-alt,Georgia)!important;color:#cbbf9f}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes :is(button,i){all:unset;box-sizing:border-box;cursor:pointer;
+  padding:3px 6px!important;border-radius:6px!important;font:900 9px/1.2 var(--ark-alt,Georgia)!important;letter-spacing:.04em;color:#fff;
+  background:#2a3340;box-shadow:0 0 0 1.5px #0c0c0e,inset 0 0 0 1px rgba(255,255,255,.18)}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes i[data-have="false"]{opacity:.45;cursor:default}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes button[aria-pressed="true"]{background:linear-gradient(180deg,#ffe58a,#ffb21a);color:#1a0d00}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes [data-card-finish="chrome"]{background:linear-gradient(135deg,#fff,#8a95a3 45%,#e6ebf0 60%,#6b7480)!important;color:#0c0c0e}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes [data-card-finish="porcelain"]{background:linear-gradient(180deg,#f8f6f0,#cfd9ef)!important;color:#1b3a8a}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes [data-card-finish="doodle"]{background:#fff6d8!important;color:#222;box-shadow:0 0 0 1.5px #222,2px 2px 0 #222}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-finishes button[aria-pressed="true"]{outline:2px solid #9cff2e;outline-offset:1px}
+.game.game.painted-enabled .ark-collection-panel .ark-sh-row .ark-card-info{gap:2px}
