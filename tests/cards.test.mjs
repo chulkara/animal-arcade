@@ -157,3 +157,27 @@ test('collection scripts and routing are present without changing menu original'
   assert.ok(ui.includes('Cloud Binder is planned'));
   assert.ok(readFileSync('src/painted-menu.js','utf8').includes("const ART='./assets/approved-menu.png'"));
 });
+
+test('binder codes, stats and sorts',()=>{
+  const by=id=>cards.BY_ID[id];
+  assert.equal(cards.code(by('animal:bear')),'A01');
+  assert.equal(cards.code(by('strong:fang')),'S01');
+  assert.equal(cards.code(by('miracle:eclipse')),'M06');
+  assert.deepEqual(cards.cardStats(by('animal:bear')),{strength:8000,health:9000});
+  assert.deepEqual(cards.cardStats(by('strong:fang')),{strength:400,health:0});
+  assert.equal(cards.cardStats(by('strong:guard')).health,400);
+  assert.equal(cards.cardStats(by('strong:iron')).health,1350);
+  assert.equal(cards.cardStats(by('miracle:tidal')).health,800);
+  assert.equal(cards.cardStats(by('miracle:dawn')).health,400);
+  // the balance constants mirror the engine
+  assert.equal(cards.BALANCE.CARD_HP,combat.BASE_HP);
+  assert.deepEqual({...cards.BALANCE.ATTACK_BASE},{...combat.BASE_ATTACK});
+  const power=cards.sortCards(cards.CARDS,'power').map(c=>c.id);
+  assert.deepEqual(power.slice(0,3),['animal:bear','animal:moose','animal:shark']);
+  assert.equal(power[3],'miracle:eclipse');
+  const health=cards.sortCards(cards.CARDS.filter(c=>c.type!=='animal'),'health');
+  assert.equal(health[0].id,'strong:iron');
+  const az=cards.sortCards(cards.CARDS,'az').map(c=>c.name);
+  assert.deepEqual(az,[...az].sort((a,b)=>a.localeCompare(b)));
+  assert.deepEqual(cards.sortCards(cards.CARDS,'no').map(c=>c.id),cards.CARDS.map(c=>c.id));
+});

@@ -13,10 +13,14 @@
   let filter='all',side='p1',message='',showBackup=false,importText='';
   // the collection book: which spread is open, which card is held up close
   let spread=0,inspect=null,flipped=false;
+  // binder order: sort key, the sort menu, folded type sections
+  let sortBy='no',sortOpen=false;const folded=new Set();
   const PER_PAGE=9;
   const sfx=name=>{try{window.NoahsAudio?.cue(name);}catch{}};
-  const NUM=Object.fromEntries(core.CARDS.map((c,i)=>[c.id,i+1]));
-  const num=card=>'No.'+String(NUM[card.id]).padStart(2,'0');
+  // printed-set codes per type (A01, S01, M01) and the binder stats
+  const num=card=>core.code(card);
+  const stat=card=>core.cardStats(card);
+  const shown=(n,support)=>support?(n?'+'+n:'—'):String(n);
   // display rarity (stars) from what the card does; cosmetic only
   const rarity=card=>card.type==='animal'?3:card.type==='miracle'?(card.bonusDamage>=14?3:card.bonusDamage>=11?2:1):
     (card.bonusDamage>=10?3:card.bonusDamage>=8?2:1);
@@ -57,19 +61,24 @@
     return `<ul class="ark-card-rules">${card.rules.map(r=>`<li>${escape(r)}</li>`).join('')}</ul>`;
   }
   function open(view='CARDS'){
-    filter='all';message='';showBackup=false;importText='';spread=0;inspect=null;flipped=false;
+    filter='all';message='';showBackup=false;importText='';spread=0;inspect=null;flipped=false;sortOpen=false;
     window.__arkade?.openScreen(view==='BINDER'?'BINDER':'CARDS');
   }
-  // re-render in place, keeping the panel's and each shelf's scroll position
+  // re-render in place, keeping the panel's scroll position
   function refresh(){
     const current=screen();if(!['CARDS','BINDER'].includes(current))return;
     const panel=ui.querySelector('.ark-collection-panel'),top=panel?.scrollTop||0;
-    const rows=Object.fromEntries([...ui.querySelectorAll('[data-shelf]')].map(sh=>[sh.dataset.shelf,sh.querySelector('.ark-sh-row')?.scrollLeft||0]));
     openScreen(current);
-    const p2=ui.querySelector('.ark-collection-panel');if(p2)p2.scrollTop=top;
-    for(const sh of ui.querySelectorAll('[data-shelf]')){const r=sh.querySelector('.ark-sh-row');if(r&&rows[sh.dataset.shelf])r.scrollLeft=rows[sh.dataset.shelf];}
-    if(current==='CARDS'&&inspect)ui.querySelector('.ark-insp-card')?.focus?.({preventScroll:true});
+    const p2=ui.querySelector('.ark-collection-panel');if(p2){p2.scrollTop=top;stuck(p2);}
+    if(inspect)ui.querySelector('.ark-insp-card')?.focus?.({preventScroll:true});
   }
+  // once the deck has scrolled out of view, the toolbar shows it in miniature
+  function stuck(panel){
+    const dk=panel?.querySelector('.ark-dk');if(!dk)return;
+    const on=panel.scrollTop>dk.offsetTop+dk.offsetHeight-40;
+    if(panel.classList.contains('is-stuck')!==on)panel.classList.toggle('is-stuck',on);
+  }
+  ui.addEventListener('scroll',e=>{if(e.target?.classList?.contains('ark-collection-panel'))stuck(e.target);},true);
   function openScreen(which){window.__arkade?.openScreen(which);}
   // Rare finishes on Animal cards (cosmetic): chips to wear one, and the
   // card face drawn in it. The binder shows the finish the side wears.
@@ -88,41 +97,79 @@
       }).join('')}
     </div>`;
   }
-  function cardFace(card,owned,finish='standard'){
-    if(!owned)return `<div class="ark-card-face ark-locked" aria-label="Locked card">
-      <span class="ark-card-ornament">✦ ${typeLabel(card.type)} ✦</span><span class="ark-card-no" aria-hidden="true">${num(card)}</span>
-      <span class="ark-card-mystery">?</span>
-      <span class="ark-card-face-foot"><b>UNDISCOVERED</b></span></div>`;
-    // Strong cards carry their attack's emblem (the reel's octagon), Miracle
-    // cards a ✦ seal, both tinted by technique / affinity
-    const emblem=card.type==='strong'?`<b class="ark-card-emblem" aria-hidden="true">${card.technique}</b>`:
-      card.type==='miracle'?'<b class="ark-card-emblem" aria-hidden="true">✦</b>':'';
-    const fin=card.type==='animal'&&finish!=='standard'?finish:'';
-    return `<div class="ark-card-face ark-${card.type}" data-tech="${card.technique||''}" data-affinity="${card.affinity||''}"${fin?` data-finish="${fin}"`:''}>
-      <i class="ark-holo" aria-hidden="true"></i>
-      <span class="ark-card-ornament">✦ ${fin?FINISH[fin].name:typeLabel(card.type)} ✦</span>
-      <span class="ark-card-no" aria-hidden="true">${num(card)}</span>
-      ${card.portrait||card.art?`<img src="${card.portrait||card.art}" alt="" loading="lazy"${card.portrait?' class="is-portrait"':''}>`:
-        `<span class="ark-card-glyph" aria-hidden="true">${card.symbol}</span>`}${emblem}
-      <span class="ark-card-face-foot"><b>${card.name}</b>${stars(card)}</span></div>`;
+  // The card face (our own layout, after a classic arcade card and a clean
+  // travel card): a rounded shell in the type's colour, a round seal, the
+  // type and the set code across the top; the picture in a rounded window
+  // with a rarity pill and the name over it; STRENGTH / HEALTH tabs; and at
+  // the foot the G/T/P attack bars (Animal) or the card's own words.
+  const SEAL_TECH={G:'GUTS',T:'TECH',P:'POWER'};
+  function faceHead(card,label,seal){
+    return `<header class="ark-cf-head"><b class="ark-cf-seal" aria-hidden="true">${seal}</b>
+      <span class="ark-card-ornament">${label}</span><span class="ark-card-no" aria-hidden="true">${num(card)}</span></header>`;
   }
+  function faceStats(card,owned){
+    const st=stat(card),sup=card.type!=='animal';
+    const v=n=>owned?shown(n,sup):'???';
+    return `<div class="ark-cf-stats"><span data-stat="strength"><small data-short="STR">STRENGTH</small><b>${v(st.strength)}</b></span>
+      <span data-stat="health"><small data-short="HP">HEALTH</small><b>${v(st.health)}</b></span></div>`;
+  }
+  function faceFoot(card){
+    if(card.type==='animal')return `<div class="ark-cf-foot ark-cf-bars" aria-label="Attack levels">${['G','T','P'].map(t=>
+      `<span data-tech="${t}"><b>${t}</b><em>${SEAL_TECH[t]}</em><i>${Array.from({length:5},(_,i)=>`<u${i<card.stats[t]?' class="on"':''}></u>`).join('')}</i></span>`).join('')}</div>`;
+    const mark=card.type==='strong'?card.technique:'✦';
+    const fits=card.type==='miracle'?`<div class="ark-cf-fits" aria-label="Fits">${['bear','moose','shark'].map(a=>
+      `<i data-on="${core.fits(card,a)}">${shortName(a)}</i>`).join('')}</div>`:'';
+    return `<div class="ark-cf-foot ark-cf-text"><b class="ark-cf-tech" data-tech="${card.technique||'MARK'}">${mark}</b>
+      <ul class="ark-card-rules">${card.rules.map(r=>`<li>${escape(r)}</li>`).join('')}</ul>${fits}</div>`;
+  }
+  function cardFace(card,owned,finish='standard'){
+    if(!owned)return `<div class="ark-card-face ark-cf ark-locked" data-type="${card.type}" aria-label="Locked card">
+      <div class="ark-cf-in">${faceHead(card,typeLabel(card.type)+'<span class="ark-cf-word"> CARD</span>','?')}
+      <div class="ark-cf-art"><span class="ark-card-mystery">?</span><span class="ark-cf-title"><b>UNDISCOVERED</b><small>WIN A DUEL TO FIND IT</small></span></div>
+      ${faceStats(card,false)}<div class="ark-cf-foot ark-cf-lock"><b>${num(card)}</b></div></div></div>`;
+    const fin=card.type==='animal'&&finish!=='standard'?finish:'';
+    return `<div class="ark-card-face ark-cf ark-${card.type}" data-type="${card.type}" data-tech="${card.technique||''}" data-affinity="${card.affinity||''}"${fin?` data-finish="${fin}"`:''}>
+      <i class="ark-holo" aria-hidden="true"></i>
+      <div class="ark-cf-in">${faceHead(card,(fin?FINISH[fin].name+' ':'')+typeLabel(card.type)+'<span class="ark-cf-word"> CARD</span>',card.symbol)}
+      <div class="ark-cf-art">${card.portrait||card.art?`<img src="${card.portrait||card.art}" alt="" loading="lazy"${card.portrait?' class="is-portrait"':''}>`:
+        `<span class="ark-card-glyph" aria-hidden="true">${card.symbol}</span>`}
+        <span class="ark-cf-pill">${stars(card)}</span>
+        <span class="ark-cf-title"><b>${card.name}</b><small>${escape(card.tag)}</small></span></div>
+      ${faceStats(card,true)}${faceFoot(card)}</div></div>`;
+  }
+  // a card in the binder's collection: the face (click to hold it up), then
+  // what it does in this deck and the EQUIP pill
   function cardTile(card,s,deck=null){
     const count=s.inventory[card.id]||0,owned=count>0;
     const equipped=deck?.[card.type]===card.id;
-    // binder: the face wears this side's finish; MY CARDS: the rarest owned
     const finish=deck?(equipped?deck.finish||'standard':'standard'):(s.finishes?.[card.id]||[]).at(-1)||'standard';
-    return `<article class="ark-card-tile ${owned?'ark-unlocked':'ark-unknown'}" data-card-id="${card.id}">
-      ${cardFace(card,owned,finish)}
+    return `<article class="ark-card-tile ${owned?'ark-unlocked':'ark-unknown'}${equipped?' is-equipped':''}" data-card-id="${card.id}">
+      <div class="ark-tile-face" data-bk-open="${card.id}" role="button" tabindex="0" aria-label="${owned?'Hold up '+card.name:'Undiscovered '+typeLabel(card.type)+' card '+num(card)}">
+        ${cardFace(card,owned,finish)}${owned&&count>1?`<span class="ark-bk-count">×${count}</span>`:''}${equipped?'<span class="ark-tile-in">IN DECK</span>':''}</div>
       <div class="ark-card-info">
-        <div class="ark-card-meta"><span>${typeLabel(card.type)}</span><span>${owned?'OWNED ×'+count:'LOCKED'}</span></div>
-        <h3>${owned?card.name:'UNDISCOVERED '+typeLabel(card.type)}</h3>
-        ${owned?rules(card)+fitLine(card,deck):''}
-        <p>${owned?card.description:'Win a battle to discover this card.'}</p>
-        ${owned?finishChips(card,s,deck):''}
-        ${owned&&deck?`<button type="button" data-card-equip="${card.id}" ${equipped?'disabled':''}>
-          ${equipped?'✓ EQUIPPED':'EQUIP FOR '+side.toUpperCase()}</button>`:''}
+        ${owned?fitLine(card,deck)+finishChips(card,s,deck):'<p class="ark-tile-hint">Win duels to find it</p>'}
+        ${owned&&deck?`<button type="button" data-card="" class="ark-cta" data-card-equip="${card.id}" ${equipped?'disabled':''}>
+          ${equipped?'✓ EQUIPPED':'EQUIP · '+(side==='p1'?'P1':'P2')}</button>`:''}
       </div>
     </article>`;
+  }
+  // the type tabs (with how many of each are found) and the SORT BY menu
+  const TYPE_ICON={all:'❖',animal:'🐾',strong:'⚔',miracle:'✦'};
+  function toolbar(s){
+    const count=t=>{const l=core.CARDS.filter(c=>t==='all'||c.type===t);return `${l.filter(c=>s.inventory[c.id]>0).length}/${l.length}`;};
+    const cur=core.SORTS.find(o=>o.id===sortBy)||core.SORTS[0];
+    const hint={no:'A01 → M06',power:'Strongest first',health:'Toughest first',az:'By name'};
+    return `<div class="ark-tb">
+      <div class="ark-card-controls" role="group" aria-label="Card type filter">
+      ${['all',...core.TYPES].map(t=>`<button type="button" data-card="" data-card-filter="${t}" data-type="${t}"
+        aria-pressed="${filter===t}"><i aria-hidden="true">${TYPE_ICON[t]}</i>${t==='all'?'ALL CARDS':typeLabel(t)}<small>${count(t)}</small></button>`).join('')}
+      </div>
+      <div class="ark-sort${sortOpen?' is-open':''}">
+        <button type="button" data-card="" class="ark-sort-btn" data-sort-open aria-haspopup="listbox" aria-expanded="${sortOpen}">SORT BY <b>${cur.label}</b><i aria-hidden="true">▾</i></button>
+        <div class="ark-sort-menu" role="listbox" aria-label="Sort cards">${core.SORTS.map(o=>
+          `<button type="button" data-card="" role="option" data-sort="${o.id}" aria-selected="${o.id===sortBy}">${o.label}<small>${hint[o.id]}</small></button>`).join('')}</div>
+      </div>
+    </div>`;
   }
   function summary(s){
     const total=core.CARDS.length,owned=core.CARDS.filter(c=>s.inventory[c.id]>0).length;
@@ -147,7 +194,11 @@
   // every card numbered in its own sleeve (undiscovered ones wait as "?"),
   // pages turn with the arrows, the wheel, a swipe or ← / →. Click a card to
   // hold it up: tilt it, flip it, browse the rest without putting it down.
-  const filtered=()=>core.CARDS.filter(c=>filter==='all'||c.type===filter);
+  const filtered=()=>core.sortCards(core.CARDS.filter(c=>filter==='all'||c.type===filter),sortBy);
+  // the binder lists each type's found cards first, then the ones still to find
+  const typeList=t=>{const inv=store.getState().inventory,l=core.sortCards(core.CARDS.filter(c=>c.type===t),sortBy);
+    return [...l.filter(c=>inv[c.id]>0),...l.filter(c=>!(inv[c.id]>0))];};
+  const ordered=()=>screen()==='BINDER'?(filter==='all'?core.TYPES:[filter]).flatMap(typeList):filtered();
   function pocket(card,s){
     if(!card)return '<div class="ark-bk-pocket is-empty" aria-hidden="true"></div>';
     const count=s.inventory[card.id]||0,owned=count>0;
@@ -164,8 +215,9 @@
       const have=(s.finishes?.[card.id]||[]).includes(f),fin=FINISH[f];
       return `<div class="ark-bk-pocket"><div class="ark-bk-fin${have?' is-have':''}" ${have?`data-bk-open="${card.id}"`:''} role="${have?'button':'img'}" tabindex="${have?0:-1}"
         aria-label="${have?fin.name+' '+card.name:'Undiscovered '+fin.name+' finish, '+(fin.odds*100)+'% per won match'}">
-        ${have?cardFace(card,true,f):`<div class="ark-card-face ark-locked" data-finish-ghost="${f}"><span class="ark-card-ornament">✦ ${fin.name} ✦</span>
-          <span class="ark-card-mystery">?</span><span class="ark-card-face-foot"><b>${(fin.odds*100)}% A WIN</b></span></div>`}</div></div>`;}));
+        ${have?cardFace(card,true,f):`<div class="ark-card-face ark-cf ark-locked" data-type="animal" data-finish-ghost="${f}"><div class="ark-cf-in">${faceHead(card,fin.name+' FINISH','?')}
+          <div class="ark-cf-art"><span class="ark-card-mystery">?</span><span class="ark-cf-title"><b>${card.name}</b><small>${(fin.odds*100)}% A WON MATCH</small></span></div>
+          <div class="ark-cf-foot ark-cf-lock"><b>${fin.name}</b></div></div></div>`}</div></div>`;}));
     return `<div class="ark-bk-grid">${cells.join('')}</div>`;
   }
   function journalPage(s){
@@ -192,19 +244,16 @@
       return `<div class="ark-bk-page ark-bk-page-${side2}" data-page="${i+1}">
         <div class="ark-bk-grid">${list.map(c=>pocket(c,s)).join('')}</div>
         <span class="ark-bk-folio">${i+1}</span></div>`;};
-    return `<div class="ark-card-controls" role="group" aria-label="Card type filter">
-      ${['all',...core.TYPES].map(t=>`<button type="button" data-card-filter="${t}"
-      ${filter===t?'aria-pressed="true"':'aria-pressed="false"'}>${t==='all'?'ALL CARDS':typeLabel(t)}</button>`).join('')}
-    </div>
+    return `${toolbar(s)}
     <div class="ark-bk" data-spreads="${spreads}" style="--spread:${spread}" aria-roledescription="binder">
-      <button type="button" class="ark-bk-turn ark-bk-prev" data-bk-turn="-1" aria-label="Previous pages" ${spread<=0?'disabled':''}>‹</button>
+      <button type="button" data-card="" class="ark-bk-turn ark-bk-prev" data-bk-turn="-1" aria-label="Previous pages" ${spread<=0?'disabled':''}>‹</button>
       <div class="ark-bk-book">
         <div class="ark-bk-track">${Array.from({length:spreads},(_,n)=>`<div class="ark-bk-spread" data-spread="${n}" ${n===spread?'':'aria-hidden="true"'}>
           ${page(n*2)}<div class="ark-bk-spine" aria-hidden="true"><i></i><i></i><i></i></div>${page(n*2+1)}</div>`).join('')}</div>
       </div>
-      <button type="button" class="ark-bk-turn ark-bk-next" data-bk-turn="1" aria-label="Next pages" ${spread>=spreads-1?'disabled':''}>›</button>
+      <button type="button" data-card="" class="ark-bk-turn ark-bk-next" data-bk-turn="1" aria-label="Next pages" ${spread>=spreads-1?'disabled':''}>›</button>
       <div class="ark-bk-dots" role="tablist" aria-label="Binder pages">${Array.from({length:spreads},(_,n)=>
-        `<button type="button" data-bk-goto="${n}" aria-label="Pages ${n*2+1} and ${n*2+2}" aria-selected="${n===spread}"></button>`).join('')}</div>
+        `<button type="button" data-card="" data-bk-goto="${n}" aria-label="Pages ${n*2+1} and ${n*2+2}" aria-selected="${n===spread}"></button>`).join('')}</div>
     </div>
     <p class="ark-card-footnote">Turn pages with ‹ ›, the mouse wheel or ← →. Click a card to hold it up close. New cards are earned after completing a duel; no purchases or account are required.</p>`;
   }
@@ -212,7 +261,7 @@
   // ‹ › (or ← →) moves to the next card in the book without closing
   function inspectView(s){
     const card=core.BY_ID[inspect];if(!card)return '';
-    const list=filtered(),i=list.indexOf(card),count=s.inventory[card.id]||0,owned=count>0;
+    const list=ordered(),i=list.indexOf(card),count=s.inventory[card.id]||0,owned=count>0;
     const finish=(s.finishes?.[card.id]||[]).at(-1)||'standard';
     const prev=list[(i-1+list.length)%list.length],next=list[(i+1)%list.length];
     return `<div class="ark-insp" role="dialog" aria-modal="true" aria-label="${owned?card.name:'Undiscovered card'}">
@@ -237,7 +286,9 @@
       <button type="button" class="ark-insp-step ark-insp-next" data-insp-go="${next.id}" aria-label="Next card">›</button>
     </div>`;
   }
-  function binderScreen(s){
+  // THE BATTLE BINDER: the current three-card deck across the top, then the
+  // whole collection below in type sections, filtered and sorted
+  function deckSection(s){
     const deck=s.decks[side];
     const animal=core.BY_ID[deck.animal];
     const m=animal?core.modifiersFor(animal,core.BY_ID[deck.strong],core.BY_ID[deck.miracle]):null;
@@ -247,43 +298,62 @@
     ]:[];
     const extras=[core.BY_ID[deck.strong],m?.fits?core.BY_ID[deck.miracle]:null].filter(Boolean)
       .flatMap(c=>c.rules.slice(1).map(r=>c.name+': '+r));
-    const shelf=type=>{
-      const list=core.CARDS.filter(c=>c.type===type&&s.inventory[c.id]>0);
-      return `<section class="ark-sh" data-shelf="${type}" aria-label="${typeLabel(type)} cards">
-        <header><b>${typeLabel(type)}</b><small>${list.length} owned · ${typeHelp(type)}</small>
-          <span class="ark-sh-arrows"><button type="button" data-sh-scroll="-1" aria-label="Scroll ${typeLabel(type)} left">‹</button><button type="button" data-sh-scroll="1" aria-label="Scroll ${typeLabel(type)} right">›</button></span></header>
-        <div class="ark-sh-row">${list.map(c=>cardTile(c,s,deck)).join('')||'<p class="ark-sh-empty">None yet. Win duels to find some.</p>'}</div>
+    const st=core.TYPES.map(t=>stat(core.BY_ID[deck[t]]));
+    const plus=k=>st[1][k]+st[2][k];
+    const slots=core.TYPES.map(type=>{
+      const card=core.BY_ID[deck[type]];
+      return `<div class="ark-deck-slot" data-slot="${type}" data-type="${type}">
+        <div class="ark-deck-mini${card?'':' is-empty'}"${card?` data-bk-open="${card.id}" role="button" tabindex="0" aria-label="Hold up ${card.name}"`:''}>
+          ${card?cardFace(card,true,type==='animal'?deck.finish||'standard':'standard'):`<span class="ark-deck-empty">+</span><small>PICK ${typeLabel(type)} BELOW</small>`}</div>
+        <div class="ark-deck-text"><span>${typeLabel(type)}</span><strong>${card?.name||'EMPTY SLOT'}</strong>
+          ${type==='animal'&&deck.finish&&deck.finish!=='standard'?`<em class="ark-deck-finish" data-finish="${deck.finish}">${FINISH[deck.finish].name} FINISH</em>`:''}
+          ${card&&type!=='animal'?`<button type="button" data-card="" data-card-unequip="${type}">REMOVE</button>`:''}</div>
+      </div>`;
+    }).join('');
+    return `<section class="ark-dk" aria-label="Current deck">
+      <header class="ark-dk-head">
+        <div class="ark-dk-title"><small>CURRENT DECK</small><h2>${side==='p1'?'PLAYER 1':'PLAYER 2'}</h2></div>
+        <div class="ark-player-tabs" role="group" aria-label="Player loadout">
+          <button type="button" data-card-side="p1" aria-pressed="${side==='p1'}">PLAYER 1</button>
+          <button type="button" data-card-side="p2" aria-pressed="${side==='p2'}">PLAYER 2</button>
+        </div>
+        <dl class="ark-dk-totals">
+          <div data-stat="strength"><dt>STRENGTH</dt><dd>${st[0].strength}${plus('strength')?`<small>+${plus('strength')}</small>`:''}</dd></div>
+          <div data-stat="health"><dt>HEALTH</dt><dd>${st[0].health}${plus('health')?`<small>+${plus('health')}</small>`:''}</dd></div>
+        </dl>
+      </header>
+      <div class="ark-dk-row">
+        <div class="ark-deck" aria-label="${side==='p1'?'Player 1':'Player 2'} three-card loadout">${slots}</div>
+        ${animal?`<div class="ark-deck-summary" aria-label="What this loadout does">
+          <strong>IN BATTLE</strong>${levels(animal)}${traitLine(animal)}
+          <p class="ark-deck-strength"><small>TOTAL STRENGTH</small><b>${window.NoahsRoster?.strengthOf?.(animal.stats)??st[0].strength}</b></p>
+          <ul>${[...effects,...extras].map(t=>`<li>${escape(t)}</li>`).join('')||'<li>No Strong or Miracle card equipped.</li>'}</ul>
+          <p class="ark-binder-explainer">One Animal, one Strong, one Miracle. Both local players share this browser's collection; in solo, each CPU fighter brings its own deck.</p>
+        </div>`:''}
+      </div>
+    </section>`;
+  }
+  // the deck in miniature, riding with the toolbar once the deck scrolls away
+  function deckChips(s){
+    const deck=s.decks[side];
+    return `<div class="ark-dk-chips" aria-hidden="true"><small>${side==='p1'?'P1':'P2'} DECK</small>${core.TYPES.map(t=>{const c=core.BY_ID[deck[t]];
+      return `<span class="ark-dk-chip" data-chip="${t}" data-type="${t}">${c?`<img src="${c.portrait||c.art||''}" alt="">${c.portrait||c.art?'':`<b>${c.symbol}</b>`}`:'<b>+</b>'}</span>`;}).join('')}</div>`;
+  }
+  function binderScreen(s){
+    const deck=s.decks[side];
+    const sections=(filter==='all'?core.TYPES:[filter]).map(t=>{
+      const list=typeList(t),own=list.filter(c=>s.inventory[c.id]>0).length,open=!folded.has(t);
+      return `<section class="ark-acc" data-acc="${t}" data-type="${t}" aria-label="${typeLabel(t)} cards">
+        <button type="button" data-card="" class="ark-acc-head" data-acc-toggle="${t}" aria-expanded="${open}">
+          <b>${typeLabel(t)} CARDS</b><small>${typeHelp(t)}</small><span>${own} / ${list.length} FOUND</span><i aria-hidden="true"></i></button>
+        <div class="ark-acc-grid"${open?'':' hidden'}>${list.map(c=>cardTile(c,s,deck)).join('')}</div>
       </section>`;
-    };
-    return `<div class="ark-ld">
-    <aside class="ark-ld-deck" aria-label="Loadout">
-      <div class="ark-player-tabs" role="group" aria-label="Player loadout">
-        <button type="button" data-card-side="p1" aria-pressed="${side==='p1'}">PLAYER 1</button>
-        <button type="button" data-card-side="p2" aria-pressed="${side==='p2'}">PLAYER 2</button>
-      </div>
-      <div class="ark-deck" aria-label="${side==='p1'?'Player 1':'Player 2'} three-card loadout">
-        ${core.TYPES.map(type=>{
-          const card=core.BY_ID[deck[type]];
-          return `<div class="ark-deck-slot" data-slot="${type}">
-            <div class="ark-deck-mini">${card?cardFace(card,true,type==='animal'?deck.finish||'standard':'standard'):'<span class="ark-deck-empty">+</span>'}</div>
-            <div class="ark-deck-text"><span>${typeLabel(type)}</span><strong>${card?.name||'EMPTY SLOT'}</strong>
-            ${type==='animal'&&deck.finish?`<em class="ark-deck-finish" data-finish="${deck.finish}">${FINISH[deck.finish].name} FINISH</em>`:''}
-            <small>${typeHelp(type)}</small>
-            ${card&&type!=='animal'?`<button type="button" data-card-unequip="${type}">REMOVE</button>`:''}</div>
-          </div>`;
-        }).join('')}
-      </div>
-      ${animal?`<div class="ark-deck-summary" aria-label="What this loadout does">
-        <strong>IN BATTLE</strong>${levels(animal)}
-        <p class="ark-deck-strength"><small>TOTAL STRENGTH</small><b>${window.NoahsRoster?.strengthOf?.(animal.stats)??''}</b></p>
-        <ul>${[...effects,...extras].map(t=>`<li>${escape(t)}</li>`).join('')||'<li>No Strong or Miracle card equipped.</li>'}</ul>
-      </div>`:''}
-      <p class="ark-binder-explainer">One Animal, one Strong, one Miracle. Both local players share this browser's collection; in solo, each CPU fighter brings its own deck.</p>
-    </aside>
-    <div class="ark-ld-shelves">
-      <p class="ark-binder-tip">Scroll a shelf (wheel, drag or ‹ ›) and press EQUIP to slot a card into ${side==='p1'?'Player 1':'Player 2'}'s deck.</p>
-      ${core.TYPES.map(shelf).join('')}
-    </div>
+    }).join('');
+    return `${deckSection(s)}
+    <div class="ark-col">
+      <div class="ark-col-bar">${deckChips(s)}${toolbar(s)}</div>
+      <p class="ark-binder-tip">Press EQUIP to slot a card into ${side==='p1'?'Player 1':'Player 2'}'s deck. Click a card to hold it up close.</p>
+      ${sections}
     </div>
     <div class="ark-card-backup">
       <button type="button" data-card-backup-toggle>${showBackup?'HIDE':'EXPORT / IMPORT'} SAVE DATA</button>
@@ -302,11 +372,11 @@
       <div class="section-eyebrow">NOAH'S ARKADE · FIELD COLLECTION</div>
       <h1 class="panel-title">${isBinder?'THE BATTLE BINDER':'MY CARDS'}</h1>
       <p class="ark-card-subhead">${isBinder?'PREPARE YOUR NEXT EXPEDITION':'EVERY WILD LEGEND STARTS SOMEWHERE'}</p>
-      ${summary(s)}${nav(which)}
+      ${isBinder?'':summary(s)}${nav(which)}
       ${message?`<p class="ark-card-notice" role="status">${escape(message)}</p>`:''}
       ${isBinder?binderScreen(s):inventoryScreen(s)}
       <p class="ark-card-local-note">Cards are saved only in this browser, not synced online. The Cloud Binder is planned for a future phase.</p>
-    </section>${!isBinder&&inspect?inspectView(s):''}`;
+    </section>${inspect?inspectView(s):''}`;
   }
   function updateMessage(msg){message=msg;refresh();}
   // a won match: a card, plus maybe a rare finish for the animal P1 fought with
@@ -342,7 +412,8 @@
   // equip: the card face flies from its shelf into the deck slot
   function flyTo(ghost,rect,type){
     if(!ghost||!rect||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const slot=ui.querySelector(`.ark-deck-slot[data-slot="${type}"]`),dest=slot?.querySelector('.ark-deck-mini')?.getBoundingClientRect();
+    const panel=ui.querySelector('.ark-collection-panel'),chip=panel?.classList.contains('is-stuck')?ui.querySelector(`.ark-dk-chip[data-chip="${type}"]`):null;
+    const slot=chip||ui.querySelector(`.ark-deck-slot[data-slot="${type}"]`),dest=(chip||slot?.querySelector('.ark-deck-mini'))?.getBoundingClientRect();
     if(!dest)return;
     ghost.classList.add('ark-fly');Object.assign(ghost.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
     document.body.appendChild(ghost);
@@ -368,16 +439,10 @@
     });
   });
   ui.addEventListener('pointerleave',()=>ui.querySelectorAll('.ark-card-face.is-tilt').forEach(f=>f.classList.remove('is-tilt')));
-  // the wheel: over the book it turns pages; over a shelf it scrolls the shelf
+  // the wheel over the book turns its pages
   let wheelLock=0;
   ui.addEventListener('wheel',e=>{
-    if(!['CARDS','BINDER'].includes(screen()))return;
-    const row=e.target.closest?.('.ark-sh-row');
-    if(row&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){
-      const max=row.scrollWidth-row.clientWidth;
-      if(max>2&&((e.deltaY>0&&row.scrollLeft<max-1)||(e.deltaY<0&&row.scrollLeft>0))){e.preventDefault();row.scrollLeft+=e.deltaY;}
-      return;
-    }
+    if(screen()!=='CARDS')return;
     const bk=e.target.closest?.('.ark-bk-book');
     if(bk&&!ui.querySelector('.ark-insp')){
       const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
@@ -386,42 +451,45 @@
       e.preventDefault();const now=performance.now();if(now-wheelLock<450||Math.abs(d)<8)return;wheelLock=now;turn(d>0?1:-1);
     }
   },{passive:false});
-  // swipe the book on touch; drag a shelf with the mouse
+  // swipe the book on touch
   let drag=null;
   ui.addEventListener('pointerdown',e=>{
-    if(!['CARDS','BINDER'].includes(screen())||e.button!==0)return;
-    const row=e.target.closest?.('.ark-sh-row'),bk=e.target.closest?.('.ark-bk-book');
-    if(row&&e.pointerType==='mouse')drag={row,x:e.clientX,left:row.scrollLeft,moved:false};
-    else if(bk&&e.pointerType!=='mouse')drag={bk,x:e.clientX,moved:false};
-  });
-  window.addEventListener('pointermove',e=>{
-    if(!drag)return;const dx=e.clientX-drag.x;
-    if(drag.row){if(Math.abs(dx)>6)drag.moved=true;if(drag.moved){drag.row.scrollLeft=drag.left-dx;drag.row.classList.add('is-dragging');}}
+    if(screen()!=='CARDS'||e.button!==0)return;
+    const bk=e.target.closest?.('.ark-bk-book');
+    if(bk&&e.pointerType!=='mouse')drag={bk,x:e.clientX};
   });
   window.addEventListener('pointerup',e=>{
-    if(!drag)return;const dx=e.clientX-drag.x,d=drag;drag=null;
-    if(d.row){d.row.classList.remove('is-dragging');if(d.moved){const stop=ev=>{ev.stopPropagation();ev.preventDefault();};window.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>window.removeEventListener('click',stop,true),0);}}
-    if(d.bk&&Math.abs(dx)>50)turn(dx<0?1:-1);
+    if(!drag)return;const dx=e.clientX-drag.x;drag=null;
+    if(Math.abs(dx)>50)turn(dx<0?1:-1);
   });
   // keys: ← → turn pages (or move between cards held up), Enter opens the
   // focused card, F flips it, Esc puts it back (before the app's own Esc)
   window.addEventListener('keydown',e=>{
-    if(screen()!=='CARDS')return;
+    const where=screen();if(!['CARDS','BINDER'].includes(where))return;
     const tag=document.activeElement?.tagName;if(['INPUT','TEXTAREA'].includes(tag))return;
     const stop=()=>{e.preventDefault();e.stopImmediatePropagation();};
+    if(sortOpen&&e.key==='Escape'){stop();setSort(false);return;}
     if(inspect){
-      const list=filtered(),i=list.findIndex(c=>c.id===inspect);
+      const list=ordered(),i=list.findIndex(c=>c.id===inspect);
       if(e.key==='Escape'||e.key==='Backspace'){stop();inspect=null;flipped=false;sfx('back');refresh();return;}
       if(e.key==='ArrowRight'){stop();showCard(list[(i+1)%list.length].id);return;}
       if(e.key==='ArrowLeft'){stop();showCard(list[(i-1+list.length)%list.length].id);return;}
       if(e.key==='f'||e.key==='F'){stop();flipped=!flipped;sfx('cardPick');ui.querySelector('.ark-insp-card')?.classList.toggle('is-flipped',flipped);return;}
       return;
     }
+    const tile=document.activeElement?.closest?.('[data-bk-open]');
+    if(where==='BINDER'){if(tile&&(e.key==='Enter'||e.key===' ')){stop();showCard(tile.dataset.bkOpen,true);}return;}
     if(e.key==='ArrowRight'||e.key==='PageDown'){stop();turn(1);return;}
     if(e.key==='ArrowLeft'||e.key==='PageUp'){stop();turn(-1);return;}
-    const tile=document.activeElement?.closest?.('[data-bk-open]');
-    if(tile&&(e.key==='Enter'||e.key===' ')){stop();showCard(tile.dataset.bkOpen,Boolean(tile.closest('.ark-bk-fin')));}
+    const tile2=tile;
+    if(tile2&&(e.key==='Enter'||e.key===' ')){stop();showCard(tile2.dataset.bkOpen,Boolean(tile2.closest('.ark-bk-fin')));}
   },true);
+  // the SORT BY menu opens in place; a choice re-sorts the book and the binder
+  function setSort(open){
+    sortOpen=open;const el=ui.querySelector('.ark-sort');if(!el)return;
+    el.classList.toggle('is-open',open);el.querySelector('[data-sort-open]')?.setAttribute('aria-expanded',String(open));
+    if(open)el.querySelector('[aria-selected="true"]')?.focus?.({preventScroll:true});
+  }
   ui.addEventListener('click',async event=>{
     const target=event.target;
     if(!['CARDS','BINDER'].includes(screen()))return;
@@ -435,8 +503,13 @@
     if(target.closest('[data-insp-flip]')&&!target.closest('button')){flipped=!flipped;sfx('cardPick');
       ui.querySelector('.ark-insp-card')?.classList.toggle('is-flipped',flipped);return;}
     const op=target.closest('[data-bk-open]');if(op){showCard(op.dataset.bkOpen,Boolean(op.closest('.ark-bk-fin')));return;}
-    const sc=target.closest('[data-sh-scroll]');
-    if(sc){const row=sc.closest('[data-shelf]')?.querySelector('.ark-sh-row');row?.scrollBy({left:Number(sc.dataset.shScroll)*row.clientWidth*.8,behavior:'smooth'});sfx('move');return;}
+    if(target.closest('[data-sort-open]')){setSort(!sortOpen);sfx('move');return;}
+    const so=target.closest('[data-sort]');
+    if(so){sortBy=so.dataset.sort;sortOpen=false;spread=0;sfx('confirm');refresh();return;}
+    if(sortOpen&&!target.closest('.ark-sort'))setSort(false);
+    const acc=target.closest('[data-acc-toggle]');
+    if(acc){const t=acc.dataset.accToggle,open=folded.has(t);if(open)folded.delete(t);else folded.add(t);
+      acc.setAttribute('aria-expanded',String(open));acc.nextElementSibling?.toggleAttribute('hidden',!open);sfx(open?'pageFlip':'move');return;}
     const route=target.closest('[data-card-nav]');
     if(route){open(route.dataset.cardNav);return;}
     if(target.closest('[data-card-back]')){window.__arkade?.goBack();return;}

@@ -613,6 +613,30 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   slot pops). `refresh()` keeps the panel's and each shelf's scroll. Audio
   cues `pageFlip`, `cardHover`, `cardPick`, `cardSlot`. Test-facing classes
   (`.ark-card-tile`, `.ark-deck-slot`, `[data-card-*]`) are unchanged.
+- Binder reorganised (2026-12-04, user: deck on top, sort by health / power /
+  A–Z, card layout after an arcade card template + a clean travel card; refs:
+  the arcade's online card list for set codes and type tabs, a Figma travel
+  card, chulkara.com/projects for the SORT BY pill and outlined sections).
+  NEW CARD FACE (`cardFace`, `.ark-card-face.ark-cf` > `.ark-cf-in`, binder.css):
+  type-coloured shell, round seal + "TYPE CARD" + set code (`core.code`:
+  A01/S01/M01), picture window with a rarity pill and name over a scrim,
+  STRENGTH / HEALTH tabs, G/T/P bars (Animal) or the card's rules + fits row.
+  Sized in container units (the face is the container, so its OWN box uses %
+  and the inner `.ark-cf-in` carries the cqi sizes); compact under 150 px.
+  `core.cardStats(card)` (display only, x50): Animal strength = (G+T+P)/15
+  like the HUD, health = BASE_HP 180 (every animal shares it — real
+  per-animal health would be a rules change, ask first); support strength =
+  bonus damage, health = guard / regen / extra Resurrection in one use.
+  `core.SORTS` + `sortCards(list,by)` (no, power, health, az; ties by code).
+  BATTLE BINDER = `.ark-dk` current deck (P1/P2, three big faces, totals,
+  IN BATTLE summary) then `.ark-col`: a sticky bar (type tabs with counts,
+  SORT BY menu, and `.ark-dk-chips` — the deck in miniature once the panel
+  `.is-stuck`), then `.ark-acc` type sections (fold with `data-acc-toggle`),
+  found cards first. Clicking a face holds it up (inspect works in both
+  screens). MY CARDS book uses the same tabs, sort and faces.
+  The painted panel button plate skips `[data-card]`: our own buttons carry
+  `data-card=""` to opt out. A global `li::before` ◆ lands in the card's
+  corner unless `.ark-cf .ark-card-rules li::before{content:none}`.
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

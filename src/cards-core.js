@@ -95,6 +95,46 @@
     shark:Object.freeze({strong:'strong:static',miracle:'miracle:tidal'})
   });
   const fits=(miracle,animalId)=>Boolean(miracle?.fits?.includes(animalId));
+  // Card codes and stats for the binder (display only; the rules read the
+  // effects above). Codes run per type like a printed set: A01, S01, M01.
+  // STRENGTH: an Animal card's G+T+P as a share of the maximum 15 (the HUD's
+  // Total Strength), a support card's bonus damage. HEALTH: an Animal card's
+  // battle health (every animal fights on BASE_HP 180), a support card's
+  // protection in one typical use (guard, mending, a stronger Resurrection).
+  // Both shown x50 like the battle numbers. Mirrors combat-engine constants
+  // (a test keeps them in step).
+  const DISPLAY=50,CARD_HP=180,REVIVE_BASE=.25,ATTACK_BASE=Object.freeze({G:42,T:40,P:44});
+  const PREFIX=Object.freeze({animal:'A',strong:'S',miracle:'M'});
+  const CODES=Object.freeze(Object.fromEntries(TYPES.flatMap(t=>CARDS.filter(c=>c.type===t)
+    .map((c,i)=>[c.id,PREFIX[t]+String(i+1).padStart(2,'0')]))));
+  const code=card=>CODES[card?.id]||'';
+  function cardStats(card){
+    if(!card)return {strength:0,health:0};
+    if(card.type==='animal'){
+      const sum=(card.stats?.G||0)+(card.stats?.T||0)+(card.stats?.P||0);
+      return {strength:Math.round(sum/15*100)*100,health:CARD_HP*DISPLAY};
+    }
+    let hp=0;
+    for(const e of card.effects){
+      if(e.kind==='guard')hp+=e.flat?e.flat:Math.round((e.cut||0)*(ATTACK_BASE[e.against]||0));
+      else if(e.kind==='regen')hp+=e.hp;
+      else if(e.kind==='revive')hp+=Math.round((e.share-REVIVE_BASE)*CARD_HP);
+    }
+    return {strength:(card.bonusDamage||0)*DISPLAY,health:hp*DISPLAY};
+  }
+  // binder sort orders; ties fall back to the card code
+  const SORTS=Object.freeze([
+    Object.freeze({id:'no',label:'CARD NO.'}),Object.freeze({id:'power',label:'POWER'}),
+    Object.freeze({id:'health',label:'HEALTH'}),Object.freeze({id:'az',label:'A–Z'})]);
+  const ORDER=Object.fromEntries(CARDS.map((c,i)=>[c.id,i]));
+  function sortCards(list,by='no'){
+    const key={power:c=>-cardStats(c).strength,health:c=>-cardStats(c).health}[by];
+    return [...list].sort((a,b)=>{
+      if(by==='az'){const n=a.name.localeCompare(b.name);if(n)return n;}
+      else if(key){const d=key(a)-key(b);if(d)return d;}
+      return ORDER[a.id]-ORDER[b.id];
+    });
+  }
   // Rare FINISHES for Animal cards: cosmetic only (no rules change). A
   // finish changes the card's look and the animal's coat in the 3D arena.
   // After a won match the animal P1 fought with may earn one: Doodle is
@@ -282,5 +322,6 @@
       getModifiers,exportSave,importSave,getPersistence:()=>persistence});
   }
   return Object.freeze({KEY,CARDS,TYPES,STARTER_IDS,CPU_DECKS,BY_ID,FINISHES,FINISH_IDS,rollFinish,
-    init,clean,createStore,modifiersFor,cpuModifiers,fits});
+    init,clean,createStore,modifiersFor,cpuModifiers,fits,code,cardStats,SORTS,sortCards,
+    BALANCE:Object.freeze({DISPLAY,CARD_HP,REVIVE_BASE,ATTACK_BASE})});
 });
