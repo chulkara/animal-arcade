@@ -77,7 +77,7 @@ function crescentGeometry(THREE){
 const texCache={};
 function earthTexture(THREE,name){
   if(texCache[name])return texCache[name];
-  const t=new THREE.TextureLoader().load(`./assets/${name}.webp?v=20261204a`);
+  const t=new THREE.TextureLoader().load(`./assets/${name}.webp?v=20261204b`);
   if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
   return texCache[name]=t;
 }
@@ -354,7 +354,74 @@ function create(THREE,{model:getModel}={}){
   }
   // build every pool up front so the first volley doesn't stall on compile
   function prewarm(kinds=['boulders','bolts']){for(const kd of kinds)pool(kd);}
-  return Object.freeze({scene,camera,update,hide,prewarm,makeStrike});
+  // ── the X of light (Gold art cross beat, Super Miracle's cyan X-slash): two
+  // tapered blades of light sweep through the victim from opposite sides and
+  // cross on it, a burst at the crossing and sparks flung off the blades.
+  function makeBlades(){
+    const group=new THREE.Group();group.name='ArkBlades';group.visible=false;
+    const bladeMat=c=>new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(c)},uOp:{value:1}},transparent:true,depthWrite:false,depthTest:false,
+      blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+      vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`varying vec2 vUv;uniform vec3 uColor;uniform float uOp;void main(){
+        float taper=sin(vUv.x*3.14159);float w=abs(vUv.y-.5)*2.;
+        float core=smoothstep(.25*taper,0.,w),glow=smoothstep(1.,0.,w/max(.05,taper))*.55;
+        vec3 c=mix(uColor,vec3(1.),core);gl_FragColor=vec4(c*(core+glow)*uOp,1.);}`});
+    const blades=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),bladeMat(0xffd25a));m.frustumCulled=false;m.renderOrder=20;group.add(m);return m;});
+    const burst=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(),color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,fog:false}));
+    burst.renderOrder=21;group.add(burst);
+    const NS=48,sp=new Float32Array(NS*3),sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+    const sparkMat=new THREE.PointsMaterial({color:0xfff0b0,size:6,sizeAttenuation:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,fog:false});
+    const sparks=new THREE.Points(sg,sparkMat);sparks.frustumCulled=false;sparks.renderOrder=22;group.add(sparks);
+    const R=rng(919),seeds=[...Array(NS)].map(()=>[R(),R(),R(),R()]);
+    const q=new THREE.Quaternion(),side=new THREE.Vector3(),up=new THREE.Vector3(),fwd=new THREE.Vector3(),axis=new THREE.Vector3();
+    // k 0..1 across the beat; target = the victim's chest; sc = stage scale
+    function set({k=0,target,camera:cam,sc=1,color=0xffd25a}={}){
+      if(!target||!cam||k<=0||k>=1){group.visible=false;return;}
+      group.visible=true;
+      cam.getWorldDirection(fwd);side.crossVectors(fwd,cam.up).normalize();up.crossVectors(side,fwd).normalize();
+      q.copy(cam.quaternion);
+      const sweep=ease(Math.min(1,k/.32)),fade=k<.5?1:1-ease((k-.5)/.5),L=9*sc,Wd=.55*sc;
+      blades.forEach((b,i)=>{
+        const ang=(i?-1:1)*.56;axis.copy(side).multiplyScalar(Math.cos(ang)).addScaledVector(up,Math.sin(ang));
+        // each blade slides along its own axis from off-frame to centred on the victim
+        b.position.copy(target).addScaledVector(axis,(i?1:-1)*(1-sweep)*L*1.1).addScaledVector(fwd,-.4*sc);
+        b.quaternion.copy(q);b.rotateZ(ang);b.scale.set(L,Wd*(.6+.4*fade),1);
+        b.material.uniforms.uColor.value.set(color);b.material.uniforms.uOp.value=fade;});
+      const bk=(k-.28)/.4;burst.visible=bk>0&&bk<1;
+      if(burst.visible){burst.position.copy(target).addScaledVector(fwd,-.6*sc);burst.scale.setScalar((1.5+5*ease(bk))*sc);
+        burst.material.opacity=1-bk;burst.material.color.set(color).lerp(new THREE.Color(0xffffff),.5);}
+      const sk=(k-.3)/.7;sparks.visible=sk>0&&sk<1;
+      if(sparks.visible){const a=sparks.geometry.attributes.position;
+        seeds.forEach(([u,v,w,z],i)=>{const along=(u*2-1)*L*.45,bl=i%2,ang=(bl?-1:1)*.56;
+          axis.copy(side).multiplyScalar(Math.cos(ang)).addScaledVector(up,Math.sin(ang));
+          const out=(v-.5)*2,d=sk*(1.5+3*w)*sc;
+          const p=target.clone().addScaledVector(axis,along).addScaledVector(up,out*d-sk*sk*2*sc).addScaledVector(side,(z-.5)*d);
+          a.setXYZ(i,p.x,p.y,p.z);});
+        a.needsUpdate=true;sparkMat.opacity=1-sk;sparkMat.color.set(color).lerp(new THREE.Color(0xffffff),.4);}
+    }
+    return {group,set};
+  }
+  // ── the falling star (Super Miracle): a burning head and a long fading
+  // tail drop out of the sky onto the victim
+  function makeComet(){
+    const group=new THREE.Group();group.name='ArkComet';group.visible=false;
+    const glow=glowTexture(),mk=(c,o=1)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:c,transparent:true,opacity:o,
+      blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));s.renderOrder=19;group.add(s);return s;};
+    const head=mk(0xfff6d8),aura=mk(0x8fe0ff,.6),tail=[...Array(26)].map((_,i)=>mk(i<6?0xffe39a:0x8fe0ff,.85*(1-i/26)));
+    const a=new THREE.Vector3(),b=new THREE.Vector3(),p=new THREE.Vector3(),side=new THREE.Vector3(),fwd=new THREE.Vector3();
+    function set({u=0,target,camera:cam,sc=1}={}){
+      if(!target||!cam||u<=0||u>=1){group.visible=false;return;}
+      group.visible=true;
+      cam.getWorldDirection(fwd);side.crossVectors(fwd,cam.up).normalize();
+      a.copy(target).addScaledVector(cam.up,11*sc).addScaledVector(side,-5*sc).addScaledVector(fwd,4*sc);
+      b.copy(target);
+      const e=u*u;p.lerpVectors(a,b,e);
+      head.position.copy(p);head.scale.setScalar((1.2+1.8*u)*sc);aura.position.copy(p);aura.scale.setScalar((3+4*u)*sc);
+      tail.forEach((s,i)=>{const t=Math.max(0,e-(i+1)*.022);s.position.lerpVectors(a,b,t);s.scale.setScalar((1.4-i*.04)*sc*(1+u));});
+    }
+    return {group,set};
+  }
+  return Object.freeze({scene,camera,update,hide,prewarm,makeStrike,makeBlades,makeComet});
 }
 return Object.freeze({create,BAND,FLIGHT,rockGeometry,makeEarth,makeEarthShow});
 });

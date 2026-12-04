@@ -90,7 +90,7 @@ Image.fromarray((np.clip(day,0,1)*255).astype(np.uint8)).save('assets/earth-day.
 # ── clouds: banded by latitude (storm tracks, ITCZ), swirly fBm
 c=fbm(W,H,7,4,9)*.65+fbm(W,H,5,14,10)*.35
 band=.55+.25*np.exp(-((alat-55)/12)**2)+.18*np.exp(-((alat-6)/7)**2)-.2*np.exp(-((alat-25)/8)**2)
-cl=np.clip((c*band-.33)*3.2,0,1)**1.3
+cl=np.clip((c*band-.27)*3.0,0,1)**1.2
 a=(cl*235).astype(np.uint8)
 rgba=np.dstack([np.full((H,W),255,np.uint8)]*3+[a])
 Image.fromarray(rgba,'RGBA').save('assets/earth-clouds.webp',quality=82,method=6)

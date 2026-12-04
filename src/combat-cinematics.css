@@ -757,3 +757,5 @@
 /* with the 3D arena on, the volley (Gold art wave, Shark barrage) is rendered
    in 3D by art-stage.js; the flat band stays as the no-3D fallback */
 .combat-battlefield:has(.combat-fighter[data-3d-visible]) :is(.ark-gc-wave,.ark-barrage){display:none!important}
+/* the X of light and the Super Miracle's falling star are 3D with the arena on */
+.combat-battlefield:has(.combat-fighter[data-3d-visible]) :is(.ark-gc-cross,.ark-xslash,.ark-falling-star){display:none!important}

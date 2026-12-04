@@ -589,6 +589,11 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   the CSS globe is the fallback). Arena boulders and ruins rubble are
   `boulder()` in forest-arena.js (art-stage rocks with a grit texture and
   scree). Volley pools and strike meshes are compiled in `prewarm`.
+  `makeBlades()` = the X of light in 3D (Gold art cross beat, gold; Super
+  Miracle X-slash, cyan): two tapered additive blades sweep along their own
+  axes through the victim's chest, burst + sparks; `makeComet()` = the Super
+  Miracle's falling star (head, aura, tail). Their DOM versions
+  (`.ark-gc-cross`, `.ark-xslash`, `.ark-falling-star`) are the no-3D fallback.
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

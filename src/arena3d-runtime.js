@@ -1471,7 +1471,7 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
   let mirStage=null,mirPillar=null,mirLoom=null,mirBlast=null,goldOrbs=null;
   // The volley stage (art-stage.js): sculpted golden boulders, thunder
   // crescents and schools of our own shark model across a streak band.
-  let volStage=null,artStrike=null;
+  let volStage=null,artStrike=null,artBlades=null,artComet=null;
   function artStage(){
     if(!volStage&&THREE&&window.NoahsArtStage){
       try{volStage=window.NoahsArtStage.create(THREE,{model:id=>loaded[id]});}
@@ -1556,6 +1556,21 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
         artStrike.set({kind:view.gold.wave,k:view.gold.k,target:tgt,camera:filmCamera||camera,sc,wave:gp==='cross'?1:0,time});
       }
     }else artStrike?.set({});
+    // the X of light (Gold art cross beat; Super Miracle's cyan X-slash) and
+    // the Super Miracle's falling star, in 3D on the victim
+    const xk=gp==='cross'?view.gold.k:(view?.xslash>0?1-view.xslash:0),starU=view?.star||0;
+    if((xk>0||starU>0)&&defender){
+      const vs=artStage();
+      if(vs&&!artBlades){artBlades=vs.makeBlades();artComet=vs.makeComet();scene.add(artBlades.group,artComet.group);}
+      if(artBlades){
+        const c=defender.joint?.get('RigSpine2')||defender.joint?.get('RigChest');
+        const sc=(cinematics.SOLO_SCALE?.[defender.id]||1)*fit;
+        const tgt=c?c.getWorldPosition(new THREE.Vector3()):defender.pivot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1*sc,0));
+        const cam=filmCamera||camera;
+        artBlades.set({k:xk,target:tgt,camera:cam,sc,color:gp==='cross'?0xffd25a:0x6ff0ff});
+        artComet.set({u:starU,target:tgt,camera:cam,sc});
+      }
+    }else{artBlades?.set({});artComet?.set({});}
     if(mirBlast){
       const b=view?.blast||0,type=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)).miracleType:null;
       if(b>0&&type&&defender){
@@ -2837,9 +2852,12 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
         for(const kd of kinds)vs.update({kind:kd,k:.5,dir:1,time:0});
         if(!artStrike){artStrike=vs.makeStrike();scene.add(artStrike.group);}
         artStrike.prewarm([...kinds].filter(kd=>kd!=='barrage'));
+        if(!artBlades){artBlades=vs.makeBlades();artComet=vs.makeComet();scene.add(artBlades.group,artComet.group);}
+        for(const g of [artBlades.group,artComet.group]){g.visible=true;g.traverse(o=>{o.visible=true;});}
         artStrike.group.visible=true;artStrike.group.traverse(o=>{if(o!==artStrike.group&&!o.visible){o.visible=true;o.userData.__warm=1;}});
         renderer.compile(scene,cam);
         artStrike.group.traverse(o=>{if(o.userData.__warm){o.visible=false;delete o.userData.__warm;}});artStrike.group.visible=false;
+        artBlades.set({});artComet.set({});
         const hid=[];vs.scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true;}});
         renderer.compile(vs.scene,vs.camera);for(const o of hid)o.visible=false;vs.hide();
       });
