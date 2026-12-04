@@ -491,18 +491,43 @@
       t.position.set(x,-.04,z);t.rotation.y=r()*Math.PI;root.add(t);
     }
     // weathered boulders, low and far, flat-shaded
-    const rockMat=new THREE.MeshLambertMaterial({color:0x4e4640,flatShading:true});
     for(let i=0;i<9;i++){
-      const sz=.9+r()*1.9,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(sz,1),rockMat);
-      const [x,z]=far(17,32);
-      rock.position.set(x,sz*.3,z);rock.rotation.set(r()*3,r()*3,r()*3);rock.scale.y=.55;
-      rock.castShadow=shadows;rock.receiveShadow=shadows;root.add(rock);
+      const sz=.9+r()*1.9,[x,z]=far(17,32);
+      boulder(THREE,root,r,{x,z,size:sz,color:0x6a6058,shadows,flat:.62,scree:2+Math.floor(r()*3)});
     }
     scene.add(root);
     scene.fog=new THREE.Fog(0x9fb4c8,40,120);
     return root;
   }
 
+  // Sculpted rocks (2026-12-04): a noise-displaced, split-faced boulder from
+  // art-stage.js with darkened hollows and a gritty stone skin, sitting
+  // half-buried with a little scree at its foot. Falls back to the old
+  // flat-shaded solid when art-stage.js is not loaded.
+  function gritCanvas(){
+    const n=fbm(0x9e7,16,4),fine=fbm(0x51d,64,2),r=rng(0x33);
+    const c=paint(256,256,(u,v)=>{const k=.72+.45*(n(u,v)-.5)+.3*(fine(u,v)-.5);const lich=smooth(.68,.8,n(u*1.7+.3,v*1.7));
+      return [mix(200*k,150*k,lich),mix(196*k,160*k,lich),mix(188*k,110*k,lich)];});
+    const g=c.getContext('2d');for(let i=0;i<2600;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.18)':'rgba(0,0,0,.25)';g.fillRect(r()*256,r()*256,1,1);}
+    return c;
+  }
+  let gritTex=null;
+  function rockMesh(THREE,seed,size,color,{detail=3}={}){
+    const art=window.NoahsArtStage;
+    if(!art?.rockGeometry)return new THREE.Mesh(new THREE.DodecahedronGeometry(size,1),new THREE.MeshLambertMaterial({color,flatShading:true}));
+    if(!gritTex)gritTex=texture(THREE,gritCanvas(),{wrap:true,repeat:2});
+    const m=new THREE.Mesh(art.rockGeometry(THREE,seed,detail),new THREE.MeshLambertMaterial({color,map:gritTex,vertexColors:true}));
+    m.scale.setScalar(size);return m;
+  }
+  function boulder(THREE,root,r,{x,z,size,color,shadows,flat=.6,scree=3}){
+    const b=rockMesh(THREE,Math.floor(r()*1e6),size,color);
+    b.scale.y*=flat;b.position.set(x,size*flat*.35,z);b.rotation.y=r()*6.28;b.rotation.x=(r()-.5)*.3;b.rotation.z=(r()-.5)*.3;
+    b.castShadow=shadows;b.receiveShadow=shadows;root.add(b);
+    for(let i=0;i<scree;i++){const s=size*(.12+r()*.16),a=r()*6.28,d=size*(.9+r()*.5);
+      const c=rockMesh(THREE,Math.floor(r()*1e6),s,color,{detail:1});c.scale.y*=.7;
+      c.position.set(x+Math.cos(a)*d,s*.25,z+Math.sin(a)*d*.7);c.rotation.set(r()*3,r()*3,r()*3);c.receiveShadow=shadows;root.add(c);}
+    return b;
+  }
   // ───────── per-bout arenas (2026-12-03, from the user's playlist, Brown
   // Bear y36Y_Ue2Pr0: bout 1 grassland, bout 2 a city street 120–200 s, the
   // final bout ancient ruins under a sepia sky 252–300 s). Layout and mood
@@ -738,8 +763,8 @@
       if(r()<.6)column(x,z,1+r()*3.5,{broken:true,rad:.7});
       else{const d=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,1.2+r()*1.4,14),marble);d.rotation.set(0,r()*3,Math.PI/2);
         d.position.set(x,.68,z);d.receiveShadow=shadows;root.add(d);}}
-    for(let i=0;i<14;i++){const sz=.3+r()*.8,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(sz,0),marble);
-      const x=(r()<.5?-1:1)*(18+r()*20),z=-30+r()*34;rock.position.set(x,sz*.3,z);rock.rotation.set(r()*3,r()*3,r()*3);root.add(rock);}
+    for(let i=0;i<14;i++){const sz=.3+r()*.8,x=(r()<.5?-1:1)*(18+r()*20),z=-30+r()*34;
+      boulder(THREE,root,r,{x,z,size:sz,color:0xcfc4b0,shadows,flat:.75,scree:1+Math.floor(r()*2)});}
     scene.add(root);
     scene.fog=new THREE.Fog(0x9a8a76,34,112);
     return root;

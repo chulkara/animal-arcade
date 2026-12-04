@@ -525,7 +525,7 @@
   background-size:220px 220px,300px 300px,260px 260px,340px 340px,280px 280px,240px 240px,320px 320px,200px 200px,100% 100%;
   animation:ark-champ-world 3s 2.6s ease-in-out forwards}
 .game .ark-champ-globe{width:min(42vmin,380px);aspect-ratio:1;border-radius:50%;display:block;
-  background:url(../assets/globe-map.webp) 0 0/auto 100% repeat-x;
+  background:url(../assets/earth-day.webp?v=20261204a) 0 0/auto 100% repeat-x;
   box-shadow:inset -3.2vmin -2.4vmin 5vmin rgba(0,0,20,.75),inset 1.2vmin 1vmin 3vmin rgba(255,255,255,.25),0 0 6vmin rgba(120,180,255,.45);
   animation:ark-champ-spin 6s linear infinite}
 .game .ark-champ-world b{font:900 clamp(30px,4.2vw,60px)/1 var(--ark-round);color:#ffd23a;-webkit-text-stroke:8px #2a1000;paint-order:stroke fill}
@@ -536,3 +536,13 @@
 @keyframes ark-champ-spin{from{background-position:0 0}to{background-position:calc(min(42vmin,380px)*-2) 0}}
 @keyframes ark-champ-hide{to{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.game .ark-champ-globe{animation:none}}
+/* with the 3D arena on, the champion's world is rendered in 3D (art-stage
+   makeEarthShow); the DOM layer keeps only its words and a black dip that
+   covers the cut into space and back */
+.game .ark-reference-layout:has(.combat-fighter[data-3d-visible]) .ark-champ-world{background:none;justify-content:flex-end;padding-bottom:9vh;
+  animation:ark-champ-world3d 3s 2.6s linear forwards}
+.game .ark-reference-layout:has(.combat-fighter[data-3d-visible]) .ark-champ-globe{display:none}
+.game .ark-reference-layout:has(.combat-fighter[data-3d-visible]) .ark-champion::before{content:'';position:absolute;inset:0;background:#000;opacity:0;
+  animation:ark-champ-dip 3.3s 2.45s linear forwards}
+@keyframes ark-champ-world3d{0%,10%{opacity:0}22%{opacity:1}88%{opacity:1}96%,100%{opacity:0}}
+@keyframes ark-champ-dip{0%{opacity:0}9%{opacity:1}17%{opacity:0}84%{opacity:0}92%{opacity:1}100%{opacity:0}}

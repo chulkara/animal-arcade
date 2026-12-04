@@ -569,6 +569,26 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
   with `.ark-champion` (Brown Bear 512–540 s flow): "Great job!" / "Champion of
   the Ark!" over the held winner, then our globe among the stars with RUN
   CLEAR!; the finish panel waits 5.6 s (`.is-after-champion`).
+- 3D pass (2026-12-04, user: "replace the 2D cartoon bits with 3D models"):
+  `src/art-stage.js` (`NoahsArtStage`). The VOLLEY stage renders instead of
+  the arena in a Gold art's `wave` beat and the Shark barrage (runtime
+  `volleyOf`/`artStage`): a shader speed-streak band (`BAND` colours per
+  volley) with sculpted golden boulders (`rockGeometry`: noise-displaced,
+  split-faced, vertex-darkened hollows), bevelled thunder crescents with live
+  lightning ribbons, or schools of CLONES OF OUR SHARK MODEL in a gold / steel
+  coat over its own skin texture, each swimming its Swim clip. `makeStrike()`
+  flies the same art into the victim in the ARENA during the `hit` and
+  `cross` beats (boulders shatter into chips, flash on impact). The flat DOM
+  bands stay as the no-3D fallback (hidden under `[data-3d-visible]`).
+  OUR EARTH: `assets/earth-day.webp` + `earth-clouds.webp`, baked by
+  `scripts/build-earth.py` from our own `globe-map.webp` (land shapes) with
+  generated biomes, relief shading, shallows, ice and clouds; `makeEarth`
+  (planet + cloud shell + Fresnel atmosphere) is the Falling Star miracle's
+  world, and `makeEarthShow` renders the champion ending's world in 3D
+  (runtime `championK`, timed off the DOM ending; a black dip covers the cuts;
+  the CSS globe is the fallback). Arena boulders and ruins rubble are
+  `boulder()` in forest-arena.js (art-stage rocks with a grit texture and
+  scree). Volley pools and strike meshes are compiled in `prewarm`.
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 

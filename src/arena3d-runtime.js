@@ -1469,6 +1469,40 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
   // pillar of light from the attacker, and the phenomenon looming in the
   // arena sky over the victim. Built on first use (and in prewarm).
   let mirStage=null,mirPillar=null,mirLoom=null,mirBlast=null,goldOrbs=null;
+  // The volley stage (art-stage.js): sculpted golden boulders, thunder
+  // crescents and schools of our own shark model across a streak band.
+  let volStage=null,artStrike=null;
+  function artStage(){
+    if(!volStage&&THREE&&window.NoahsArtStage){
+      try{volStage=window.NoahsArtStage.create(THREE,{model:id=>loaded[id]});}
+      catch(err){console.warn('[arena3d] volley stage unavailable',err);volStage=false;}
+    }
+    return volStage||null;
+  }
+  // the champion ending's world (art-stage makeEarthShow), timed off the
+  // DOM ending's own clock: its black dip covers the cut both ways
+  let champShow=null,champT0=0;
+  const CHAMP_WORLD=[2.75,5.45];
+  function earthShow(){
+    if(champShow===null&&THREE&&window.NoahsArtStage?.makeEarthShow){
+      try{champShow=window.NoahsArtStage.makeEarthShow(THREE);}catch(err){console.warn('[arena3d] earth unavailable',err);champShow=false;}
+    }
+    return champShow||null;
+  }
+  function championK(){
+    const el=document.querySelector('.ark-reference-layout[data-vic-controls="1"] .ark-champion');
+    if(!el){champT0=0;return null;}
+    const now=performance.now();if(!champT0)champT0=now;
+    const t=(now-champT0)/1000;
+    return t>=CHAMP_WORLD[0]&&t<CHAMP_WORLD[1]?(t-CHAMP_WORLD[0])/(CHAMP_WORLD[1]-CHAMP_WORLD[0]):null;
+  }
+  function volleyOf(view){
+    if(!view||!sequence?.event)return null;
+    const dir=sequence.event.attacker===0?1:-1;
+    if(view.gold?.phase==='wave'&&view.gold.wave)return {kind:view.gold.wave,k:view.gold.k,dir};
+    if(view.barrage>0&&view.barrage<1)return {kind:'barrage',k:view.barrage,dir};
+    return null;
+  }
   function miracleStage(){
     if(!mirStage&&THREE&&window.NoahsMiracleStage){
       try{mirStage=window.NoahsMiracleStage.create(THREE);}catch(err){console.warn('[arena3d] miracle stage unavailable',err);mirStage=false;}
@@ -1510,6 +1544,18 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
         goldOrbs.set(ob,at.clone().add(new THREE.Vector3(0,.15*sc,.55*sc)),at.clone().add(new THREE.Vector3(0,.15*sc,-.55*sc)),sc,time);
       }
     }else goldOrbs?.set(0);
+    // the art striking the victim in the arena (Gold art hit + cross beats)
+    const gp=view?.gold?.phase;
+    if((gp==='hit'||gp==='cross')&&defender){
+      const vs=artStage();
+      if(vs&&!artStrike){artStrike=vs.makeStrike();scene.add(artStrike.group);}
+      if(artStrike){
+        const c=defender.joint?.get('RigSpine2')||defender.joint?.get('RigChest');
+        const sc=(cinematics.SOLO_SCALE?.[defender.id]||1)*fit;
+        const tgt=c?c.getWorldPosition(new THREE.Vector3()):defender.pivot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1*sc,0));
+        artStrike.set({kind:view.gold.wave,k:view.gold.k,target:tgt,camera:filmCamera||camera,sc,wave:gp==='cross'?1:0,time});
+      }
+    }else artStrike?.set({});
     if(mirBlast){
       const b=view?.blast||0,type=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)).miracleType:null;
       if(b>0&&type&&defender){
@@ -2670,7 +2716,16 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
     if(!forestfallOverlayOpen){
       // the phenomenon set piece owns the screen in its sky/strike beats
       const ph=lastSoloView?.phenomenon&&lastSoloView.mir?miracleStage():null;
-      if(ph){
+      // the volley: a Gold art's wave beat or the Shark barrage, in 3D
+      const vol=!ph?volleyOf(lastSoloView):null,vs=vol?artStage():null;
+      const champ=championK(),es=champ!=null?earthShow():null;
+      if(es){
+        es.update({k:champ,time:time||0,aspect:renderer.domElement.width/Math.max(1,renderer.domElement.height)});
+        renderer.render(es.scene,es.camera);
+      }else if(vs&&vs.update({...vol,aspect:renderer.domElement.width/Math.max(1,renderer.domElement.height),time:time||0})){
+        if(lastSoloView.shake&&!reduced())vs.camera.position.x=lastSoloView.shake*.3;else vs.camera.position.x=0;
+        renderer.render(vs.scene,vs.camera);
+      }else if(ph){
         const c=renderer.domElement;
         ph.update({...lastSoloView.mir,aspect:c.width/Math.max(1,c.height),time:time||0});
         if(lastSoloView.shake&&!reduced())ph.camera.position.x+=lastSoloView.shake*1.2;
@@ -2774,6 +2829,20 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
       setStage(0,'red');
       for(const o of [glint,impactStar,impactRing,blob,fireVoid,mirPillar?.group,mirLoom?.sprite,mirBlast?.group,goldOrbs?.group])if(o)o.visible=false;
       step(()=>{for(const a of actors)snapPortrait(a);});
+      // the volley stage: build and compile every volley these two can throw
+      step(()=>{
+        const vs=artStage();if(!vs)return;
+        const kinds=new Set();
+        for(const a of actors){const w=cinematics.GOLD_ARTS?.[a?.id]?.wave;if(w)kinds.add(w);if(a?.id==='shark')kinds.add('barrage');}
+        for(const kd of kinds)vs.update({kind:kd,k:.5,dir:1,time:0});
+        if(!artStrike){artStrike=vs.makeStrike();scene.add(artStrike.group);}
+        artStrike.prewarm([...kinds].filter(kd=>kd!=='barrage'));
+        artStrike.group.visible=true;artStrike.group.traverse(o=>{if(o!==artStrike.group&&!o.visible){o.visible=true;o.userData.__warm=1;}});
+        renderer.compile(scene,cam);
+        artStrike.group.traverse(o=>{if(o.userData.__warm){o.visible=false;delete o.userData.__warm;}});artStrike.group.visible=false;
+        const hid=[];vs.scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true;}});
+        renderer.compile(vs.scene,vs.camera);for(const o of hid)o.visible=false;vs.hide();
+      });
     }catch(err){console.warn('[arena3d] prewarm skipped',err);}
   }
   // Bundled models (the shark) load themselves: once a 3D arena exists (the
@@ -3085,6 +3154,8 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
       done:bearReview.done,index:bearReview.index,countdown:bearReview.countdown
     }:null,
     getClipDuration:(index,move)=>nativeLength({attacker:index,move}),
+    // the film's current staging (render harness / review)
+    soloView:()=>lastSoloView,
     // Where the victim is on screen (0–1), so the damage number pops on it.
     getHitAnchor:()=>{
       if(!sequence||!filmCamera)return null;

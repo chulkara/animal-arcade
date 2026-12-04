@@ -754,3 +754,6 @@
 .ark-barrage i svg{width:100%;height:100%;overflow:visible;transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){.ark-barrage{display:none}}
 .game.reduce-motion .ark-barrage{display:none}
+/* with the 3D arena on, the volley (Gold art wave, Shark barrage) is rendered
+   in 3D by art-stage.js; the flat band stays as the no-3D fallback */
+.combat-battlefield:has(.combat-fighter[data-3d-visible]) :is(.ark-gc-wave,.ark-barrage){display:none!important}

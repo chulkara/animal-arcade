@@ -179,10 +179,13 @@ function create(THREE){
   // ── FALLING STAR: our world from space, a comet comes down on it ──────
   function buildStarfall(){
     const g=new THREE.Group();
-    const planet=new THREE.Mesh(new THREE.SphereGeometry(10,48,32),new THREE.MeshPhongMaterial({map:tex(planetCanvas()),shininess:18,specular:0x335577}));
-    const clouds=new THREE.Mesh(new THREE.SphereGeometry(10.18,48,32),new THREE.MeshLambertMaterial({map:tex(cloudsCanvas(5)),transparent:true,depthWrite:false}));
-    const halo=sprite(glowT,0x5aa8ff,add,.55);halo.scale.setScalar(30);
-    planet.rotation.z=.32;g.add(halo,planet,clouds);
+    // our Earth (art-stage.js makeEarth: baked day map, clouds, atmosphere);
+    // the painted canvas planet stays as the fallback
+    const earth=typeof window!=='undefined'&&window.NoahsArtStage?.makeEarth?window.NoahsArtStage.makeEarth(THREE,{radius:10}):null;
+    const planet=earth?earth.userData.planet:new THREE.Mesh(new THREE.SphereGeometry(10,48,32),new THREE.MeshPhongMaterial({map:tex(planetCanvas()),shininess:18,specular:0x335577}));
+    const clouds=earth?earth.userData.clouds:new THREE.Mesh(new THREE.SphereGeometry(10.18,48,32),new THREE.MeshLambertMaterial({map:tex(cloudsCanvas(5)),transparent:true,depthWrite:false}));
+    const halo=sprite(glowT,0x5aa8ff,add,earth?.3:.55);halo.scale.setScalar(earth?26:30);
+    if(earth)g.add(halo,earth);else{planet.rotation.z=.32;g.add(halo,planet,clouds);}
     // the comet: a burning head and a long fading tail of glows
     const comet=new THREE.Group(),head=sprite(glowT,0xfff2c8);head.scale.setScalar(8);comet.add(head);
     const aura=sprite(glowT,0x9fd8ff,add,.6);aura.scale.setScalar(22);comet.add(aura);
