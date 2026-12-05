@@ -40,11 +40,29 @@
       angry:'StandAngry_Breathing_01.FBX',
       // A native roar is optional. Local motion packs have different file
       // names, so we also discover compatible roar/growl/howl FBXs below.
-      roar:'StandHind_Roar_01.FBX'
+      roar:'StandHind_Roar_01.FBX',
+      // the pack's own reactions (2026-12-05 audit of all 90 clips): a tucked
+      // tumble for the launch, a flinch on the ground, a real get-up
+      tumble:'CanonBall.FBX',groundHit:'Hit_Lying_R01.FBX',getup:'Trans_Lying_to_Stand.FBX'
     }),
     // The Moose walks at the lens when it wins, like the Bear.
-    moose:Object.freeze({walk:'Loco_Walk.FBX'})
+    moose:Object.freeze({walk:'Loco_Walk.FBX',
+      tumble:'CanonBall.FBX',groundHit:'Hit_Lying_L01.FBX',getup:'Trans_Lying_to_Stand.FBX'})
   });
+  // Bear and Moose ship with the game (the creator allows redistribution,
+  // user 2026-11-23): the same FBX files the 3D setup takes, fetched from the
+  // site so the arena loads by itself. Embedded preview PNGs in the base FBX
+  // are blanked (same byte length); the game binds its own textures by name.
+  const PACKED=Object.freeze({
+    bear:Object.freeze({dir:'./assets/models/bear/'}),
+    moose:Object.freeze({dir:'./assets/models/moose/'})
+  });
+  function packedFiles(id){
+    const p=PACKED[id],c=REQUIRED[id];if(!p||!c)return [];
+    const clips=new Set([...Object.values(c.motions),...Object.values(OPTIONAL[id]||{})]);
+    if(id==='bear')clips.delete(OPTIONAL.bear.roar);// none in the pack
+    return [p.dir+c.base,...Object.values(c.textures).map(n=>p.dir+n),...[...clips].map(n=>p.dir+'clips/'+n)];
+  }
   // Animals whose model ships with the game (loaded automatically, not from a
   // private pack). The shark: CC-BY 4.0, Mateus Schwaab (THIRD_PARTY_ASSETS.md).
   const BUNDLED=Object.freeze({
@@ -188,6 +206,6 @@
   function settleMs(id,move,nativeMs){
     return Math.max(contactMs(id,move,nativeMs)+400,actionDuration(id,move,nativeMs)+280);
   }
-  return Object.freeze({REQUIRED,OPTIONAL,BUNDLED,AUTHORED,known,MAX_FILE,MAX_TOTAL,basename,planFiles,motionKey,
+  return Object.freeze({REQUIRED,OPTIONAL,BUNDLED,PACKED,packedFiles,AUTHORED,known,MAX_FILE,MAX_TOTAL,basename,planFiles,motionKey,
     battleEvent,contactMs,actionDuration,settleMs});
 });

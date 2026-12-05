@@ -41,3 +41,8 @@ The assets are licensed third-party work, not original Noah's Arkade models. The
 ## M PLUS Rounded 1c font (replica phase, 2026-12-01)
 - Files: `assets/fonts/m-plus-rounded-1c-latin-800-normal.woff2`, `assets/fonts/m-plus-rounded-1c-latin-900-normal.woff2` (from the `@fontsource/m-plus-rounded-1c` npm package, unmodified).
 - Licence: SIL Open Font License 1.1 — `assets/fonts/MPLUSRounded1c-OFL.txt`.
+
+## Brown Bear and Mountain Moose models and animations (packed 2026-12-05)
+- Source: the user's "Animated Animals 1.0" pack (Bear 1.0, Moose 1.0 + its Cervid Animations), by WildMesh 3D as identified by the user.
+- Use and redistribution in this game confirmed by the user (2026-11-23); the game is non-commercial.
+- Files: `assets/models/bear/` and `assets/models/moose/` (base FBX, the three diffuse textures the game binds, and the animation FBXs it plays). The base FBXs have their embedded preview PNGs blanked in place (same byte length); nothing else was changed. The Moose "Warm" textures are the earlier colour-graded variants from the motion labs.

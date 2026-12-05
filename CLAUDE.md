@@ -676,6 +676,23 @@ above it (−4.6H, y 2.1H, z 1.5H) so its head and shoulders frame the rubble
 and the smoke. Smoke puffs are reborn at the rubble (1.9 s life) so the
 column stays rooted instead of drifting off as a blob.
 
+## Bear + Moose packed with the game (2026-12-05, user: "yes let's do that")
+They no longer need DEV → 3D ARENA SETUP: `NoahsArena3DCore.PACKED`/`packedFiles(id)`
+list `assets/models/{bear,moose}/` (base FBX with its embedded PNGs blanked,
+the three textures, `clips/*.FBX`) and `NoahsArena3DLoader.loadPacked` fetches
+them as Files and runs the same `load()`. The runtime auto-loads them like the
+shark (`autoLoads`); `?no3d` or `window.__arkNoPacked` keeps the 2D arena (the
+smoke tests set it; `options.packed` opts a test back in). The setup panel
+still accepts a folder and replaces the packed model.
+Audit of the full pack (90 bear / 73 moose clips): no roar and no moose attack
+anywhere. New OPTIONAL clips used: `tumble` (CanonBall with its RigPelvis/
+RigRoot tracks dropped = a tuck; the launch still spins the body), `groundHit`
+(Hit_Lying_R01 / L01: a survivor lands into it instead of the death pose) and
+`getup` (Trans_Lying_to_Stand, its first `GETUP_CLIP` 2.9 s over
+`SOLO_MS.getUp`, now 1000 ms) instead of the knockout played backwards.
+Unused but available in the source zip: Death_StandHind_F01, Hit_StandHind_F01,
+Death_Lying, sitting/lying idles, turns, sneak/trot cycles.
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly

@@ -180,7 +180,7 @@ function powerClash(u,{tie=false}={}){
   return Object.freeze({impact,total,done:t>=total,onMarks:true});
 }
 const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:2880+(CLASH_MS.hit-1100),lunge:170,
-  hitStop:110,launchDelay:330,launch:720,land:1500,ret:300,pop:950,koHold:1250,downHold:450,getUp:700,whiteOut:60,impact:240,redFade:400,
+  hitStop:110,launchDelay:330,launch:720,land:1500,ret:300,pop:950,koHold:1250,downHold:450,getUp:1000,whiteOut:60,impact:240,redFade:400,
   // Resurrection: HP drains to 0 on the landing, holds there, then the victim
   // rises as RESURRECTION! erupts and the bar refills (reviveAt).
   reviveHold:600});

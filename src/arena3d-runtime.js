@@ -4,6 +4,9 @@
   'use strict';
   const core=window.NoahsArena3DCore,loader=window.NoahsArena3DLoader;
   const cinematics=window.NoahsCinematicCore;
+  // seconds of the pack's Trans_Lying_to_Stand that carry the get-up (the
+  // rest is the animal settling on all fours)
+  const GETUP_CLIP=2.9;
   const bearReviewCore=window.NoahsBearReviewCore;
   const game=document.getElementById('game'),ui=document.getElementById('ui');
   if(!core||!loader||!game||!ui)return;
@@ -512,9 +515,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       next.reset();next.enabled=true;next.setEffectiveWeight(1);next.timeScale=1;
       actor.staged=null;actor.stagedAction=null;
       if(name==='knockout'&&actor.knockoutLead)next.time=actor.knockoutLead;
-      const oneShot=!['idle','run','walk','breathing','jump','victory','angry','swimFast'].includes(name);
+      const oneShot=!['idle','run','walk','breathing','jump','victory','angry','swimFast','tumble'].includes(name);
       next.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);
-      next.clampWhenFinished=name==='knockout'||name==='roar';
+      next.clampWhenFinished=['knockout','roar','groundHit','getup'].includes(name);
       next.fadeIn(fadeSeconds).play();
       actor.current=next;actor.currentKey=name;
     };
@@ -2276,15 +2279,26 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // The knockout lands when the loser's pelvis actually reaches the
     // ground in the native death clip — read from the live skeleton, so the
     // thud/dust/shake match whatever clip and rig are loaded.
+    // the launch: the victim tucks into the pack's tumble while it flies
+    if(sequence.solo&&timing?.solo&&!sequence.tumbled&&sequence.elapsed>=timing.launchAt&&
+       sequence.elapsed<timing.landAt&&defender?.asset?.clips?.tumble&&!reduced()){
+      sequence.tumbled=true;defender.native('tumble',.1);
+    }
     if(sequence.solo&&timing?.solo&&sequence.thumpAt==null&&sequence.elapsed>=timing.landAt){
       sequence.thumpAt=sequence.elapsed;
       sequence.thumpX=defender?.pivot.position.x??0;
       sequence.noDirt=timing.crashAt!=null;
       if(sequence.noDirt&&!reduced())window.NoahsAudio?.cue('miracleBoom');
       if(defender){
-        // Body-first: straight into the lying end of the knockout clip.
-        defender.currentKey=null;defender.native('knockout',0);
-        if(defender.current){const d=defender.current.getClip().duration;defender.current.time=Math.max(0,d-.04);}
+        // Body-first: a survivor lands lying and flinches on the ground (the
+        // pack's own Hit_Lying), a knockout straight into the death pose.
+        defender.currentKey=null;
+        if(!event.knockout&&defender.asset?.clips?.groundHit&&defender.asset?.clips?.getup){
+          defender.native('groundHit',0);
+        }else{
+          defender.native('knockout',0);
+          if(defender.current){const d=defender.current.getClip().duration;defender.current.time=Math.max(0,d-.04);}
+        }
       }
       if(!reduced())window.NoahsAudio?.cue('thud');
     }
@@ -2304,9 +2318,17 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // Get up by playing the knockout fall backwards (a crossfade from the
       // lying pose to idle squashed the body flat), then settle into idle.
       const ko=defender?.currentKey==='knockout'?defender.current:null;
-      if(ko){ko.paused=false;ko.enabled=true;ko.clampWhenFinished=true;ko.setLoop(THREE.LoopOnce,1);
+      if(defender?.currentKey==='groundHit'&&defender.asset?.clips?.getup){
+        // the pack's real get-up (lying on its side → on all fours), its
+        // first GETUP_CLIP seconds played over SOLO_MS.getUp
+        defender.native('getup',.12);
+        if(defender.current){defender.current.timeScale=GETUP_CLIP/(cinematics.SOLO_MS.getUp/1000);sequence.risingUp=defender.current;}
+      }else if(ko){ko.paused=false;ko.enabled=true;ko.clampWhenFinished=true;ko.setLoop(THREE.LoopOnce,1);
         ko.timeScale=-Math.max(1,ko.getClip().duration/(cinematics.SOLO_MS.getUp/1000));ko.play();sequence.rising=ko;}
       else defender?.native('idle',.25);
+    }
+    if(sequence.risingUp&&sequence.risingUp.time>=GETUP_CLIP-.02){
+      sequence.risingUp=null;defender?.native('idle',.25);
     }
     if(sequence.rising&&sequence.rising.time<=.03){
       sequence.rising=null;defender?.native('idle',.12);
@@ -2870,8 +2892,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const battlefield=ui.querySelector('.combat-battlefield'),s=state();
     if(!battlefield||!s)return;
     const ids=(s.animals||[]).map(a=>a?.id).filter(Boolean);
-    if(renderer||ids.every(id=>core.BUNDLED?.[id]))
-      for(const id of ids)if(core.BUNDLED?.[id]&&!loaded[id])ensureBundled(id);
+    if(renderer||ids.every(autoLoads))
+      for(const id of ids)if(autoLoads(id)&&!loaded[id])ensureBundled(id);
     if(renderer&&layer){
       if(battlefield!==stage){stage=battlefield;stage.append(layer);fitStage();}
       let changed=force;
@@ -2979,14 +3001,19 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   // Bundled models (the shark) load themselves: once a 3D arena exists (the
   // player imported a pack) or when every fighter in the duel is bundled.
   const bundling={};
+  // Bear/Moose load themselves too (packed with the game); ?no3d or
+  // window.__arkNoPacked keeps the 2D arena (CI smoke tests, slow machines).
+  function packedOff(){return Boolean(window.__arkNoPacked)||/[?&]no3d\b/.test(location.search);}
+  function autoLoads(id){return Boolean(core.BUNDLED?.[id])||(Boolean(core.PACKED?.[id])&&!packedOff());}
   async function ensureBundled(id){
-    if(loaded[id]||bundling[id]||!core.BUNDLED?.[id]||!loader.loadBundled)return;
+    const packed=!core.BUNDLED?.[id];
+    if(loaded[id]||bundling[id]||!autoLoads(id)||!(packed?loader.loadPacked:loader.loadBundled))return;
     bundling[id]=true;
     try{
-      const result=await loader.loadBundled(id,status);
+      const result=await (packed?loader.loadPacked(id,status):loader.loadBundled(id,status));
       loaded[id]=result;
       await createScene();
-      status(label(id)+' ready (bundled model, CC BY 4.0 Mateus Schwaab).');
+      status(label(id)+(packed?' ready.':' ready (bundled model, CC BY 4.0 Mateus Schwaab).'));
       const el=panel?.querySelector('[data-ark3d-loaded="'+id+'"]');if(el)el.textContent='READY · BUNDLED';
       syncScene(true);
       window.dispatchEvent(new CustomEvent('arkade:forestfall-assetschange'));

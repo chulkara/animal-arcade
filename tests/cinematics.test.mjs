@@ -89,7 +89,8 @@ test('reel input, storyboard, model camera and sound scripts are wired after the
  assert.ok(ui.includes('ark-reel-lamps'));
  assert.ok(model.includes('cinematics.camera(event,time,nativeLength(event))'));
  assert.ok(model.includes("defender?.native(sequence.solo||!event.knockout?'hit':'knockout')"));
- assert.ok(model.includes("defender.currentKey=null;defender.native('knockout',0);"),'film victims land body-first, lying (no crossfade from the standing hit pose)');
+ assert.ok(model.includes("defender.native('knockout',0);")&&model.includes("defender.native('groundHit',0);"),'film victims land body-first, lying (no crossfade from the standing hit pose)');
+ assert.ok(model.includes("defender.native('getup',.12);"),'survivors with the full pack use its real get-up');
  assert.ok(model.includes("ko.timeScale=-Math.max("),'survivors get back up: the knockout fall played backwards');
  assert.ok(audio.includes("case 'cinemaMiracle'"));
  assert.ok(audio.includes("case 'cinemaVictory'"));

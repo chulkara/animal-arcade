@@ -12,6 +12,8 @@ const failures=[];
 
 async function run(name,dimensions,steps,options={}){
   const context=await browser.newContext({viewport:dimensions,deviceScaleFactor:1,reducedMotion:options.reducedMotion||'reduce'});
+  // the packed Bear/Moose (~90 MB of FBX) stay out of the 2D layout checks
+  if(!options.packed)await context.addInitScript(()=>{window.__arkNoPacked=true;});
   const page=await context.newPage();
   // Developer tools sit in a DEV drawer (closed by default); tests that use
   // them open it the way a person would, via its toggle.

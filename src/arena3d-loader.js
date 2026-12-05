@@ -98,7 +98,10 @@
             return boneNames.has(name)||model.getObjectByName(name);
           });
           if(!usable.length)throw Error(id+' motion '+file.name+' does not bind to the model skeleton');
-          clips[name]=clip;
+          // the tumble is a tuck, not a somersault: the launch spins the body,
+          // so its own pelvis/root travel and roll are dropped
+          clips[name]=name==='tumble'?new THREE.AnimationClip('tumble',clip.duration,
+            clip.tracks.filter(t=>!/^Rig(Pelvis|Root)\./.test(t.name))):clip;
           motionFiles[name]=file.name;
         }catch(error){
           if(!optional)throw error;
@@ -197,5 +200,19 @@
       }
     };
   }
-  window.NoahsArena3DLoader=Object.freeze({getDeps,load,loadBundled});
+  // Bear/Moose packed with the game: fetch the same files the 3D setup
+  // takes and hand them to load() as Files, so one path parses both.
+  async function loadPacked(id,notify=()=>{}){
+    const core=window.NoahsArena3DCore,urls=core?.packedFiles?.(id)||[];
+    if(!urls.length)throw Error('No packed model for '+id);
+    notify('Loading the '+id+' model…');
+    const files=await Promise.all(urls.map(async url=>{
+      const r=await fetch(encodeURI(url));
+      if(!r.ok){if(/\/clips\//.test(url))return null;throw Error('Missing '+url+' ('+r.status+')');}
+      return new File([await r.blob()],url.split('/').pop());
+    }));
+    const result=await load(id,files.filter(Boolean),notify);
+    return Object.assign(result,{packed:true});
+  }
+  window.NoahsArena3DLoader=Object.freeze({getDeps,load,loadBundled,loadPacked});
 })();
