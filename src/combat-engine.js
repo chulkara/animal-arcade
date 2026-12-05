@@ -378,7 +378,31 @@
     return n;
   }
   const STREAK_GLOW=2; // from this many consecutive hits the animal glows between strikes
-  return Object.freeze({createBattle,hitStreak,STREAK_GLOW,TECHNIQUES,POWERS,FACES,BASE_HP,ATTACK_NAMES,STAT_STEP,EFFECT_KINDS,cleanEffects,
+  // Is player p's trait in effect? hp overrides the animals' health (the HUD
+  // asks with pre-hit numbers while a film still holds the drain).
+  function traitOn(state,p,hp=null){
+    const a=state?.animals?.[p],o=state?.animals?.[1-p],ps=a&&PASSIVES[a.id];
+    if(!ps)return false;
+    const h=hp?hp[p]:a.hp,oh=hp?hp[1-p]:o.hp;
+    if(ps.id==='desperation')return h>0&&h<=a.maxHp*ps.below;
+    if(ps.id==='bloodthirst')return oh>0&&oh<o.maxHp*ps.below;
+    return Boolean(state.allBig?.[p]);
+  }
+  // The traits the latest hit woke up (off before it, on after): the arcade's
+  // aura bursts into flame at this moment, between the film and the next round.
+  function traitAwakens(state){
+    const e=state?.lastEvent;
+    if(e?.kind!=='HIT'||state.phase!=='RESULT'||!state.animals)return [];
+    const now=state.animals.map(a=>a.hp),before=[...now];
+    if(typeof e.hpBefore==='number')before[e.defender]=e.hpBefore;
+    return [0,1].filter(p=>{
+      if(state.animals[p].hp<=0)return false;
+      const ps=PASSIVES[state.animals[p].id];
+      if(ps?.id==='surge')return e.surge?.player===p;
+      return traitOn(state,p)&&!traitOn(state,p,before);
+    });
+  }
+  return Object.freeze({createBattle,hitStreak,STREAK_GLOW,traitOn,traitAwakens,TECHNIQUES,POWERS,FACES,BASE_HP,ATTACK_NAMES,STAT_STEP,EFFECT_KINDS,cleanEffects,
     NUMBER_STRIP,TYPE_STRIPS,BASE_ATTACK,LEVEL_MULT,GOLD_MULT,SUPER_MULT,slotPowerMult,tieMult,PASSIVES,
     FOCUS_CUT,HEAVY_DAMAGE,REVIVE_SHARE,HIT_SHARES,splitHits});
 });

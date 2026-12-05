@@ -24,6 +24,42 @@
   const RESULT_HOLD_MS=350;    // after the cinematic, the result line stays up this long
   let countdownKey='',countdownLeft=COUNTDOWN_MS,countdownAt=0,lastShownSecond=-1;
   let advanceTimer=0,advanceKey='',advanceSince=0,filmDoneAt=0;
+  // Trait awakening (arcade: Brown Bear y36Y_Ue2Pr0 142.4-147 s): after the
+  // film, when a hit has switched an animal's trait on, its badge burns in,
+  // the trait's name slides across, a white flash, and the animal bursts into
+  // a fire aura; then FIGHT! and the next round. Badge, wording and look are
+  // our own (the animal's portrait in a ring of fire, the trait's own name).
+  const AWAKEN_MS=1900,AWAKEN_FLASH=1200;
+  let awaken=null; // {key, slots:[p…], start}
+  function awakenTotal(){return awaken?awaken.slots.length*AWAKEN_MS:0;}
+  // 0 → 1 as the fire takes hold (0 until its beat's flash), 1 when no beat
+  function awakeLevel(p){
+    // before its beat is booked (the film just ended) the fire must not show yet
+    const st=current();
+    if(st?.phase==='RESULT'&&!(awaken&&awaken.key===countdownStateKey(st))&&api.traitAwakens?.(st).includes(p))return 0;
+    if(!awaken)return 1;const k=awaken.slots.indexOf(p);if(k<0)return 1;
+    const t=performance.now()-awaken.start-k*AWAKEN_MS-AWAKEN_FLASH;
+    return Math.max(0,Math.min(1,t/450));
+  }
+  // dev: play the beat now for side p (stills / review)
+  window.__arkAwakenDemo=p=>{const st=current();if(!st)return;awaken={key:'demo',slots:[p],start:performance.now()};playAwaken(st,[p],true);};
+  function playAwaken(st,slots,demo=false){
+    const host=ui.querySelector('.combat-battlefield')||ui.querySelector('.ark-reference-layout');if(!host)return;
+    slots.forEach((p,k)=>window.setTimeout(()=>{
+      if(!demo&&current()?.phase!=='RESULT')return;
+      const a=st.animals[p],ps=api.PASSIVES?.[a.id],por=window.NoahsRoster?.ANIMALS?.[a.id]?.portrait||`./assets/portraits/${a.id}.webp`;
+      const el=document.createElement('div');
+      el.className='ark-awaken';el.dataset.side=p?'p2':'p1';el.setAttribute('aria-hidden','true');
+      el.innerHTML=`<i class="ark-awaken-dim"></i>
+        <div class="ark-awaken-badge"><i class="ark-awaken-ring"></i><img src="${por}" alt=""></div>
+        <div class="ark-awaken-title"><s>${ps?.name||'TRAIT'}</s><small>TRAIT AWAKENS</small><b>${ps?.name||'TRAIT'}!</b></div>
+        <i class="ark-awaken-flash"></i><i class="ark-awaken-burst"></i>`;
+      host.append(el);
+      window.NoahsAudio?.cue('miracleRise');
+      window.setTimeout(()=>window.NoahsAudio?.cue('impact'),AWAKEN_FLASH);
+      window.setTimeout(()=>el.remove(),AWAKEN_MS+60);
+    },k*AWAKEN_MS));
+  }
   const animal=window.NoahsRoster.ANIMALS;
   const MOVES=Object.freeze(Object.fromEntries(window.NoahsRoster.ids.map(
     id=>[id,animal[id].moves])));
@@ -218,14 +254,20 @@
       const waited=performance.now()-advanceSince;
       const cine=window.NoahsCinematics?.getState?.();
       const filmDone=!cine||cine.done;
-      if(filmDone&&!filmDoneAt)filmDoneAt=performance.now();
+      if(filmDone&&!filmDoneAt){
+        filmDoneAt=performance.now();
+        // a trait this hit woke up gets its beat before the next round
+        const wake=!reducedMotion()&&api.traitAwakens?api.traitAwakens(st):[];
+        if(wake.length&&awaken?.key!==advanceKey){awaken={key:advanceKey,slots:wake,start:filmDoneAt+RESULT_HOLD_MS};
+          window.setTimeout(()=>playAwaken(st,wake),RESULT_HOLD_MS);}
+      }
       const held=filmDoneAt?performance.now()-filmDoneAt:0;
       if(paused()){advanceSince=performance.now()-Math.min(waited,ADVANCE_MIN_MS);if(filmDoneAt)filmDoneAt=performance.now();}
       // The safety cap is for a film that never reports done, not a slow
       // one: while the film clock is still moving, keep pushing it back.
       else if(!filmDone&&cine&&cine.elapsed!==lastFilmElapsed){lastFilmElapsed=cine.elapsed;
         if(waited>ADVANCE_MAX_MS-2000)advanceSince=performance.now()-(ADVANCE_MAX_MS-2000);}
-      else if((filmDone&&held>=RESULT_HOLD_MS&&waited>=ADVANCE_MIN_MS)||waited>=ADVANCE_MAX_MS){next();return;}
+      else if((filmDone&&held>=RESULT_HOLD_MS+(awaken?.key===advanceKey?awakenTotal():0)&&waited>=ADVANCE_MIN_MS)||waited>=ADVANCE_MAX_MS+awakenTotal()){next();return;}
       advanceTimer=window.setTimeout(tick,120);
     };
     advanceTimer=window.setTimeout(tick,120);
@@ -623,9 +665,9 @@
     const e=s.lastEvent;
     const out=[];
     if(s.phase==='ATTACK'&&s.selected.every(x=>x.technique===null)){
-      out.push(s.round===1?
-        `<div class="fight-callout fight-callout-fight" aria-hidden="true"><small>BOUT ${s.session.bout}</small><b>FIGHT!</b></div>`:
-        `<div class="fight-callout fight-callout-small" aria-hidden="true"><b>SET YOUR ATTACK!</b></div>`);
+      // FIGHT! opens every round, as in the arcade (Brown Bear 147 s, 198.6 s);
+      // the bout tag only on the first
+      out.push(`<div class="fight-callout fight-callout-fight" aria-hidden="true">${s.round===1?`<small>BOUT ${s.session.bout}</small>`:''}<b>FIGHT!</b></div>`);
     }
     // a doubled number shows its own ×2 before the plates meet
     const face=(ev,k)=>{const v=token(ev.powers?.[k]??s.selected[k].power);
@@ -765,5 +807,5 @@
   },true);
   window.addEventListener('arkade:screenchange',syncTimer);
   document.addEventListener('visibilitychange',syncTimer);
-  window.NoahsCombat={start,render,getState:current,stopSlot:player=>stopSlot(player,{skipStakes:true}),next,nextBout,rematch,boutWipe};
+  window.NoahsCombat={start,render,getState:current,awakeLevel,stopSlot:player=>stopSlot(player,{skipStakes:true}),next,nextBout,rematch,boutWipe};
 })();

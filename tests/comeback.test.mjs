@@ -64,3 +64,19 @@ test('✦ hits are a Gold Change; a ✦ that wins the bout is a Super Miracle',(
   const plain=exchange(E.createBattle({mode:'DUEL'}),'P',50);
   assert.equal(plain.lastEvent.goldChange,false);
 });
+
+test('traits wake up on the hit that switches them on',()=>{
+  const eng=E;
+  const st=(hp,ev,extra={})=>({phase:'RESULT',animals:[{id:'bear',hp:hp[0],maxHp:180},{id:'shark',hp:hp[1],maxHp:180}],allBig:[false,false],lastEvent:ev,...extra});
+  // bear dropped from 90 to 50: its desperation (<= 54) and the shark's
+  // bloodthirst (bear under 90) both wake on the same hit
+  assert.deepEqual(eng.traitAwakens(st([50,180],{kind:'HIT',defender:0,attacker:1,hpBefore:90})),[0,1]);
+  // already below before the hit: nothing new
+  assert.deepEqual(eng.traitAwakens(st([30,180],{kind:'HIT',defender:0,attacker:1,hpBefore:50})),[]);
+  // the shark's hit puts the bear under half: the shark's bloodthirst wakes
+  assert.deepEqual(eng.traitAwakens(st([80,180],{kind:'HIT',defender:0,attacker:1,hpBefore:100})),[1]);
+  // a finished bout never plays it
+  assert.deepEqual(eng.traitAwakens(st([0,180],{kind:'HIT',defender:0,attacker:1,hpBefore:40},{phase:'FINISHED'})),[]);
+  assert.equal(eng.traitOn(st([54,180],null),0),true);
+  assert.equal(eng.traitOn(st([55,180],null),0),false);
+});

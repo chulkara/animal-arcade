@@ -192,23 +192,33 @@
   }
   function haloMaterial(width){
     return new THREE.ShaderMaterial({
-      uniforms:{uW:{value:width},uGlow:{value:0},uColor:{value:new THREE.Color(1.0,.66,.2)}},
+      // uFire (0..1) turns the soft halo into a fire aura (a trait awake):
+      // the shell licks outward in rising tongues and burns red at the edge,
+      // yellow against the body (arcade: Brown Bear y36Y_Ue2Pr0 145-150 s)
+      uniforms:{uW:{value:width},uGlow:{value:0},uColor:{value:new THREE.Color(1.0,.66,.2)},uFire:{value:0},uTime:{value:0}},
       vertexShader:`#include <common>
 #include <skinning_pars_vertex>
-uniform float uW;varying vec3 vN;varying vec3 vV;
+uniform float uW;uniform float uFire;uniform float uTime;varying vec3 vN;varying vec3 vV;varying vec3 vW;
 void main(){
 #include <skinbase_vertex>
 #include <begin_vertex>
 #include <beginnormal_vertex>
 #include <skinnormal_vertex>
 #include <skinning_vertex>
-transformed+=normalize(objectNormal)*uW;
+vec3 wp=(modelMatrix*vec4(transformed,1.0)).xyz;
+float lick=.5+.5*sin(wp.y*7.0-uTime*6.5+sin(wp.x*5.0+uTime*2.1)*1.8+wp.z*4.0);
+transformed+=normalize(objectNormal)*uW*(1.0+uFire*(.4+1.6*lick*lick));
 vec4 mv=modelViewMatrix*vec4(transformed,1.0);
-vN=normalize(normalMatrix*objectNormal);vV=-mv.xyz;
+vN=normalize(normalMatrix*objectNormal);vV=-mv.xyz;vW=wp;
 gl_Position=projectionMatrix*mv;}`,
-      fragmentShader:`uniform float uGlow;uniform vec3 uColor;varying vec3 vN;varying vec3 vV;
+      fragmentShader:`uniform float uGlow;uniform vec3 uColor;uniform float uFire;uniform float uTime;varying vec3 vN;varying vec3 vV;varying vec3 vW;
 void main(){float d=abs(dot(normalize(vN),normalize(vV)));
-float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
+float a=smoothstep(.0,.75,d);
+float n=.5+.5*sin(vW.y*15.0-uTime*10.0+sin(vW.x*11.0+uTime*3.7)*2.2+vW.z*6.0);
+float n2=.5+.5*sin(vW.y*7.0-uTime*6.0+vW.x*3.0);
+a*=mix(1.0,.35+.9*n*n2+.25*n,uFire);
+vec3 fire=mix(vec3(1.0,.22,.04),vec3(1.0,.86,.38),smoothstep(.25,.95,d));
+gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
   }
   function applyFinish(actor,finish){
@@ -474,7 +484,7 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
         sp.visible=true;
       }
     };
-    actor.setHalo=(level)=>{
+    actor.setHalo=(level,fire=0,time=0)=>{
       if(!(level>0.001)&&!actor.halos)return;
       if(!actor.halos){
         model.updateMatrixWorld(true);
@@ -487,7 +497,7 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
         actor.halos=[];
         for(const o of meshes.filter(o=>o.parent))for(const m of actor.haloMats){const h=haloHull(o,m);o.parent.add(h);actor.halos.push(h);}
       }
-      for(const m of actor.haloMats)m.uniforms.uGlow.value=Math.max(0,level)*m.userData.gain;
+      for(const m of actor.haloMats){m.uniforms.uGlow.value=Math.max(0,level)*m.userData.gain;m.uniforms.uFire.value=fire;m.uniforms.uTime.value=time/1000;}
       for(const h of actor.halos)h.visible=level>0.001;
     };
     actor.native=(key,fadeSeconds=.15)=>{
@@ -1733,14 +1743,23 @@ float a=smoothstep(.0,.75,d);gl_FragColor=vec4(uColor*a*uGlow,1.0);}`,
       if(n<(eng.STREAK_GLOW||2))return 0;
       return (n>=3?.72:.55)*(.88+.12*Math.sin((time||0)*.004+p*1.7));
     });
+    // A trait that is awake (desperation, bloodthirst, an armed surge) burns
+    // between strikes; it ignites at the awakening beat's flash.
+    const fireAura=[0,1].map(p=>{
+      if(!stNow||reduced()||!eng?.traitOn?.(stNow,p))return 0;
+      return Math.max(0,Math.min(1,window.NoahsCombat?.awakeLevel?.(p)??1));
+    });
     for(const actor of actors){
       // the coat turns gold with the title (after the clash and any splash)
       // (a Gold Change art turns gold after its ink splash card)
       const goldFrom=(timing?.titleIn??0)+(timing?.gold?(cinematics.GOLD_FILM?.[0]?.[1]||800):0);
       const gold=actor===attacker&&sequence?.event?.goldChange&&(victor||view?.active&&sequence.elapsed>=goldFrom)?1:0;
-      const streak=streakGlow[actors.indexOf(actor)]||0;
-      actor?.setHalo?.(streak*(window.__arkHaloK??1.25));
-      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):streak,time||0,gold,streak>0?.7:gold);
+      const slot=actors.indexOf(actor),streak=streakGlow[slot]||0,fire=fireAura[slot]||0;
+      // a trait that is awake burns as a fire aura (it outranks the streak glow)
+      if(fire>0)actor?.setHalo?.(Math.max(streak,.72*fire)*(window.__arkHaloK??1.25),fire,time||0);
+      else actor?.setHalo?.(streak*(window.__arkHaloK??1.25));
+      const glow=Math.max(streak,fire*.8);
+      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):glow,time||0,gold,glow>0?.7:gold);
       if(actor){actor.roarLevel=actor===attacker&&view?view.roar:0;actor.spinRoar=false;}
     }
     // the animal in the spin close-up growls (head up, jaw parted / antler toss)

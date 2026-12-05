@@ -640,6 +640,22 @@ TiedAKanimation. `src/arcade-skin.css` loads LAST and carries the look:
 - Render harness: game3d.py forces the DEV drawer open for `load3d` but now
   makes its buttons invisible (opacity 0), so screenshots show the real HUD.
 
+## Trait awakening + FIGHT! every round (2026-12-05; Brown Bear y36Y_Ue2Pr0 142-150 s, 196-199 s)
+Real arcade: after a hit, when the struck animal powers up, a burning badge
+and a title slam in over its side, a white flash, and it stands in a fire aura
+from then on; every round opens with FIGHT! before "Set your attack!".
+Ours (own badge, own words): `ArkadeCombatEngine.traitOn(state,p,hp)` /
+`traitAwakens(state)` (traits a RESULT hit switched on; tests in
+comeback.test.mjs). combat-ui books the beat when the film reports done
+(`awaken`, `AWAKEN_MS` 1900 per animal, flash at `AWAKEN_FLASH` 1200; the next
+round waits for it): `.ark-awaken` (arcade-skin.css) = dim, the animal's
+portrait in a spinning ring of fire, TRAIT AWAKENS + the trait's name with a
+ghost trail, white flash, a ring burst. `NoahsCombat.awakeLevel(p)` (0 until
+the flash, then ramps to 1) drives the runtime's FIRE AURA: the streak halo
+shells with `uFire` (licking tongues, red edge / yellow core) between strikes
+while the trait is on. Dev: `window.__arkAwakenDemo(p)`. FIGHT! now opens
+every round (BOUT n tag on round 1 only).
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly
