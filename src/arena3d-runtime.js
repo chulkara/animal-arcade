@@ -1559,7 +1559,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       sp.userData={dx:(i-2)*.6,dy:.4+((i*3)%4)*.35,grow:4+i*.9};sp.visible=false;sp.renderOrder=7;group.add(sp);return sp;});
     const smoke=[...Array(16)].map((_,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:puffT,transparent:true,depthWrite:false,
       color:[0x9c9284,0x7e7468,0xb3a898,0x8a8072][i%4]}));
-      sp.userData={a:i*2.399963,r:(i%6)/6,up:.6+((i*41)%9)/9,born:(i%8)*.17};sp.visible=false;sp.renderOrder=6;group.add(sp);return sp;});
+      sp.userData={a:i*2.399963,r:(i%6)/6,up:.6+((i*41)%9)/9,born:i*.11};sp.visible=false;sp.renderOrder=6;group.add(sp);return sp;});
     scene.add(group);
     return {group,big,chips,fire,smoke};
   }
@@ -1591,15 +1591,16 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       sp.material.opacity=.85*Math.min(1,age/40)*Math.pow(1-k,1.6);sp.visible=true;}
     // the smoke: a column rising and spreading, lasting through the watch shot
     for(const sp of crashFx.smoke){const d=sp.userData;
-      // puffs are born one after another at the rubble and climb, so the
-      // column stays rooted in the rocks while it billows upward
-      const lt=t-d.born;
-      if(!hit||lt<0||t>3.4){sp.visible=false;continue;}
-      const grow=1-Math.exp(-lt*1.1);
-      const h=(.4+5.2*d.up)*grow;
-      sp.position.set(Math.cos(d.a)*(.4+.22*h)*(.4+d.r),.9+h,Math.sin(d.a)*.6*grow);
-      sp.scale.setScalar(1.8+(1.6+.55*h)*grow*(.7+.5*d.r));sp.material.rotation=d.a+t*.25*(d.r-.5);
-      sp.material.opacity=.9*Math.min(1,lt/.16)*Math.max(0,1-Math.max(0,t-1.8)/1.6);sp.visible=true;}
+      // puffs are born one after another at the rubble and climb, then are
+      // reborn there: the column stays rooted in the rocks through the watch
+      const life=1.9,first=t-d.born;
+      if(!hit||first<0||t>3.6){sp.visible=false;continue;}
+      const lt=first%life,u=lt/life;
+      const h=(.3+4.6*d.up)*(1-Math.exp(-lt*1.3));
+      sp.position.set(Math.cos(d.a)*(.35+.2*h)*(.4+d.r),.8+h,Math.sin(d.a)*.5*Math.min(1,lt*2));
+      sp.scale.setScalar(1.7+(1.5+.6*h)*(.7+.5*d.r));
+      sp.material.rotation=d.a+t*.25*(d.r-.5);
+      sp.material.opacity=.88*Math.min(1,lt/.18)*(u>.7?(1-u)/.3:1)*Math.max(0,1-Math.max(0,t-2.6)/1);sp.visible=true;}
   }
   function paintMiracle(view,attacker,defender,time){
     const m=view?.mir;
@@ -2464,6 +2465,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }
     }
     const view=sequence.solo?cinematics.soloView(event,sequence.elapsed,nativeLength(event)):null;
+    // far crash watch: the attacker stands back on its own mark, on all fours,
+    // looking out at the smoke (the camera frames it from its shoulder)
+    if(view?.crash&&view.showAttacker&&attacker){
+      attacker.pivot.position.set(attacker.baseX,0,0);attacker.orientation.rotation.z=0;
+    }
     // Contact two-shot: put the attacker's strike against the victim (a cut,
     // so the jump in position is never seen), for the hit-stop only.
     if(view?.contact&&attacker&&defender){

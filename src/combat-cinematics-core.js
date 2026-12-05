@@ -863,7 +863,7 @@ function camera(event,elapsed,nativeMs){
       }else{
         // the attacker fills a third of the frame, seen from behind its shoulder
         const p=ease(clamp(view.crash?.watch||0,0,1));
-        x=attackerX-away*(3.9-.3*p);y=1.45*H;z=1.7*H;targetX=ox;targetY=2.2+.3*p;targetZ=oz;zoom=1.2;
+        x=attackerX-away*(4.6-.3*p)*H;y=2.1*H;z=1.5*H;targetX=ox;targetY=1.1+.3*p;targetZ=oz;zoom=1.15;
       }
     }else if(beat.shot==='landing'){
       // Hard cut to the arena wide: the landing in the distance.

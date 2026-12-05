@@ -670,6 +670,11 @@ grit-stone stack that slumps into rubble, thrown chips, orange fireball
 sprites, a rising grey-brown smoke column; the damage pop is anchored over
 the rocks (`getPopAnchor`); no dirt spray (`sequence.noDirt`). The victim is
 hidden from the impact until the return.
+Watch shot (fixed from the user's 10:39 AM recording): the attacker is put
+back on its own mark (`baseX`) for the watch, and the camera sits behind and
+above it (−4.6H, y 2.1H, z 1.5H) so its head and shoulders frame the rubble
+and the smoke. Smoke puffs are reborn at the rubble (1.9 s life) so the
+column stays rooted instead of drifting off as a blob.
 
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
