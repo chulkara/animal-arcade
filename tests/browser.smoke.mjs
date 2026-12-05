@@ -13,6 +13,9 @@ const failures=[];
 async function run(name,dimensions,steps,options={}){
   const context=await browser.newContext({viewport:dimensions,deviceScaleFactor:1,reducedMotion:options.reducedMotion||'reduce'});
   const page=await context.newPage();
+  // Developer tools sit in a DEV drawer (closed by default); tests that use
+  // them open it the way a person would, via its toggle.
+  page.openDev=async()=>{if(await page.locator('.combat-footer[data-dev-open="false"]').count())await page.locator('[data-dev-toggle]').click();};
   const errors=[];
   page.on('pageerror',error=>errors.push(String(error)));
   try {
@@ -49,7 +52,7 @@ await run('desktop-1440x900',{width:1440,height:900},async page=>{
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'MODE_MENU');
   await page.locator('[data-mode="SOLO_SELECT"]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'ANIMAL_SELECT');
-  assert.match(await page.locator('.prototype-note').innerText(),/Active roster: Bear and Moose/);
+  assert.match(await page.locator('.prototype-note').innerText(),/Active roster: Bear, Moose and Great White Shark/);
   await page.locator('[data-prototype-mode]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'MODE_MENU');
   await page.locator('[data-back]').click();
@@ -103,15 +106,54 @@ await run('landscape-844x390',{width:844,height:390},async page=>{
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'MAIN_MENU');
 });
 
+await run('binder-card-rules-1440x900',{width:1440,height:900},async page=>{
+  await page.evaluate(()=>window.NoahsCards.open('BINDER'));
+  const summary=await page.locator('.ark-deck-summary').innerText();
+  assert.match(summary,/FANG STANDARD: POWER \+8/);
+  assert.match(summary,/FALLING STAR: A second ✦ on your power reel/);
+  assert.equal(await page.locator('.ark-deck-summary .ark-card-levels dd i.on').count(),12);
+  assert.match(await page.locator('[data-card-id="miracle:meteor"] .ark-card-fit').innerText(),/FITS BEAR/);
+  assert.match(await page.locator('[data-card-id="miracle:dawn"] .ark-card-fit').innerText(),/DAMAGE ONLY ON BEAR/);
+  assert.equal(await page.locator('[data-card-id="strong:guard"] .ark-card-rules li').count(),2);
+});
+
+await run('binder-finishes-1440x900',{width:1440,height:900},async page=>{
+  await page.evaluate(()=>window.NoahsCards.open('BINDER'));
+  assert.equal(await page.locator('[data-card-finish="chrome"]').count(),0,'No finish is owned on a fresh save');
+  await page.locator('[data-card-backup-toggle]').click();
+  await page.locator('[data-card-dev-finishes]').click();
+  await page.locator('[data-card-finish="chrome"][data-card-for="animal:bear"]').click();
+  assert.equal(await page.locator('[data-card-finish="chrome"][data-card-for="animal:bear"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-card-id="animal:bear"] .ark-card-face').getAttribute('data-finish'),'chrome');
+  assert.equal(await page.evaluate(()=>window.NoahsCards.getFinish(0,'bear')),'chrome');
+  assert.equal(await page.evaluate(()=>window.NoahsCards.getFinish(0,'moose')),'standard');
+  await page.screenshot({path:`${screenshots}/binder-finishes-1440x900.png`});
+});
+
+await run('solo-shark-1440x900',{width:1440,height:900},async page=>{
+  await page.locator('.painted-hotspots [data-art-action="PLAY"]').click();
+  await page.locator('[data-mode="SOLO_SELECT"]').click();
+  await page.locator('[data-animal="shark"]').click();
+  assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_STAGE');
+  assert.match(await page.locator('.arena').innerText(),/GREAT WHITE/i);
+  assert.match(await page.locator('.arena').innerText(),/BROWN BEAR/i);
+  await page.locator('[data-prototype-intro]').click();
+  await page.locator('[data-prototype-fight]').click();
+  assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_PLAY');
+  assert.equal(await page.locator('.combat-fighter[data-animal-id="shark"]').count(),1);
+  // no private packs here: the bundled shark waits for a 3D arena, no errors
+  await page.waitForTimeout(600);
+});
+
 await run('solo-prototype-1440x900',{width:1440,height:900},async page=>{
   await page.locator('.painted-hotspots [data-art-action="PLAY"]').click();
   await page.locator('[data-mode="SOLO_SELECT"]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'ANIMAL_SELECT');
-  assert.equal(await page.locator('[data-animal]').count(),2);
+  assert.equal(await page.locator('[data-animal]').count(),3);
   await page.locator('[data-animal="bear"]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_STAGE');
-  assert.match(await page.locator('.arena').innerText(),/BROWN BEAR/);
-  assert.match(await page.locator('.arena').innerText(),/MOUNTAIN MOOSE/);
+  assert.match(await page.locator('.arena').innerText(),/BROWN BEAR/i);
+  assert.match(await page.locator('.arena').innerText(),/MOUNTAIN MOOSE/i);
   assert.match(await page.locator('.prototype-note').innerText(),/Exact historical damage formulas/);
   await page.locator('[data-prototype-intro]').click();
   assert.match(await page.locator('.prototype-announcer').innerText(),/STAGE IS SET/);
@@ -131,7 +173,7 @@ await run('duel-prototype-390x844',{width:390,height:844},async page=>{
   assert.match(await page.locator('.prototype-status').innerText(),/PLAYER 2 SELECTS/);
   await page.locator('[data-animal="bear"]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_STAGE');
-  assert.match(await page.locator('.arena').innerText(),/PLAYER 2/);
+  assert.match(await page.locator('.arena').innerText(),/PLAYER 2/i);
   await page.locator('[data-prototype-menu]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'MAIN_MENU');
   assert.equal(await page.locator('.painted-art').evaluate(el=>el.naturalWidth),1672);
@@ -150,13 +192,16 @@ await run('combat-solo-1440x900',{width:1440,height:900},async page=>{
     nodes=>nodes.map(node=>node.dataset.animalId)),['bear','moose']);
   assert.ok(await page.evaluate(()=>typeof window.NoahsRoster?.motionFor==='function'));
   assert.equal(await page.locator('.combat-hp').count(),2);
-  assert.match(await page.locator('.combat-reel-label').innerText(),/PLAYER 1/);
+  assert.match(await page.locator('.combat-reel-label').innerText(),/SET YOUR ATTACK!/);
   await page.keyboard.press('g');
-  assert.match(await page.locator('.combat-reel-label').innerText(),/DECIDE WHO STRIKES/);
-  for(let turn=0;turn<15;turn++){
-    const controls=await page.locator('[data-combat-stop]').count();
-    if(!controls)break;
-    await page.keyboard.press('y');
+  assert.match(await page.locator('.combat-reel-label').innerText(),/^ATTACK!$/);
+  await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
+  // keep stopping until the exchange settles: a tie rerolls after a 1.3 s
+  // clash beat that refuses locks, so a fixed burst of presses can miss it
+  for(let turn=0;turn<80;turn++){
+    if(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count())break;
+    if(await page.locator('[data-combat-stop]').count())await page.keyboard.press('y');
+    await page.waitForTimeout(150);
   }
   assert.ok(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count()>0,'Solo slot should settle to a result');
   const hp=await page.locator('.combat-hp').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('aria-valuenow'))));
@@ -174,20 +219,26 @@ await run('combat-duel-390x844',{width:390,height:844},async page=>{
   await page.locator('[data-prototype-intro]').click();
   await page.locator('[data-prototype-fight]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_PLAY');
+  // Both reels spin at once; each player has one button. P1 locks first:
+  // P1's reel hides behind a LOCKED shutter until P2 locks, then both reveal.
+  assert.equal(await page.locator('[data-reel-player]').count(),2,'both attack reels spin together');
   await page.keyboard.press('g');
-  assert.match(await page.locator('.combat-reel-label').innerText(),/PLAYER 2/);
-  await page.keyboard.press('g');
-  assert.match(await page.locator('.combat-reel-label').innerText(),/PLAYER 1/);
-  assert.match(await page.locator('.combat-reel-label').innerText(),/DECIDE WHO STRIKES/);
-  await page.keyboard.press('y');
-  assert.match(await page.locator('.combat-reel-label').innerText(),/PLAYER 2/);
+  assert.match(await page.locator('.combat-reel-label').innerText(),/SET YOUR ATTACK!/);
+  assert.equal(await page.locator('[data-reel-player="0"].is-shuttered').count(),1,'P1 pick is masked');
+  await page.keyboard.press('j');
+  assert.match(await page.locator('.combat-reel-label').innerText(),/^ATTACK!$/);
+  await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
+  assert.equal(await page.locator('[data-reel-player]').count(),2,'both number reels spin together');
+  await page.keyboard.press('j');
+  assert.equal(await page.locator('[data-reel-player="1"].is-shuttered').count(),1,'P2 pick is masked');
   await page.keyboard.press('y');
   for(let turn=0;turn<15;turn++){
     if(!await page.locator('[data-combat-stop]').count())break;
-    await page.keyboard.press('y');
+    await page.keyboard.press('y');await page.keyboard.press('j');
   }
   assert.ok(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count()>0);
-  await page.locator('[data-combat-quit]').click();
+  // BACK TO ARENA lives in the DEV drawer now; the drawer closes after use
+  await page.openDev();await page.locator('[data-combat-quit]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_STAGE');
 });
 
@@ -195,11 +246,11 @@ await run('combat-duel-390x844',{width:390,height:844},async page=>{
 await run('card-collection-desktop-1440x900',{width:1440,height:900},async page=>{
   await page.locator('.painted-hotspots [data-art-action="MY_CARDS"]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'CARDS');
-  assert.equal(await page.locator('.ark-card-tile').count(),12);
-  assert.equal(await page.locator('.ark-unlocked').count(),6);
+  assert.equal(await page.locator('.ark-card-tile').count(),17);
+  assert.equal(await page.locator('.ark-unlocked').count(),8);
   assert.match(await page.locator('.ark-card-local-note').innerText(),/not synced online/);
   await page.locator('[data-card-filter="miracle"]').click();
-  assert.equal(await page.locator('.ark-card-tile').count(),5);
+  assert.equal(await page.locator('.ark-card-tile').count(),6);
   await page.locator('[data-card-nav="BINDER"]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'BINDER');
   assert.equal(await page.locator('.ark-deck-slot').count(),3);
@@ -271,12 +322,12 @@ await run('card-reward-solo-1440x900',{width:1440,height:900},async page=>{
   assert.equal(await page.locator('.combat-card-reward').count(),1);
   await page.locator('[data-combat-view-cards]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'CARDS');
-  assert.equal(await page.locator('.ark-unlocked').count(),7);
-  assert.match(await page.locator('.ark-collection-summary').innerText(),/7/);
+  assert.equal(await page.locator('.ark-unlocked').count(),9);
+  assert.match(await page.locator('.ark-collection-summary').innerText(),/9/);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#painted-stage').waitFor({state:'visible',timeout:45000});
   await page.locator('.painted-hotspots [data-art-action="MY_CARDS"]').click();
-  assert.equal(await page.locator('.ark-unlocked').count(),7);
+  assert.equal(await page.locator('.ark-unlocked').count(),9);
 });
 
 
@@ -288,6 +339,7 @@ await run('forestfall-preview-while-reels-spin',{width:1440,height:900},async pa
   await page.locator('[data-prototype-fight]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_PLAY');
   assert.equal((await page.evaluate(()=>window.NoahsCombat.getState().phase)),'ATTACK');
+  await page.openDev();
   assert.equal(await page.locator('[data-forestfall-preview]').isDisabled(),true);
   // This tiny artificial file only tests the UI path; the user's original
   // generated video never enters the repo or the test service.
@@ -297,7 +349,7 @@ await run('forestfall-preview-while-reels-spin',{width:1440,height:900},async pa
   });
   assert.equal(await page.locator('[data-forestfall-preview]').isDisabled(),false);
   assert.match(await page.locator('[data-forestfall-status]').innerText(),/FORESTFALL READY/);
-  await page.locator('[data-forestfall-preview]').click();
+  await page.openDev();await page.locator('[data-forestfall-preview]').click();
   await page.locator('.ark-forestfall').waitFor({state:'visible',timeout:3000});
   assert.match(await page.locator('.ark-forestfall-status').innerText(),/NO DAMAGE/);
   assert.equal(await page.locator('.ark-forestfall-target-art').count(),1,
@@ -318,7 +370,7 @@ await run('forestfall-preview-while-reels-spin',{width:1440,height:900},async pa
   assert.equal((await page.evaluate(()=>window.NoahsCombat.getState().phase)),'POWER');
   assert.equal(await page.locator('[data-forestfall-preview]').isDisabled(),false,
     'File stays selected across battle-screen rerenders');
-  await page.locator('[data-forestfall-preview]').click();
+  await page.openDev();await page.locator('[data-forestfall-preview]').click();
   assert.equal(await page.locator('.ark-forestfall').count(),1,
     'Preview must also open from the POWER reel, not silently do nothing');
   await page.locator('.ark-forestfall-controls button').last().click();
@@ -426,7 +478,7 @@ await run('forestfall-video-to-native-fbx-match-cut',{width:1440,height:900},asy
     buffer:Buffer.from('fixture; no third-party video checked into CI')
   });
   const prior=await page.evaluate(()=>window.NoahsCombat.getState().animals.map(a=>a.hp));
-  await page.locator('[data-forestfall-preview]').click();
+  await page.openDev();await page.locator('[data-forestfall-preview]').click();
   assert.equal(await page.locator('.ark-forestfall').getAttribute('data-collision'),'native-fbx');
   const seek=async seconds=>page.locator('.ark-forestfall video').evaluate((video,sec)=>{
     Object.defineProperty(video,'duration',{configurable:true,get:()=>14.93});
@@ -456,7 +508,7 @@ await run('forestfall-video-to-native-fbx-match-cut',{width:1440,height:900},asy
   assert.deepEqual(await page.evaluate(()=>window.NoahsCombat.getState().animals.map(a=>a.hp)),
     prior,'A live 3D preview cannot apply or recalculate damage');
   await page.evaluate(()=>{window.__forestfallSpy.failOnUpdate=true;});
-  await page.locator('[data-forestfall-preview]').click();
+  await page.openDev();await page.locator('[data-forestfall-preview]').click();
   await seek(11.7);
   assert.equal(await page.locator('.ark-forestfall').getAttribute('data-collision'),
     'video-fallback','WebGL failure should return to original video rather than strand the match');
@@ -482,31 +534,52 @@ await run('battle-feel-desktop-1440x900',{width:1440,height:900},async page=>{
   assert.equal(await page.locator('.combat-battlefield').count(),1);
   assert.equal(await page.locator('.battlefield-ridge').count(),2);
   assert.equal(await page.locator('.combat-reel-neighbor').count(),2);
-  const first=await page.locator('[data-combat-current]').innerText();
+  const first=await page.locator('[data-reel-current]').innerText();
   // A three-symbol reel may randomly return to its initial symbol after
   // 155ms. Poll continuously for an actual transition rather than making
   // a probabilistic equality comparison at only two timestamps.
   await page.waitForFunction(initial=>{
-    const el=document.querySelector('[data-combat-current]');
+    const el=document.querySelector('[data-reel-current]');
     return Boolean(el)&&el.textContent.trim()!==initial;
   },first,{timeout:3000});
   await page.keyboard.press('g');
   assert.equal(await page.locator('.combat-reel').getAttribute('data-reel-type'),'POWER');
-  for(let i=0;i<20;i++){
-    if(!await page.locator('[data-combat-stop]').count())break;
-    await page.keyboard.press('y');
+  assert.match(await page.locator('.combat-reel-label').innerText(),/^ATTACK!$/);
+  await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
+  // a tie's clash beat refuses locks and rerolls, so keep pressing until a result shows
+  for(let i=0;i<80;i++){
+    if(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count())break;
+    if(await page.locator('[data-combat-stop]').count())await page.keyboard.press('y');
+    await page.waitForTimeout(150);
   }
   assert.ok(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count()>0);
   assert.equal(await page.locator('.combat-battlefield.battlefield-impact').count(),1);
   assert.equal(await page.locator('.battlefield-damage').count(),1);
+  if(await page.locator('[data-combat-next]').count()){
+    // Health holds at its pre-hit value through the clash and the film and
+    // drains only when the victim lands; no pill / STRIKE LANDS over it.
+    const held=await page.evaluate(()=>{const r=document.querySelector('.ark-reference-layout'),
+      v=r.querySelector('.ark-hud-health-value.is-struck');
+      return {hold:r.dataset.hpHold,before:v&&getComputedStyle(v.querySelector('.hp-before')).display!=='none',
+        after:v&&getComputedStyle(v.querySelector('.hp-after')).display!=='none'};});
+    assert.equal(held.hold,'1','HP is held during the clash');
+    assert.ok(held.before&&!held.after,'pre-hit number shown until the landing');
+    assert.equal(await page.locator('.combat-series').isVisible(),false,'no expedition pill over the hit');
+    assert.equal(await page.locator('.combat-reel-label').evaluate(el=>getComputedStyle(el).visibility),'hidden','no THE STRIKE LANDS before the strike');
+    await page.waitForFunction(()=>!document.querySelector('.ark-reference-layout')?.dataset.hpHold,null,{timeout:15000});
+    assert.equal(await page.locator('.ark-hud-health-value.is-struck .hp-after').evaluate(el=>getComputedStyle(el).display!=='none'),true,'drained after the landing');
+    assert.equal(await page.locator('.ark-reference-layout[data-film-past="1"] .fight-deck').evaluate(el=>getComputedStyle(el).opacity),'0','bottom HUD stays away until the next turn');
+  }
   const an=await page.locator('.combat-striker .combat-fighter-art')
     .evaluate(el=>getComputedStyle(el).animationName);
   assert.notEqual(an,'none','The original animal portrait should animate on attack');
   assert.equal(await page.locator('.ark-cinema').count(),1,'The new cinematic stage should be mounted');
-  assert.ok(['focus','intro','attack','contact','reaction','miracle','victory','done']
+  assert.ok(['focus','title','intro','attack','contact','launch','impact','reaction','miracle','victory','done']
     .includes(await page.locator('.ark-cinema').getAttribute('data-beat')));
-  await page.locator('.combat-message').waitFor({state:'visible',timeout:8000});
-  assert.match(await page.locator('.combat-message').innerText(),/FERAL CHARGE|LOW SWIPE|HIGH PAW STRIKE|RAGING REAR|ANTLER CHARGE|CROSS-ANTLER SWEEP|TWO-HOOF STOMP|LEAPING ANTLER DRIVE/);
+  // the move summary is not drawn over a filmed hit (the film names the
+  // move) but stays in the page as a status for screen readers
+  await page.locator('.combat-message').waitFor({state:'attached',timeout:8000});
+  assert.match(await page.locator('.combat-message').textContent(),/FERAL CHARGE|LOW SWIPE|HIGH PAW STRIKE|RAGING REAR|ANTLER CHARGE|CROSS-ANTLER SWEEP|TWO-HOOF STOMP|LEAPING ANTLER DRIVE/);
   await page.evaluate(()=>window.NoahsCinematics.sync());
   assert.equal(await page.locator('.combat-battlefield .ark-cinema').count(),1,
     'Repeated director sync must not leave ghost move titles');
@@ -528,12 +601,13 @@ await run('battle-feel-reduced-motion-390x844',{width:390,height:844},async page
   assert.equal(await page.locator('.combat-battlefield').count(),1);
   assert.ok(await page.locator('[data-combat-stop]').isVisible());
   await page.keyboard.press('g');
-  await page.keyboard.press('g');
+  await page.keyboard.press('j');
+  await page.waitForSelector('[data-reel-player="0"].is-spinning-live'); // after the stakes beat
   await page.keyboard.press('y');
-  await page.keyboard.press('y');
+  await page.keyboard.press('j');
   for(let i=0;i<20;i++){
     if(!await page.locator('[data-combat-stop]').count())break;
-    await page.keyboard.press('y');
+    await page.keyboard.press('y');await page.keyboard.press('j');
   }
   assert.ok(await page.locator('[data-combat-next], [data-combat-next-bout], [data-combat-rematch]').count()>0);
   const anim=await page.locator('.combat-striker .combat-fighter-art')
@@ -609,8 +683,9 @@ await run('reference-arena-layout-landscape',{width:844,height:390},async page=>
     'HUD and controls must fit within small landscape viewport');
   assert.ok(await page.locator('[data-combat-stop]').isVisible(),'Touch reel stop must be reachable');
   await page.keyboard.press('g');
-  assert.equal(await page.locator('.combat-reel').getAttribute('data-reel-type'),'ATTACK',
-    'Local player two must get their own attack stop');
+  assert.equal(await page.locator('[data-reel-player="1"]').getAttribute('data-reel-type'),'ATTACK',
+    'Local player two keeps their own attack reel after player one locks');
+  assert.equal(await page.locator('[data-reel-player="0"].is-shuttered').count(),1);
 });
 
 await run('private-3d-dialog-mobile-390x844',{width:390,height:844},async page=>{
@@ -620,6 +695,9 @@ await run('private-3d-dialog-mobile-390x844',{width:390,height:844},async page=>
   await page.locator('[data-prototype-intro]').click();
   await page.locator('[data-prototype-fight]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_PLAY');
+  assert.equal(await page.locator('.combat-footer').getAttribute('data-dev-open'),'false','dev tools start tucked away');
+  assert.equal(await page.locator('[data-ark3d-open]').isVisible(),false);
+  await page.openDev();
   assert.ok(await page.locator('[data-ark3d-open]').isVisible());
   assert.ok(await page.locator('[data-bear-review-quick]').isVisible(),
     'Bear review must be discoverable directly from the battle footer');
@@ -641,7 +719,8 @@ await run('private-3d-dialog-mobile-390x844',{width:390,height:844},async page=>
   const status=await page.evaluate(()=>window.NoahsArena3D.getStatus());
   assert.equal(status.bear,false);
   assert.equal(status.moose,false);
-  await page.locator('[data-ark3d-open]').click();
+  assert.equal(await page.locator('.combat-footer').getAttribute('data-dev-open'),'false','the DEV drawer closes itself once a tool is used');
+  await page.openDev();await page.locator('[data-ark3d-open]').click();
   assert.equal(await page.locator('.ark-fbx-dialog').count(),1);
   assert.equal(await page.locator('[data-ark3d-folder]').count(),2);
   assert.equal(await page.locator('[data-bear-review-start]').count(),1);

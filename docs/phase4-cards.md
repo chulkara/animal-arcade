@@ -40,3 +40,108 @@ The twelve Noah's Arkade card designs and all effect coefficients are **original
 1. Retune Strong and Miracle effects from additional verified gameplay and card references; introduce real activation/move sequences.
 2. Finish card-front artwork/rarity material families (Doodle, Porcelain, Chrome) in Phase 5 **without modifying the approved main-menu painting**.
 3. Introduce opt-in accounts, server-side inventory, cloud sync, and access controls in a future networked release. Do not claim local browser saves are synced across devices.
+
+## Card effects v2 (2026-11-28, user chose "card effects + binder")
+
+Every card now does something of its own, through rule hooks in
+`combat-engine.js` (`cleanEffects`; each number clamped) fed by data in
+`cards-core.js` (`effects`, `rules`, Miracle `fits`). Original values.
+
+| Card | Effect |
+|---|---|
+| Animal cards | G/T/P levels 1-5 (total 12), the move-level multiplier on that attack (×0.75 / 0.90 / 1.05 / 1.20 / 1.40). Bear G4 T3 P5 · Moose G5 T3 P4 · Shark G3 T5 P4 |
+| FANG STANDARD | Power +8 |
+| OAKEN GUARD | Guts +7; Guts hits taken −8 |
+| WIND DANCER | Technique +9; wins any power tie when you chose Technique |
+| EMBER CLAW | Power +11; an extra P on your attack reel |
+| IRON HEART | Guts +10; Resurrection returns on 40% (not 25%) |
+| FALLING STAR (fits Bear) | ✦ +10; a second ✦ on your power reel |
+| DAWN CHORUS (fits Moose) | ✦ +9; each new round heal 8 while at half health or less |
+| STORM BELL (fits all) | ✦ +14; your ✦ breaks through Focus Guard |
+| TIDAL WISH (fits Shark) | ✦ +12; Technique hits taken cut by 40% |
+| ECLIPSE OATH (fits all) | ✦ +15; at ≤ 1/3 health your power reel is only 40 / 50 / ✦ |
+| STATIC FIN | Guts +7; SLOT JAMMER: after you land a Guts hit the opponent's next number reel runs at 95 ms with static |
+| TWIN HORN | Power +5; ALL DOUBLING: once a bout, your first Power attack doubles its number (30 → 60) |
+| STILL WATER | Technique +6; ZERO REVERSAL: one 10 on your number reel is a 0; landing it beats any number but ✦ and hits with their number |
+| SUMMIT ROAR (fits Moose, Bear) | ✦ +11; ALL BIG on every tiebreak reroll: your 10 / 20 become 40 / 50 |
+
+- A Miracle on an animal it does not fit still adds its ✦ damage, but no
+  special effect and no +4 compatibility bonus.
+- Reel cards change that player's own strip (`battle.reel(player, phase)`);
+  the arcade flow takes one strip per player; the CPU draws from its own.
+- Solo CPU fighters bring a fitting deck (`CPU_DECKS`): Bear Fang + Falling
+  Star, Moose Oaken Guard + Dawn Chorus, Shark Static Fin + Tidal Wish.
+- Tidal Wish joins the starter set so every animal has a fitting Miracle.
+- In fights: a card plate calls out a tie won, Focus Guard pierced or a hit
+  cut by a guard card, on its owner's side; Iron Heart shows under
+  RESURRECTION!; a mend shows under the health bar at the round start.
+- Binder: G/T/P level pips, each card's rules, Miracle fit for the equipped
+  animal, and an IN BATTLE summary of the loadout.
+- Tests: `tests/card-effects.test.mjs`.
+
+## Reel strips, slot modifiers, passives, damage (2026-11-28)
+User chose to build all four parts of a forwarded combat spec, with 8-slot
+strips at 155 ms and ✦ kept as Gold Change. Rules in `combat-engine.js`;
+timing in `engine/match-state-machine.js`. Tests: `tests/slot-modifiers.test.mjs`.
+
+- **Strips.** Fixed 8-slot circles stepped in order, so a stop can be timed.
+  Number strip `10 30 50 20 40 10 ✦ 30` (✦ sits between a 10 and a 30).
+  Type strips: Bear `P G T P G T P G`, Moose `G T P G P G T G`,
+  Shark `T G T P T G P T`. Cards still add faces.
+- **Cadence.** 155 ms a symbol; 115 ms on a tiebreak reroll; 95 ms under
+  SLOT JAMMER (per player).
+- **Stakes beat.** After both G/T/P locks, 700 ms before the numbers spin:
+  each side's `LV.n MOVE NAME` punches in under its health bar and its
+  G/T/P pip lights. Nothing can be locked in the beat (scripts calling
+  `NoahsCombat.stopSlot()` skip it).
+- **Damage** (internal units; shown ×50, so on multiples of 50):
+  `base × level × slotPower × tiebreak × gold × passive`, base G 42 / T 40 /
+  P 44 plus Strong/Miracle damage. slotPower = 0.85 + win×0.45/100 +
+  max(0, win−lose)×0.25/100 (✦ counts 60, a doubled number up to 100;
+  a Zero Reversal uses the loser's number). Tiebreak +25% a tie (cap 2×).
+  Gold Change ×1.25 on every ✦; Super Miracle ×1.35 when the ✦ ends the bout.
+  Focus Guard, guard cards and Resurrection apply after; the blows always
+  sum to the damage.
+- **Passives** (one per animal, shown beside the name, lit when active):
+  Bear DESPERATION +20% at ≤ 30% health; Shark BLOODTHIRSTY +15% while the
+  opponent is below half; Moose ALL BIG SURGE: once a bout, dropping below
+  40% makes its next number reel All Big.
+- **Pills** over a side's reels: SLOT JAMMER, ALL BIG, ALL DOUBLING ×2,
+  ZERO REVERSAL. Clash: a doubled number shows ×2!; ZERO REVERSAL! call-out.
+  The attack film calls out reversal / doubling / passive over the title and
+  jammer / surge after the landing.
+- **Solo CPU** aims: it lands its highest number (never ✦) 30% of the time
+  (+10% a bout, less when jammed), otherwise wherever its reel is.
+- **Balance sim (2026-11-29, 3,000 solo runs each, Bear starter deck):**
+  clears the 3-bout run: button-masher 2%, decent timing 67%, expert 94%
+  (yesterday's build: 12% / 71% / 89%). ~5.5 exchanges a bout. ✦ lands on
+  55–65% of a skilled player's hits.
+- Fixed on the way: the film's event copy (`arena3d-core battleEvent`) never
+  carried the card fields, so tie-broken / guard / pierce / Iron Heart
+  call-outs could not show in a real match. It carries them now.
+
+## Rare finishes (2026-11-28)
+Cosmetic only: a finish never changes a rule or a number.
+
+| Finish | Odds per won match | Card face | 3D coat |
+|---|---|---|---|
+| DOODLE | 16 % | ruled paper, ink border, crayon hatch | flat crayon tones + ink outline (inverted hull on the skin) |
+| PORCELAIN | 7 % | white glaze, cobalt art | blue-and-white glaze, soft gloss |
+| CHROME | 2.5 % | polished steel, sweeping glint | mirror steel reflecting a studio sky / dark floor |
+
+- `rollFinish(value)` checks the rarest band first; `grantFinish(animalId, rng)`
+  never grants a duplicate. A won match rolls for the winning side's animal
+  (Solo: only on a cleared run). The result screen names a find.
+- Each side wears at most one finish, on its equipped Animal
+  (`setFinish(side, finish)`; `getFinish(side, animalId)` is `standard`
+  unless that animal is the one fighting). The Solo CPU always fights
+  standard.
+- Binder: FINISHES n/3 chips on each Animal card (unfound ones read ???);
+  pressing a found one wears it. DEV · UNLOCK ALL FINISHES (in the backup
+  section) adds all of them for testing.
+- 3D: `applyFinish(actor, finish)` in `arena3d-runtime.js` swaps each mesh
+  to finish materials built from its own (textures repainted on a canvas,
+  normalised to that coat's light/dark range), cached per slot + material,
+  so a mirror match never shares a coat. The source material is kept in
+  `userData.arkBaseMaterial`. Gold Change and the aura rim still apply.
+- Tests: `tests/finishes.test.mjs`, smoke `binder-finishes-1440x900`.
