@@ -1519,6 +1519,88 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }
     return mirStage||null;
   }
+  // The far crash (Lv.2 moves; arcade Brown Bear y36Y_Ue2Pr0 95.4-99.5 s):
+  // a rock outcrop far past the victim's mark that it streaks into; the
+  // rocks burst (fireball, flying chunks, the big ones slump into rubble)
+  // and a column of smoke rises while the attacker watches. Ours, in code.
+  let crashFx=null;
+  function glowTex(){
+    const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+    const gr=g.createRadialGradient(64,64,0,64,64,64);
+    gr.addColorStop(0,'rgba(255,255,240,1)');gr.addColorStop(.25,'rgba(255,230,140,.95)');
+    gr.addColorStop(.55,'rgba(255,130,40,.6)');gr.addColorStop(1,'rgba(180,40,0,0)');
+    g.fillStyle=gr;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);
+    if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;
+  }
+  function makeCrashFx(){
+    const art=window.NoahsArtStage;if(!art?.rockGeometry)return null;
+    const group=new THREE.Group();group.name='ArkCrash';group.visible=false;
+    // the same dark weathered stone as the arena's boulders, with a grit skin
+    const grit=document.createElement('canvas');grit.width=grit.height=128;
+    {const g=grit.getContext('2d'),im=g.createImageData(128,128);
+     let r=1234567;const rnd=()=>((r=(r*1103515245+12345)>>>0)/4294967296);
+     for(let i=0;i<128*128;i++){const n=150+rnd()*70-(rnd()<.08?45:0);
+       im.data[i*4]=n;im.data[i*4+1]=n*.96;im.data[i*4+2]=n*.9;im.data[i*4+3]=255;}
+     g.putImageData(im,0,0);}
+    const gritTex=new THREE.CanvasTexture(grit);gritTex.wrapS=gritTex.wrapT=THREE.RepeatWrapping;gritTex.repeat.set(2,2);
+    gritTex.colorSpace=THREE.SRGBColorSpace;
+    const stone=new THREE.MeshLambertMaterial({color:0x6a5e52,map:gritTex,vertexColors:true,flatShading:true});
+    // the outcrop: a tall stack with a shoulder and a few around it (local metres)
+    const big=[[0,0,0,2.0,3.1,1.8,11],[-1.9,0,.5,1.5,1.9,1.3,23],[1.7,0,-.3,1.4,2.3,1.3,37],[.5,0,1.5,1.0,.9,.9,41],[-.9,0,-1.5,1.1,1.2,1.0,53],[2.9,0,.9,.8,.7,.8,67]]
+      .map(([x,y,z,sx,sy,sz,sd])=>{const m=new THREE.Mesh(art.rockGeometry(THREE,sd,2),stone);
+        m.userData={x,z,sx,sy,sz};m.castShadow=false;m.receiveShadow=true;group.add(m);return m;});
+    const chipGeo=[art.rockGeometry(THREE,61,1),art.rockGeometry(THREE,79,1)];
+    const chips=[...Array(18)].map((_,i)=>{const m=new THREE.Mesh(chipGeo[i%2],stone);
+      const a=i*2.399963;m.userData={a,up:3.2+((i*37)%11)/11*4.5,out:2+((i*53)%13)/13*4.5,size:.18+((i*29)%7)/7*.32,spin:(i%5)-2};
+      m.visible=false;group.add(m);return m;});
+    const fireT=glowTex(),puffT=puffTexture();
+    const fire=[...Array(5)].map((_,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fireT,transparent:true,
+      blending:THREE.AdditiveBlending,depthWrite:false,fog:false,color:[0xffe2a0,0xffb050,0xff8a2a,0xffa040,0xff6a18][i]}));
+      sp.userData={dx:(i-2)*.6,dy:.4+((i*3)%4)*.35,grow:4+i*.9};sp.visible=false;sp.renderOrder=7;group.add(sp);return sp;});
+    const smoke=[...Array(16)].map((_,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:puffT,transparent:true,depthWrite:false,
+      color:[0x9c9284,0x7e7468,0xb3a898,0x8a8072][i%4]}));
+      sp.userData={a:i*2.399963,r:(i%6)/6,up:.6+((i*41)%9)/9,born:(i%8)*.17};sp.visible=false;sp.renderOrder=6;group.add(sp);return sp;});
+    scene.add(group);
+    return {group,big,chips,fire,smoke};
+  }
+  function paintCrash(view,event,defender){
+    const c=view?.crash;
+    if(!c||!defender||reduced()){if(crashFx)crashFx.group.visible=false;return;}
+    if(!crashFx)crashFx=makeCrashFx();
+    if(!crashFx)return;
+    const away=event.attacker===0?1:-1,fit=layout?.scale?.x||1;
+    const g=crashFx.group;g.visible=true;
+    g.position.set((defender.baseX+away*c.far)*fit,0,c.side);g.rotation.y=away>0?0:Math.PI;
+    const age=c.age,t=Math.max(0,age)/1000,hit=age>=0;
+    // the big rocks: whole until the hit, then they slump and spread into rubble
+    const slump=hit?1-Math.exp(-t*7):0;
+    for(const m of crashFx.big){const d=m.userData;
+      const sy=d.sy*(1-.55*slump),spread=1+.35*slump;
+      m.scale.set(d.sx*(1+.15*slump),sy,d.sz*(1+.15*slump));m.position.set(d.x*spread,sy*.42,d.z*spread);}
+    // chunks thrown out and up, falling back under gravity
+    for(const m of crashFx.chips){const d=m.userData;
+      if(!hit||t>2.2){m.visible=false;continue;}
+      const y=1.2+d.up*t-6.5*t*t;
+      m.position.set(Math.cos(d.a)*d.out*t,Math.max(d.size*.4,y),Math.sin(d.a)*d.out*.7*t);
+      m.rotation.set(d.spin*t*3,d.a+t*4,d.spin*t*2);m.scale.setScalar(d.size);m.visible=true;}
+    // the fireball: a white-hot core blooming out to orange and gone in ~0.7 s
+    for(const sp of crashFx.fire){const d=sp.userData;
+      if(!hit||age>800){sp.visible=false;continue;}
+      const k=age/800,grow=1-Math.exp(-age/140);
+      sp.position.set(d.dx*grow,1+d.dy*grow*2.2,.3);sp.scale.setScalar(.6+d.grow*grow);
+      sp.material.opacity=.85*Math.min(1,age/40)*Math.pow(1-k,1.6);sp.visible=true;}
+    // the smoke: a column rising and spreading, lasting through the watch shot
+    for(const sp of crashFx.smoke){const d=sp.userData;
+      // puffs are born one after another at the rubble and climb, so the
+      // column stays rooted in the rocks while it billows upward
+      const lt=t-d.born;
+      if(!hit||lt<0||t>3.4){sp.visible=false;continue;}
+      const grow=1-Math.exp(-lt*1.1);
+      const h=(.4+5.2*d.up)*grow;
+      sp.position.set(Math.cos(d.a)*(.4+.22*h)*(.4+d.r),.9+h,Math.sin(d.a)*.6*grow);
+      sp.scale.setScalar(1.8+(1.6+.55*h)*grow*(.7+.5*d.r));sp.material.rotation=d.a+t*.25*(d.r-.5);
+      sp.material.opacity=.9*Math.min(1,lt/.16)*Math.max(0,1-Math.max(0,t-1.8)/1.6);sp.visible=true;}
+  }
   function paintMiracle(view,attacker,defender,time){
     const m=view?.mir;
     const st=m||view?.blast?miracleStage():null;
@@ -1776,6 +1858,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     setStage(view?.stage==='red'?view.redSky*(skyKind==='red'?.5:1):0,skyKind);
     lastSoloView=view;
     paintMiracle(view,attacker,defender,time||0);
+    paintCrash(view,sequence?.event,defender);
     if(defender)defender.lookUpLevel=view?.lookUp||0;
     // the cosmic void is opaque from its first frame (the fire one fades in):
     // hide the forest with it, or a strip of ground and grass shows under it
@@ -2195,6 +2278,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     if(sequence.solo&&timing?.solo&&sequence.thumpAt==null&&sequence.elapsed>=timing.landAt){
       sequence.thumpAt=sequence.elapsed;
       sequence.thumpX=defender?.pivot.position.x??0;
+      sequence.noDirt=timing.crashAt!=null;
+      if(sequence.noDirt&&!reduced())window.NoahsAudio?.cue('miracleBoom');
       if(defender){
         // Body-first: straight into the lying end of the knockout clip.
         defender.currentKey=null;defender.native('knockout',0);
@@ -2420,7 +2505,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
           // A long body turned end over end stood the shark on its tail
           // (Nov 27 recordings): it spins about its own length instead, the
           // swim group's roll (centred on the body), nose dipping as it flies.
-          defender.pivot.position.set(defender.baseX+l.drift,l.y-sink,0);
+          defender.pivot.position.set(defender.baseX+l.drift,l.y-sink,l.z||0);
           defender.pivot.rotation.set(0,l.yaw||0,0);
           defender.swim.rotation.z+=th*(defender.slot===0?-1:1);
           defender.swim.rotation.x+=.22*Math.sin(Math.min(Math.PI,th));
@@ -2433,7 +2518,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
           const yw=l.yaw||0,s=h*Math.sin(th);
           defender.pivot.position.x=defender.baseX+l.drift-s*Math.sin(yw);
           defender.pivot.position.y=l.y-sink+h*(1-Math.cos(th));
-          defender.pivot.position.z=-s*Math.cos(yw);
+          defender.pivot.position.z=-s*Math.cos(yw)+(l.z||0);defender.crashed=Boolean(l.z);
           defender.pivot.rotation.set(th,yw,0,'YXZ');
         }else{
           defender.pivot.position.x=defender.baseX+l.drift+h*Math.sin(th);
@@ -2449,7 +2534,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }
       return;
     }
-    if(defender&&sequence.solo){defender.pivot.position.y=0;defender.pivot.rotation.z=0;}
+    if(defender&&sequence.solo){defender.pivot.position.y=0;defender.pivot.rotation.z=0;
+      // back from a far crash: off the rocks, upright, on its own line
+      if(defender.crashed){defender.pivot.position.z=0;defender.pivot.rotation.set(0,0,0,'XYZ');defender.crashed=false;}}
     if(defender&&sequence.contact){
       defender.pivot.position.x=defender.baseX+opposite*
         (event.knockout?choreo.defenderKnock:choreo.defenderTravel);
@@ -2582,7 +2669,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         sp.visible=false;sp.renderOrder=6;scene.add(sp);dirt.push(sp);
       }
     }
-    const live=age>=0&&age<1300&&!reduced();
+    const live=age>=0&&age<1300&&!reduced()&&!sequence?.noDirt;
     const scale=(sequence&&cinematics.SOLO_SCALE?.[actors[sequence.event.defender]?.id])||1;
     for(const sp of dirt||[]){
       if(!live){sp.visible=false;continue;}
@@ -2857,11 +2944,12 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         if(!mirBlast){mirBlast=st.makeBlast();scene.add(mirBlast.group);}mirBlast.set(.2,new THREE.Vector3(0,1,0),1,'starfall',0);
         mirPillar.set(1,0,0,1,'starfall',0,1);mirLoom.set(1,'starfall',new THREE.Vector3(0,10,-30),10);
         for(const t of window.NoahsMiracleStage.TYPES)stageSkyTex(t);});
+      step(()=>{if(!crashFx)crashFx=makeCrashFx();});
       const hidden=[];scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true;}});
       renderer.compile(scene,cam);
       for(const o of hidden)o.visible=false;
       setStage(0,'red');
-      for(const o of [glint,impactStar,impactRing,blob,fireVoid,mirPillar?.group,mirLoom?.sprite,mirBlast?.group,goldOrbs?.group])if(o)o.visible=false;
+      for(const o of [glint,impactStar,impactRing,blob,fireVoid,mirPillar?.group,mirLoom?.sprite,mirBlast?.group,goldOrbs?.group,crashFx?.group])if(o)o.visible=false;
       step(()=>{for(const a of actors)snapPortrait(a);});
       // the volley stage: build and compile every volley these two can throw
       step(()=>{
@@ -3205,6 +3293,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(!sequence||!filmCamera)return null;
       const d=actors[sequence.event.defender];if(!d)return null;
       const v=d.pivot.getWorldPosition(new THREE.Vector3());v.y+=1.7*(cinematics.SOLO_SCALE?.[d.id]||1);
+      // the far crash: the number pops over the rocks it went into
+      if(crashFx?.group.visible){crashFx.group.getWorldPosition(v);v.y+=3.4;}
       v.project(filmCamera);return {x:(v.x+1)/2,y:(1-v.y)/2};
     },
     getPortrait:(id)=>portraits[id]||null,

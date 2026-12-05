@@ -656,6 +656,21 @@ shells with `uFire` (licking tongues, red edge / yellow core) between strikes
 while the trait is on. Dev: `window.__arkAwakenDemo(p)`. FIGHT! now opens
 every round (BOUT n tag on round 1 only).
 
+## Far crash: the Lv.2 move (2026-12-05; Brown Bear y36Y_Ue2Pr0 87.6-99.5 s, 485 s)
+Real arcade: the Lv.2 victim flies off, then streaks into a distant rock
+outcrop that blows apart with a smoke column; an over-the-shoulder shot of
+the attacker watches the smoke while the health drains. Ours:
+`SOLO_STYLE.P.crash` (not on a Resurrection, which must be seen getting up).
+Timeline: launch → `crashAt` (fly `CRASH_MS.fly` 460) → `landAt` = the
+impact (boom 1000) → `watchAt` (watch 1500) → `returnAt`; a KO goes from
+the watch straight to the win. Shots `crash` (long lens on the outcrop at
+`CRASH_AT` far 24 / side −5 past the victim's mark) and `watch`. The red sky
+ends at the cut (daylight at the rocks). Runtime `makeCrashFx`/`paintCrash`:
+grit-stone stack that slumps into rubble, thrown chips, orange fireball
+sprites, a rising grey-brown smoke column; the damage pop is anchored over
+the rocks (`getPopAnchor`); no dirt spray (`sequence.noDirt`). The victim is
+hidden from the impact until the return.
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly

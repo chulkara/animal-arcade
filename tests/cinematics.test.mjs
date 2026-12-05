@@ -517,12 +517,15 @@ test('solo attack (Bear High Paw Strike) follows the arcade reference film gramm
   const first=v(t.launchAt).launch;
   assert.ok(first.y>1&&Math.abs(first.spin)>1.5,'tumbling from frame one');
   assert.ok(first.y>2&&first.y<=2.05,'enters high but inside the frame (reference 19.9; never an empty first frame)');
-  const peak=v((t.launchAt+t.landAt)/2).launch;
+  const peak=v((t.launchAt+t.crashAt)/2).launch;
   assert.ok(peak.y<first.y,'and drops away into the distance');
   assert.equal(Math.sign(peak.drift),attacker===0?1:-1);
-  assert.ok(v(t.landAt+100).launch.y>0,'heavy slam bounces');
-  assert.equal(v(t.landAt+500).launch.y,0);
-  assert.equal(v(t.landAt+10).launch.landed,true);
+  // the Lv.2 move ends in the far crash: into the rocks, then the watch
+  assert.ok(t.crashAt>t.launchAt&&t.crashAt<t.landAt&&t.landAt<t.watchAt&&t.watchAt<t.returnAt);
+  assert.equal(director.shot(evt,t.crashAt+10,3000).shot,'crash');
+  assert.equal(director.shot(evt,t.watchAt+10,3000).shot,'watch');
+  assert.equal(v(t.landAt+10).showDefender,false,'gone into the blast');
+  assert.ok(v(t.watchAt+10).showAttacker,'the attacker watches the smoke');
   assert.equal(v(t.landAt+10).pops,1,'one damage number pops on landing');
   assert.equal(v(t.landAt+director.SOLO_MS.pop+10).pops,0,'and expires');
   // cameras: title is a low profile on the attacker's own slot; launch tracks the victim
@@ -548,12 +551,12 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
  const T=Object.fromEntries(['G','T','P'].map(m=>[m,director.duration(mk(m),3000)]));
  assert.deepEqual(['G','T','P'].map(m=>T[m].launch),['skid','roll','blast']);
  assert.deepEqual(['G','T','P'].map(m=>T[m].hitStop),[100,110,135]);
- const mid=m=>director.soloView(mk(m),(T[m].launchAt+T[m].landAt)/2,3000).launch;
+ const mid=m=>director.soloView(mk(m),(T[m].launchAt+(T[m].crashAt??T[m].landAt))/2,3000).launch;
  assert.ok(mid('P').y>mid('G').y,'Power flies higher than Guts');
  // every launch rolls about the body's length and is ON ITS SIDE before it lands
  for(const m of ['G','T','P']){
   assert.equal(mid(m).axis,'x');
-  const end=director.soloView(mk(m),T[m].landAt-1,3000).launch;
+  const end=director.soloView(mk(m),(T[m].crashAt??T[m].landAt)-1,3000).launch;
   const r=((end.spin%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
   assert.ok(Math.abs(r-1.5*Math.PI)<.05,m+' lands on its side, not on its antlers');
  }
@@ -563,7 +566,7 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
  assert.ok(T.G.landAt-T.G.launchAt<=450,'Guts airtime ≤ 450 ms');
  for(const m of ['G','T','P']){
   let prev=null,up=0,left=false;
-  for(let t=T[m].launchAt;t<T[m].landAt;t+=10){
+  for(let t=T[m].launchAt;t<(T[m].crashAt??T[m].landAt);t+=10){
    const sp=director.soloView(mk(m),t,3000).launch.spin;
    if(prev!==null)assert.ok((sp-prev)*(m==='P'?1:-1)>=-1e-9,m+' rolls monotonically');
    const r=((sp%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
@@ -575,26 +578,34 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
  }
  // the victim is blown away from the lens and lands far off
  for(const m of ['G','T','P']){
-  const first=director.soloView(mk(m),T[m].launchAt,3000).launch,last=director.soloView(mk(m),T[m].landAt-1,3000).launch;
+  const first=director.soloView(mk(m),T[m].launchAt,3000).launch,last=director.soloView(mk(m),(T[m].crashAt??T[m].landAt)-1,3000).launch;
   assert.ok(last.drift>first.drift+3,'travels away');
   if(m==='T')assert.ok(first.y<.05,'Technique leaves the ground from where it stood in the contact shot');
   if(m==='P')assert.ok(first.y>last.y,'Power drops in from above');
  }
  // red sky holds through the flight and fades back to daylight on the landing
- const red=ms=>director.soloView(mk('P'),ms,3000).redSky;
- assert.ok(red(T.P.launchAt+100)>0&&red(T.P.launchAt+100)<1,'red light ramps in, no hard swap');
- assert.equal(red(T.P.launchAt+300),1);
- assert.ok(red(T.P.landAt+150)>.2&&red(T.P.landAt+150)<1,'continuous fade, not a hard cut');
- assert.equal(red(T.P.landAt+director.SOLO_MS.redFade+10),0);
+ // (the Lv.3 blast lands in the arena; the Lv.2 crash cuts to daylight at the rocks)
+ const S=director.duration(mk('S'),3000);
+ const red=ms=>director.soloView(mk('S'),ms,3000).redSky;
+ assert.ok(red(S.launchAt+100)>0&&red(S.launchAt+100)<1,'red light ramps in, no hard swap');
+ assert.equal(red(S.launchAt+300),1);
+ assert.ok(red(S.landAt+150)>.2&&red(S.landAt+150)<1,'continuous fade, not a hard cut');
+ assert.equal(red(S.landAt+director.SOLO_MS.redFade+10),0);
+ assert.equal(director.soloView(mk('P'),T.P.crashAt+20,3000).redSky,0,'daylight at the rocks');
  const tiltP=director.camera(mk('P'),T.P.actionLead+T.P.contact-10,3000).angle;
  assert.ok(Math.abs(tiltP)>.25,'Power impact frame is Dutch-tilted');
  assert.equal(director.camera(mk('G'),T.G.actionLead+T.G.contact-10,3000).angle,0);
  // landing: lying (down) first; a survivor rises after the hold, a knockout never does
- const live=director.soloView(mk('P'),T.P.landAt+10,3000).launch;
+ const live=director.soloView(mk('S'),S.landAt+10,3000).launch;
  assert.equal(live.landed,true);assert.equal(live.down,1);
- assert.ok(director.soloView(mk('P'),T.P.landAt+director.SOLO_MS.downHold+director.SOLO_MS.getUp,3000).launch.rising>=.99);
- const ko=mk('P',{knockout:true});
- assert.equal(director.soloView(ko,T.P.landAt+director.SOLO_MS.downHold+300,3000).launch.rising,0);
+ assert.ok(director.soloView(mk('S'),S.landAt+director.SOLO_MS.downHold+director.SOLO_MS.getUp,3000).launch.rising>=.99);
+ const ko=mk('S',{knockout:true});
+ assert.equal(director.soloView(ko,S.landAt+director.SOLO_MS.downHold+300,3000).launch.rising,0);
+ // a Resurrection keeps the landing (it must be seen getting up)
+ assert.equal(director.duration(mk('P',{resurrected:true}),3000).crashAt??null,null);
+ // a knockout by crash goes from the watch straight to the win
+ const kc=director.duration(mk('P',{knockout:true,finished:true}),3000);
+ assert.ok(kc.victoryStart>kc.watchAt&&kc.victoryStart<=kc.returnAt);
  // numbers on screen at arcade scale; rules untouched
  assert.equal(director.DISPLAY_SCALE,50);
 });

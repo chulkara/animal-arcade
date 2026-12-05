@@ -110,7 +110,11 @@ function miraclePhase(ms){
 const SOLO_STYLE=Object.freeze({
   G:Object.freeze({rank:'LV.1 GUTS',strike:'charge',launch:'skid',hitStop:100,tilt:0,distance:4.6}),
   T:Object.freeze({rank:'LV.1 TECHNIQUE',strike:'slash',launch:'roll',hitStop:110,tilt:.21,distance:5.2}),
-  P:Object.freeze({rank:'LV.2 SIGNATURE',strike:'fire',launch:'blast',hitStop:135,tilt:.31,distance:6.2}),
+  // crash: the Lv.2 move ends far away (arcade Brown Bear y36Y_Ue2Pr0
+  // 90.6-99.5 s, 485 s): the victim, still tumbling, streaks into a distant
+  // rock outcrop that blows apart, then an over-the-shoulder shot of the
+  // attacker watching the smoke while its health drains
+  P:Object.freeze({rank:'LV.2 SIGNATURE',strike:'fire',launch:'blast',hitStop:135,tilt:.31,distance:6.2,crash:true}),
   S:Object.freeze({rank:'LV.3 SIGNATURE',strike:'fire',launch:'blast',hitStop:135,tilt:.31,distance:6.6})
 });
 const SOLO=Object.freeze({
@@ -138,6 +142,12 @@ const SOLO=Object.freeze({
   })
 });
 const LAUNCH_MS=Object.freeze({blast:720,skid:440,roll:700,miracle:2100,gold:1100});
+// The far crash (see SOLO_STYLE.P): fly = from the cut to the rocks until it
+// hits them, boom = the blast and the debris, watch = the over-the-shoulder
+// shot of the attacker with the smoke rising in the distance (the HUD's
+// drain plays here). far/side: the outcrop past the victim's mark (m).
+const CRASH_MS=Object.freeze({fly:460,boom:1000,watch:1500});
+const CRASH_AT=Object.freeze({far:24,side:-5});
 // Inside a Miracle film's launch: the victim blown away in the blast, then
 // the aftermath far above (the flash spreading over the world) → white.
 const MIRACLE_BLAST_MS=1200;
@@ -389,16 +399,21 @@ function timeline(event,attack,contact,windup){
     const barrageAt=actionLead+contact+Math.max(SOLO_MS.launchDelay,sp.hitStop+40);
     const barrage=sp.barrage||0;
     const launchAt=barrageAt+barrage;
-    const landAt=launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch);
+    // a Resurrection needs the victim seen getting up: it keeps the landing
+    const crash=Boolean(sp.crash&&!event.resurrected);
+    const crashAt=crash?launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch):null;
+    const landAt=crash?crashAt+CRASH_MS.fly:launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch);
+    const watchAt=crash?landAt+CRASH_MS.boom:null;
     const revive=event.resurrected?SOLO_MS.reviveHold:0;
     const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
-    const returnAt=landAt+SOLO_MS.land+revive;
+    const returnAt=crash?watchAt+CRASH_MS.watch:landAt+SOLO_MS.land+revive;
     const finish=returnAt+SOLO_MS.ret;
-    const victoryStart=event.finished?landAt+SOLO_MS.koHold:Infinity;
+    // a knockout by crash: the winner's watch, then straight to the win
+    const victoryStart=event.finished?(crash?returnAt-300:landAt+SOLO_MS.koHold):Infinity;
     return Object.freeze({solo:true,strike:sp.strike,launch:sp.launch,hitStop:sp.hitStop,attack,contact,windup,
       // the arcade plays a Miracle card's splash AFTER the clash (miracleAt)
       cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
-      barrageAt:barrage?barrageAt:null,barrage,
+      barrageAt:barrage?barrageAt:null,barrage,crashAt,watchAt,
       launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
@@ -445,7 +460,9 @@ function shot(event,elapsed,nativeMs){
       at<timing.contact?['ATTACK','lunge']:
       timing.barrage&&t>=timing.barrageAt&&t<timing.launchAt?['BARRAGE','barrage']:
       t<timing.launchAt?['CONTACT','contact']:
-      t<timing.landAt?['LAUNCH','launch']:
+      t<(timing.crashAt??timing.landAt)?['LAUNCH','launch']:
+      timing.crashAt!=null&&t<timing.watchAt?['IMPACT','crash']:
+      timing.crashAt!=null&&t<timing.returnAt?['IMPACT','watch']:
       t<timing.returnAt?['IMPACT','landing']:['REACTION','returnWide'];
     return Object.freeze({name:pick[1],beat:pick[0],shot:pick[1],pose:POSES.wide,
       local:pick[0]==='FOCUS'?t:pick[0]==='TITLE'?t-timing.miracleLead:at,
@@ -509,15 +526,17 @@ function soloView(event,elapsed,nativeMs){
   // Crisp arcade flashes (a frame or two), not long milky fades.
   const whiteOut=t<A-SOLO_MS.whiteOut?0:t<A?ease((t-(A-SOLO_MS.whiteOut))/SOLO_MS.whiteOut):
     clamp(1-(t-A)/40,0,1);
+  const crashing=timing.crashAt!=null;
   const flash=Math.max(spike(timing.titleIn,30,90),whiteOut,
     .9*spike(A+timing.cutAt,16,50),spike(contactAt+10,10,30),
-    .3*spike(timing.landAt,16,60));
+    (crashing?.85:.3)*spike(timing.landAt,16,crashing?110:60));
   const aura=t<timing.titleIn||t>=timing.launchAt?0:ease((t-timing.titleIn)/260);
   // the fire void is the strike's backdrop; the blow itself lands in the forest
   const fire=sp.strike!=='fire'||t<fireAt||t>=contactAt?0:ease((t-fireAt)/220);
   const glint=sp.strike==='charge'||t>=contactAt?0:spike(lungeAt-50,240,90);
   const streak=sp.strike==='charge'&&t>=A+timing.cutAt&&t<timing.launchAt?
-    ease((t-A-timing.cutAt)/200):0;
+    ease((t-A-timing.cutAt)/200):
+    timing.crashAt!=null&&t>=timing.crashAt&&t<timing.landAt+260?1-ease(clamp((t-timing.landAt)/260,0,1)):0;
   // The blow lands on the victim: a burst (and Technique's claw slash) on its
   // body in the first frames of the launch, never across the attacker's face.
   // ...and it is ON SCREEN at the blow: the contact two-shot carries a spark
@@ -543,17 +562,28 @@ function soloView(event,elapsed,nativeMs){
   // Red through the flight, then a 400 ms fade back to daylight in the
   // landing shot (one continuous light change, not a hard orange→green cut).
   // (a Super Miracle stays in its cosmic sky from the blow through the flight)
-  const redSky=(superM||timing.miracle||timing.gold&&event.superMiracle)&&t>=contactAt&&t<timing.landAt?1:
-    t<timing.launchAt?0:t<timing.landAt?ease(clamp((t-timing.launchAt)/250,0,1)):
-    1-ease(clamp((t-timing.landAt)/SOLO_MS.redFade,0,1));
+  // (a far crash cuts to daylight at the rocks: the red ends with the flight)
+  const skyEnd=timing.crashAt??timing.landAt;
+  const redSky=(superM||timing.miracle||timing.gold&&event.superMiracle)&&t>=contactAt&&t<skyEnd?1:
+    t<timing.launchAt?0:t<skyEnd?ease(clamp((t-timing.launchAt)/250,0,1)):
+    crashing?0:1-ease(clamp((t-timing.landAt)/SOLO_MS.redFade,0,1));
   const away=event.attacker===0?1:-1;
   // The victim, as in the reference: blown AWAY from the lens, entering the
   // top of the frame already upside-down and dropping into the distance.
-  let launch=null;
-  if(t>=timing.launchAt&&t<timing.returnAt){
+  let launch=null,crash=null;
+  if(crashing&&t>=timing.crashAt&&t<timing.returnAt){
+    // the far crash: the victim streaks in, still tumbling, and hits the rocks
+    const L=sp.distance,boomAge=t-timing.landAt;
+    crash=Object.freeze({age:boomAge,far:CRASH_AT.far,side:CRASH_AT.side,watch:t>=timing.watchAt?(t-timing.watchAt)/CRASH_MS.watch:0});
+    if(t<timing.landAt){
+      const u=clamp((t-timing.crashAt)/CRASH_MS.fly,0,1);
+      launch=Object.freeze({u,landed:false,y:3.2-2.3*u,drift:away*(L+(CRASH_AT.far-L)*u),z:CRASH_AT.side*u,
+        spin:-Math.PI/2-2.6*u,axis:'x',yaw:(event.attacker===0?1:-1)*(1.2+1.4*u)});
+    }
+  }else if(t>=timing.launchAt&&t<timing.returnAt){
     const L=sp.distance;
     if(t<timing.landAt){
-      const u=clamp((t-timing.launchAt)/(timing.landAt-timing.launchAt),0,1);
+      const u=clamp((t-timing.launchAt)/((timing.crashAt??timing.landAt)-timing.launchAt),0,1);
       // Every launch is a roll about the body's own length that ENDS lying on
       // its side (-90°), so the cut to the landing matches its pose; never an
       // end-over-end flip that balances it on its antlers.
@@ -606,8 +636,8 @@ function soloView(event,elapsed,nativeMs){
   // frozen for the hit-stop, crisp flash, Dutch tilt and shake.
   const contact=t>=contactAt&&t<timing.launchAt?1:0;
   return Object.freeze({active:true,roar,stage,strike:sp.strike,
-    showAttacker:!(t>=timing.launchAt&&t<timing.returnAt),
-    showDefender:!(t>=timing.titleIn&&t<contactAt),contact,flinch,ring:contactK,
+    showAttacker:!(t>=timing.launchAt&&t<(crashing?timing.watchAt:timing.returnAt)),
+    showDefender:!(t>=timing.titleIn&&t<contactAt)&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,ring:contactK,crash,
     fireKind:superM?'cosmic':'fire',star,xslash,slam:superM||timing.miracle?1:0,
     // the sky the launch flies under: the phenomenon's own, the cosmic
     // Super Miracle void, or the ordinary red wash
@@ -640,7 +670,7 @@ function tallyBonus(event,miracleFilmOn=Boolean(event?.miracleName&&event?.speci
   return {factor,label:special?special[0]:label};
 }
 function tally(event,timing){
-  const scale=DISPLAY_SCALE,total=Math.max(0,Math.round(event?.damage||0))*scale;
+  const scale=DISPLAY_SCALE,total=Math.max(0,Math.round(event?.damage||event?.previewDamage||0))*scale;
   const kind=timing?.miracle?'miracle':timing?.gold?'gold':event?.special?'S':event?.move||'P';
   const count=TALLY_CHIPS[kind]||TALLY_CHIPS[event?.technique]||5;
   const {factor,label}=tallyBonus(event,Boolean(timing?.miracle));
@@ -738,7 +768,7 @@ function camera(event,elapsed,nativeMs){
   if(!Number.isFinite(attackerX)||!Number.isFinite(defenderX)||
       attackerX===defenderX)throw new RangeError('Cinematic slots must be distinct');
   const facing=event.attacker===0?1:-1;
-  let x=0,targetX=0,y=2.8,z=12.2,targetY=1.23,zoom=1;
+  let x=0,targetX=0,y=2.8,z=12.2,targetY=1.23,zoom=1,targetZ=0;
   if(beat.solo){
     const view=soloView(event,elapsed,nativeMs),T=beat.timing;
     const H=SOLO_SCALE[event.attackerId]||1,Hd=SOLO_SCALE[event.defenderId]||1;
@@ -824,13 +854,24 @@ function camera(event,elapsed,nativeMs){
       const away=event.attacker===0?1:-1;
       x=defenderX-away*4.4;y=1.9*Hd;z=1.1;
       targetX=defenderX+away*4.2;targetY=.85*Hd;zoom=1.0;
+    }else if(beat.shot==='crash'||beat.shot==='watch'){
+      // far crash: a long lens on the outcrop past the victim's mark; then
+      // over the attacker's shoulder, it big at the frame's edge, the smoke far off
+      const away=event.attacker===0?1:-1,ox=defenderX+away*CRASH_AT.far,oz=CRASH_AT.side;
+      if(beat.shot==='crash'){
+        x=defenderX-away*3;y=1.7;z=9.5;targetX=ox;targetY=1.6;targetZ=oz;zoom=1.55;
+      }else{
+        // the attacker fills a third of the frame, seen from behind its shoulder
+        const p=ease(clamp(view.crash?.watch||0,0,1));
+        x=attackerX-away*(3.9-.3*p);y=1.45*H;z=1.7*H;targetX=ox;targetY=2.2+.3*p;targetZ=oz;zoom=1.2;
+      }
     }else if(beat.shot==='landing'){
       // Hard cut to the arena wide: the landing in the distance.
       const away=event.attacker===0?1:-1,landX=defenderX+away*(soloSpec(event)?.distance||2);
       targetX=landX;targetY=.75;x=landX-away*2.6;y=2.3;z=11.6;zoom=1.0;
     }else{x=0;targetX=0;y=2.8;z=12.2;targetY=1.23;zoom=1;}
     const k=reducedShake(view.shake)*(view.slam?1.8:1);
-    return Object.freeze({x:x+.11*k,y:y+.06*k*(view.slam?3:1),z,targetX,targetY,zoom,shake:k,slam:view.slam||0,
+    return Object.freeze({x:x+.11*k,y:y+.06*k*(view.slam?3:1),z,targetX,targetY,targetZ,zoom,shake:k,slam:view.slam||0,
       angle:(event.attacker===0?1:-1)*(beat.shot==='lunge'?(view.tilt||0):beat.shot==='contact'?(view.slam?.31:.26):0),
       beat:beat.beat,shot:beat.shot,cut:true,lunge:view.lunge,
       snap:beat.shot==='launch'||beat.shot==='lunge'||beat.shot==='contact'});
@@ -1080,5 +1121,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel});
 });
