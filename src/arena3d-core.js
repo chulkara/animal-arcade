@@ -27,7 +27,7 @@
         hit:'Hit_Stand_L01.FBX',knockout:'Death_Stand_R01.FBX',
         victory:'Stand_Idle_02.FBX'
       }),
-      textures:Object.freeze({body:'Moose Body Warm.png',head:'Moose Head Warm.png',antlers:'Moose Horn.png'})
+      textures:Object.freeze({body:'Moose Body.png',head:'Moose Head.png',antlers:'Moose Horn.png'})
     })
   });
   // Extra local clips enhance staging when the complete private pack is

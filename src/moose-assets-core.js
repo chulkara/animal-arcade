@@ -20,7 +20,10 @@ const CLIPS=Object.freeze({
  LookDown:'Add_Look_Down.FBX',Eating:'Stand_Eating_01.FBX'
 });
 const COATS=Object.freeze({
- brown:Object.freeze({body:'Moose Body Warm.png',head:'Moose Head Warm.png',antlers:'Moose Horn.png'}),
+ // the pack's own dark-brown coat (the Warm grade read orange/peach in the
+ // plains light, Dec 10 bout); Warm stays available as a coat
+ brown:Object.freeze({body:'Moose Body.png',head:'Moose Head.png',antlers:'Moose Horn.png'}),
+ warm:Object.freeze({body:'Moose Body Warm.png',head:'Moose Head Warm.png',antlers:'Moose Horn.png'}),
  original:Object.freeze({body:'Moose Body.png',head:'Moose Head.png',antlers:'Moose Horn.png'}),
  white:Object.freeze({body:'White Moose Body.png',head:'White Moose Head.png',antlers:'Moose Horn.png'})
 });

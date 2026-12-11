@@ -693,6 +693,20 @@ RigRoot tracks dropped = a tuck; the launch still spins the body), `groundHit`
 Unused but available in the source zip: Death_StandHind_F01, Hit_StandHind_F01,
 Death_Lying, sitting/lying idles, turns, sneak/trot cycles.
 
+## Claude-played bout review (2026-12-10; user: "you can record and play it")
+`/home/claude/rig/record.py` plays a real solo bout on the packed rigs on a
+virtual 24 fps clock and saves frames (≈1.6 fps of render under SwiftShader,
+a 110 s bout ≈ 45 min); `rsheet.py` makes contact sheets, ffmpeg the mp4.
+Fixes from the first one:
+- Plains light toned down (hemi 2.0→1.6, sun 3.4→2.6, fill 1.4→1.1,
+  exposure 1.17→1.06; forest unchanged): fur tops were washing to cream/white.
+- Moose coat back to the pack's own dark-brown `Moose Body.png`/`Moose Head.png`
+  (`warm` coat keeps the old orange grade): it read peach/orange.
+- Tumble = `TUCK` (.6, `__arkTuck`) of the tuck laid over the clamped hit pose
+  (`actor.tumbleMate`); full weight read as a ball, blending with the bind
+  pose stretched the legs into stilts.
+Dev hook: `NoahsArena3D._dev()` → {THREE, renderer, hemi, sun, fill, actors}.
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly

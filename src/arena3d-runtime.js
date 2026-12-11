@@ -7,6 +7,7 @@
   // seconds of the pack's Trans_Lying_to_Stand that carry the get-up (the
   // rest is the animal settling on all fours)
   const GETUP_CLIP=2.9;
+  const TUCK=window.__arkTuck??.6;
   const bearReviewCore=window.NoahsBearReviewCore;
   const game=document.getElementById('game'),ui=document.getElementById('ui');
   if(!core||!loader||!game||!ui)return;
@@ -511,8 +512,16 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(actor.currentKey===name&&actor.current?.isRunning())return;
       const next=mixer.clipAction(clip,model);
       const previous=actor.current;
-      if(previous&&previous!==next)previous.fadeOut(fadeSeconds);
-      next.reset();next.enabled=true;next.setEffectiveWeight(1);next.timeScale=1;
+      if(actor.tumbleMate&&actor.tumbleMate!==next){actor.tumbleMate.fadeOut(fadeSeconds);actor.tumbleMate=null;}
+      if(previous&&previous!==next){
+        // the tumble is a part tuck laid over the hit pose (not over the
+        // bind pose: that stretched the legs into stilts, Dec 10 review)
+        if(name==='tumble'){previous.clampWhenFinished=true;previous.setEffectiveWeight(1-TUCK);actor.tumbleMate=previous;}
+        else previous.fadeOut(fadeSeconds);
+      }
+      // the tumble is only part tuck: at full weight the body read as a
+      // shapeless ball (Dec 10 bout); 60% keeps the legs visible, curled
+      next.reset();next.enabled=true;next.setEffectiveWeight(name==='tumble'?TUCK:1);next.timeScale=1;
       actor.staged=null;actor.stagedAction=null;
       if(name==='knockout'&&actor.knockoutLead)next.time=actor.knockoutLead;
       const oneShot=!['idle','run','walk','breathing','jump','victory','angry','swimFast','tumble'].includes(name);
@@ -1092,15 +1101,16 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     filmCamera.lookAt(cameraLook);
     layout=new THREE.Group();scene.add(layout);
     const forest=Boolean(window.NoahsForestArena);
-    hemiLight=forest?new THREE.HemisphereLight(0xdcecff,0x4a5a32,1.9):new THREE.HemisphereLight(0xf6e4c0,0x344b4c,2.0);
+    // plains light toned down (Dec 10 bout): the fur tops washed out to cream/white
+    hemiLight=forest?new THREE.HemisphereLight(0xdcecff,0x4a5a32,1.9):new THREE.HemisphereLight(0xf6e4c0,0x344b4c,1.6);
     scene.add(hemiLight);
-    const sun=new THREE.DirectionalLight(0xffdeb0,3.4);sunLight=sun;
+    const sun=new THREE.DirectionalLight(0xffdeb0,forest?3.4:2.6);sunLight=sun;
     sun.position.set(-4,8,5);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);
     sun.shadow.camera.left=-7;sun.shadow.camera.right=7;
     sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;
     scene.add(sun);
-    const fill=new THREE.DirectionalLight(0xb9d7d6,1.4);fillLight=fill;
+    const fill=new THREE.DirectionalLight(0xb9d7d6,forest?1.4:1.1);fillLight=fill;
     fill.position.set(5,3,-4);scene.add(fill);
     lightBase={hemi:[hemiLight.color.getHex(),hemiLight.groundColor.getHex(),hemiLight.intensity],
       sun:[sun.color.getHex(),sun.intensity],fill:[fill.color.getHex(),fill.intensity]};
@@ -1167,7 +1177,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     renderer.setClearColor(0x000000,0);
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=1.17;
+    renderer.toneMappingExposure=1.06;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute('aria-hidden','true');
@@ -3304,6 +3314,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   }
 
   window.NoahsArena3D=Object.freeze({
+    // dev/look tests only: live renderer, lights and actors
+    _dev:()=>({THREE,renderer,hemi:hemiLight,sun:sunLight,fill:fillLight,actors}),
     openPanel,forestfallCanStage,createForestfallCollision,
     startBearReview,
     stopBearReview,
