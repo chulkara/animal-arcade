@@ -711,6 +711,31 @@ blob and banded its body in the spin close-up. Fire halo level .72→.4 of the
 fire (a third of that on the animal in the spin close-up), tongues shorter
 (lick .4+1.6 → .25+.75), flame noise coarser. Dev: `window.__arkFireAura=[p1,p2]`.
 
+## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
+Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
+on the pack rigs is exact for rotations (import with
+`automatic_bone_orientation=False`, export armature-only, primary Y /
+secondary X, `armature_nodetype='NULL'`, frame range = the clip).
+`tools/blender/lib.py` (setup, sample a pack clip as the base pose, rotate a
+bone about an ARMATURE-space axis through its head, key, export) and one
+script per clip that writes straight into `assets/models/*/clips/`:
+- `roar.py` → bear `Roar_Quad.FBX` (OPTIONAL `roar`): four-paw roar, 2.5 s —
+  gather (head down), thrust (neck/head up), jaw ~30° with flutter, head
+  shake + chest heave, close, settle. The victory plays it at the howl cue
+  (victoryGesture drops to .32 and leaves the jaw alone); jaw cap .55 while it
+  plays. Bear armature space: muzzle −Y, up +Z; head UP = −X, jaw OPEN = +X.
+- `charge.py` → moose `Charge_Antler.FBX` (OPTIONAL `charge`): the pack's
+  Loco_Run blended in (pelvis kept in place), head/neck down with antlers
+  levelled, hook up at frame 26 (= MOOSE_CONTACT G 830 ms), recover; 45 f.
+  The moose G move plays it scrubbed by the procedural clock (`procClip`);
+  the score still carries travel/lift/pitch, its bone layers are dropped.
+Previews: `/home/claude/cliplab/view.html` (three.js, one clip on a model,
+`tex=bear`, `cam=x,y,z,tx,ty,tz`) + `/home/claude/rig/clipsheet.py`. Dev:
+`window.__arkReviewAs='moose'` runs the cinematic review with the Moose
+attacking. A proper bear mouth interior was tried (procedural palate/teeth/
+tongue) and dropped: the head mesh's lip faces form a curtain over it; the
+jaw stays capped near 30° with the existing MouthBag + inner-lip paint.
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly

@@ -12,13 +12,15 @@
  function events(state){
    const animals=state?.animals;
    if(!Array.isArray(animals)||animals.length!==2)throw new RangeError('Choose a two-animal battle first');
-   const attacker=animals.findIndex(a=>a?.id==='bear');
+   // dev: window.__arkReviewAs='moose' reviews the Moose's films instead
+   const who=(typeof window!=='undefined'&&window.__arkReviewAs)||'bear';
+   const attacker=animals.findIndex(a=>a?.id===who);
    if(attacker<0)throw new RangeError('Select Brown Bear as one of the battle animals');
    const defender=1-attacker;
    if(!['bear','moose','shark'].includes(animals[defender]?.id))throw new RangeError('Unknown opponent');
    return Object.freeze(MOVES.map((move,index)=>Object.freeze({
      key:'bear-review:'+attacker+':'+index,
-     review:true,attacker,defender,attackerId:'bear',
+     review:true,attacker,defender,attackerId:who,
      defenderId:animals[defender].id,move,technique:move,
      special:false,miracleName:null,miracleBonus:0,
      damage:0,remainingHp:animals[defender].hp,

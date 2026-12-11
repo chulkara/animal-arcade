@@ -506,7 +506,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     };
     actor.native=(key,fadeSeconds=.15)=>{
       if(key!=='victory'&&key!=='roar')actor.resetHowlFace?.();
-      resetApplied(actor);actor.proc=null;actor.procElapsed=0;actor.sproc=null;
+      resetApplied(actor);actor.proc=null;actor.procElapsed=0;actor.sproc=null;actor.procClip=null;
       const name=asset.clips[key]?key:'idle',clip=asset.clips[name];
       if(!clip)return;
       if(actor.currentKey===name&&actor.current?.isRunning())return;
@@ -553,7 +553,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         return;
       }
       const base=window.NoahsMooseActionCore.MOVES[code].base.toLowerCase();
-      actor.native(base);actor.proc=code;actor.procElapsed=0;
+      // An authored strike (Blender-keyed on this rig) replaces the base clip
+      // and the bone layers; the procedural score still carries the body
+      // (travel, lift, pitch) and its clock scrubs the clip so contact lands
+      // on the director's beat.
+      const authored=move==='G'&&asset.clips.charge?'charge':null;
+      actor.native(authored||base);actor.proc=code;actor.procElapsed=0;
+      if(authored&&actor.current){actor.current.setLoop(THREE.LoopOnce,1);actor.current.clampWhenFinished=true;actor.current.timeScale=0;actor.procClip=actor.current;}
       // Same wind-up / snap / linger / recover timing as the director uses.
       actor.procStaging=cinematics?.staging?cinematics.staging('moose',move,
         cinematics.MOOSE_CONTACT[move],window.NoahsMooseActionCore.MOVES[code].frames.at(-1).ms):null;
@@ -1045,7 +1051,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         // the spin close-up roar opens to ~31° (the lip mesh tears past ~40°)
         // (the Moose's muzzle is weighted to its jaw and has no mouth inside:
         //  past ~7° the whole snout bends and tears, so it only parts its lips)
-        const max=swim?Infinity:id==='moose'?.12:actor.spinRoar&&lvl>.02?(window.__arkJawCap??.55):
+        // (our Blender-keyed Roar_Quad opens to ~30°, inside the same limit)
+        const max=swim?Infinity:id==='moose'?.12:(actor.spinRoar&&lvl>.02)||actor.currentKey==='roar'?(window.__arkJawCap??.55):
           (actor.howlJaw||0)>.02||lvl>.02?.34:.21;
         if(jawAngle>max){jawBone.quaternion.copy(jawRest).slerp(jawBone.quaternion,max/jawAngle);jawAngle=max;}
       }
@@ -1059,7 +1066,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         const clipMs=actor.procStaging?actor.procStaging.clipAt(actor.procElapsed):actor.procElapsed;
         const sample=window.NoahsMooseActionCore.sampleMove(actor.proc,
           clipMs,{reducedMotion:reduced()});
-        actor.pose(sample.pose);
+        if(actor.procClip){
+          const d=actor.procClip.getClip().duration;actor.procClip.time=Math.min(d-.001,Math.max(0,clipMs/1000));
+          const p=sample.pose;actor.pose({...Object.fromEntries(Object.keys(p).map(k=>[k,0])),travel:p.travel,lateral:p.lateral,lift:p.lift,pitch:p.pitch*.5,yaw:p.yaw,roll:p.roll});
+        }else actor.pose(sample.pose);
       }
     };
     actor.groundHindFeet=()=>{

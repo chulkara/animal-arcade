@@ -40,13 +40,17 @@
       angry:'StandAngry_Breathing_01.FBX',
       // A native roar is optional. Local motion packs have different file
       // names, so we also discover compatible roar/growl/howl FBXs below.
-      roar:'StandHind_Roar_01.FBX',
+      // our own four-paw roar, keyed in Blender on this rig (2026-12-11)
+      roar:'Roar_Quad.FBX',
       // the pack's own reactions (2026-12-05 audit of all 90 clips): a tucked
       // tumble for the launch, a flinch on the ground, a real get-up
       tumble:'CanonBall.FBX',groundHit:'Hit_Lying_R01.FBX',getup:'Trans_Lying_to_Stand.FBX'
     }),
     // The Moose walks at the lens when it wins, like the Bear.
     moose:Object.freeze({walk:'Loco_Walk.FBX',
+      // our own Guts strike, keyed in Blender on this rig (2026-12-11): the
+      // pack's gallop with the head down, antlers levelled, a hook at contact
+      charge:'Charge_Antler.FBX',
       tumble:'CanonBall.FBX',groundHit:'Hit_Lying_L01.FBX',getup:'Trans_Lying_to_Stand.FBX'})
   });
   // Bear and Moose ship with the game (the creator allows redistribution,
@@ -60,7 +64,6 @@
   function packedFiles(id){
     const p=PACKED[id],c=REQUIRED[id];if(!p||!c)return [];
     const clips=new Set([...Object.values(c.motions),...Object.values(OPTIONAL[id]||{})]);
-    if(id==='bear')clips.delete(OPTIONAL.bear.roar);// none in the pack
     return [p.dir+c.base,...Object.values(c.textures).map(n=>p.dir+n),...[...clips].map(n=>p.dir+'clips/'+n)];
   }
   // Animals whose model ships with the game (loaded automatically, not from a
