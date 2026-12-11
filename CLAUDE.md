@@ -706,6 +706,10 @@ Fixes from the first one:
   (`actor.tumbleMate`); full weight read as a ball, blending with the bind
   pose stretched the legs into stilts.
 Dev hook: `NoahsArena3D._dev()` → {THREE, renderer, hemi, sun, fill, actors}.
+Second bout (2026-12-11): the trait fire aura blew the moose out to a white
+blob and banded its body in the spin close-up. Fire halo level .72→.4 of the
+fire (a third of that on the animal in the spin close-up), tongues shorter
+(lick .4+1.6 → .25+.75), flame noise coarser. Dev: `window.__arkFireAura=[p1,p2]`.
 
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that

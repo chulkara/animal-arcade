@@ -211,14 +211,14 @@ void main(){
 #include <skinning_vertex>
 vec3 wp=(modelMatrix*vec4(transformed,1.0)).xyz;
 float lick=.5+.5*sin(wp.y*7.0-uTime*6.5+sin(wp.x*5.0+uTime*2.1)*1.8+wp.z*4.0);
-transformed+=normalize(objectNormal)*uW*(1.0+uFire*(.4+1.6*lick*lick));
+transformed+=normalize(objectNormal)*uW*(1.0+uFire*(.25+.75*lick*lick));
 vec4 mv=modelViewMatrix*vec4(transformed,1.0);
 vN=normalize(normalMatrix*objectNormal);vV=-mv.xyz;vW=wp;
 gl_Position=projectionMatrix*mv;}`,
       fragmentShader:`uniform float uGlow;uniform vec3 uColor;uniform float uFire;uniform float uTime;varying vec3 vN;varying vec3 vV;varying vec3 vW;
 void main(){float d=abs(dot(normalize(vN),normalize(vV)));
 float a=smoothstep(.0,.75,d);
-float n=.5+.5*sin(vW.y*15.0-uTime*10.0+sin(vW.x*11.0+uTime*3.7)*2.2+vW.z*6.0);
+float n=.5+.5*sin(vW.y*8.0-uTime*8.0+sin(vW.x*6.0+uTime*3.7)*2.2+vW.z*4.0);
 float n2=.5+.5*sin(vW.y*7.0-uTime*6.0+vW.x*3.0);
 a*=mix(1.0,.35+.9*n*n2+.25*n,uFire);
 vec3 fire=mix(vec3(1.0,.22,.04),vec3(1.0,.86,.38),smoothstep(.25,.95,d));
@@ -1842,6 +1842,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // A trait that is awake (desperation, bloodthirst, an armed surge) burns
     // between strikes; it ignites at the awakening beat's flash.
     const fireAura=[0,1].map(p=>{
+      if(window.__arkFireAura)return window.__arkFireAura[p]||0;// dev stills
       if(!stNow||reduced()||!eng?.traitOn?.(stNow,p))return 0;
       return Math.max(0,Math.min(1,window.NoahsCombat?.awakeLevel?.(p)??1));
     });
@@ -1852,7 +1853,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const gold=actor===attacker&&sequence?.event?.goldChange&&(victor||view?.active&&sequence.elapsed>=goldFrom)?1:0;
       const slot=actors.indexOf(actor),streak=streakGlow[slot]||0,fire=fireAura[slot]||0;
       // a trait that is awake burns as a fire aura (it outranks the streak glow)
-      if(fire>0)actor?.setHalo?.(Math.max(streak,.72*fire)*(window.__arkHaloK??1.25),fire,time||0);
+      // (Dec 11 bout: at .72 the three additive shells blew the moose out to
+      // a white blob and banded its body in the spin close-up; the close-up
+      // animal now burns at a third)
+      const near=spinFeature?.actor===actor?.35:1;
+      if(fire>0)actor?.setHalo?.(Math.max(streak,.4*fire*near)*(window.__arkHaloK??1.25),fire,time||0);
       else actor?.setHalo?.(streak*(window.__arkHaloK??1.25));
       const glow=Math.max(streak,fire*.8);
       actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):glow,time||0,gold,glow>0?.7:gold);
