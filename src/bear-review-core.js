@@ -8,7 +8,7 @@
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
  const MOVES=Object.freeze(['G','T','P']);
- const LABELS=Object.freeze({G:'GUTS · FERAL CHARGE',T:'TECHNIQUE · LOW SWIPE',P:'POWER · HIGH PAW STRIKE + VICTORY'});
+ const LABELS=Object.freeze({G:'GUTS · FERAL CHARGE',T:'TECHNIQUE · LOW SWIPE',P:'POWER · HIGH PAW STRIKE + VICTORY',S:'SPECIAL · SIGNATURE'});
  function events(state){
    const animals=state?.animals;
    if(!Array.isArray(animals)||animals.length!==2)throw new RangeError('Choose a two-animal battle first');
@@ -32,8 +32,9 @@
    })));
  }
  function label(index){
-   if(!Number.isInteger(index)||index<0||index>=MOVES.length)throw new RangeError('Unknown Bear review step');
-   return LABELS[MOVES[index]];
+   const list=(typeof window!=='undefined'&&/^[GTPS]+$/.test(window.__arkReviewMoves||'')?window.__arkReviewMoves.split(''):MOVES);
+   if(!Number.isInteger(index)||index<0||index>=list.length)throw new RangeError('Unknown Bear review step');
+   return LABELS[list[index]];
  }
  return Object.freeze({MOVES,LABELS,events,label});
 });
