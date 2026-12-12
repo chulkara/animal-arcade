@@ -88,7 +88,8 @@ test('reel input, storyboard, model camera and sound scripts are wired after the
  assert.ok(ui.includes("arkade:reelstop"));
  assert.ok(ui.includes('ark-reel-lamps'));
  assert.ok(model.includes('cinematics.camera(event,time,nativeLength(event))'));
- assert.ok(model.includes("defender?.native(sequence.solo||!event.knockout?'hit':'knockout')"));
+ assert.ok(model.includes("defender?.native(sequence.solo||!event.knockout?react:'knockout'"),'a film victim reacts at contact (our recoil when packed, else the pack hit)');
+ assert.ok(model.includes("sequence.solo&&defender?.asset?.clips?.recoil?'recoil':'hit'"));
  assert.ok(model.includes("defender.native('knockout',0);")&&model.includes("defender.native('groundHit',0);"),'film victims land body-first, lying (no crossfade from the standing hit pose)');
  assert.ok(model.includes("defender.native('getup',.12);"),'survivors with the full pack use its real get-up');
  assert.ok(model.includes("ko.timeScale=-Math.max("),'survivors get back up: the knockout fall played backwards');

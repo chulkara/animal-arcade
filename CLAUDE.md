@@ -729,6 +729,25 @@ script per clip that writes straight into `assets/models/*/clips/`:
   levelled, hook up at frame 26 (= MOOSE_CONTACT G 830 ms), recover; 45 f.
   The moose G move plays it scrubbed by the procedural clock (`procClip`);
   the score still carries travel/lift/pitch, its bone layers are dropped.
+- `moose_moves.py` → the Moose's other strikes (same lengths/contacts as
+  `MOOSE_CONTACT`; frame = 1 + ms·0.03): T `Antler_Sweep.FBX` (wind left,
+  low sweep through to the right, rack tilted, legs IK-planted), P
+  `Rear_Stomp.FBX` (sinks, rears about the HIPS — not the hooves, which threw
+  the body backwards — forelegs fold and reach, two-hoof slam on contact,
+  hind hooves held by CCD IK), S `Leap_Drive.FBX` (the pack's JumpStand
+  retimed onto the score, its forward root motion stripped, its own flight
+  kept, antlers driven down at contact). Runtime `MOOSE_AUTHORED` maps each
+  move to its clip and says how much of the procedural score's body staging
+  stays on top (P and S carry their own pitch/lift: scale 0).
+- `recoil.py` → `Recoil.FBX` for both animals (OPTIONAL `recoil`): the
+  contact reaction in a film. Frame 1 is the full recoil (the hit-stop holds
+  it): head snapped back and to one side, chest up, forelegs off the ground,
+  hind hooves braced by IK; the victim cuts straight into it at contact
+  (`native('recoil',0)`) and the additive flinch bones stand down while it
+  plays (the pivot's nose-up flinch stays).
+- `lib.py` also has `rot_about` (rotate about any armature point), planar
+  CCD IK `ccd(arm,chain,effector,target)` and `env` (eased key curves).
+Dev: `window.__arkReviewMoves='S'` (any of G/T/P/S) picks the review films.
 Previews: `/home/claude/cliplab/view.html` (three.js, one clip on a model,
 `tex=bear`, `cam=x,y,z,tx,ty,tz`) + `/home/claude/rig/clipsheet.py`. Dev:
 `window.__arkReviewAs='moose'` runs the cinematic review with the Moose

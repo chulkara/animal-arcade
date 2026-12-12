@@ -44,13 +44,21 @@
       roar:'Roar_Quad.FBX',
       // the pack's own reactions (2026-12-05 audit of all 90 clips): a tucked
       // tumble for the launch, a flinch on the ground, a real get-up
-      tumble:'CanonBall.FBX',groundHit:'Hit_Lying_R01.FBX',getup:'Trans_Lying_to_Stand.FBX'
+      tumble:'CanonBall.FBX',groundHit:'Hit_Lying_R01.FBX',getup:'Trans_Lying_to_Stand.FBX',
+      // our own contact recoil (tools/blender/recoil.py): head snapped back
+      // and away, chest up, forelegs off the ground, hind hooves braced
+      recoil:'Recoil.FBX'
     }),
     // The Moose walks at the lens when it wins, like the Bear.
     moose:Object.freeze({walk:'Loco_Walk.FBX',
       // our own Guts strike, keyed in Blender on this rig (2026-12-11): the
       // pack's gallop with the head down, antlers levelled, a hook at contact
       charge:'Charge_Antler.FBX',
+      // T / P / S keyed the same way (tools/blender/moose_moves.py): a low
+      // cross-antler sweep, a rear-up two-hoof slam, the pack's JumpStand
+      // leap retimed in place with the antlers driven down at contact
+      sweep:'Antler_Sweep.FBX',stomp:'Rear_Stomp.FBX',leap:'Leap_Drive.FBX',
+      recoil:'Recoil.FBX',
       tumble:'CanonBall.FBX',groundHit:'Hit_Lying_L01.FBX',getup:'Trans_Lying_to_Stand.FBX'})
   });
   // Bear and Moose ship with the game (the creator allows redistribution,

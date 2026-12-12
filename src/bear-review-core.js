@@ -17,16 +17,18 @@
    const attacker=animals.findIndex(a=>a?.id===who);
    if(attacker<0)throw new RangeError('Select Brown Bear as one of the battle animals');
    const defender=1-attacker;
+   // dev: window.__arkReviewMoves='S' (any of G/T/P/S) picks the films
+   const list=(typeof window!=='undefined'&&/^[GTPS]+$/.test(window.__arkReviewMoves||'')?window.__arkReviewMoves.split(''):MOVES);
    if(!['bear','moose','shark'].includes(animals[defender]?.id))throw new RangeError('Unknown opponent');
-   return Object.freeze(MOVES.map((move,index)=>Object.freeze({
+   return Object.freeze(list.map((move,index)=>Object.freeze({
      key:'bear-review:'+attacker+':'+index,
      review:true,attacker,defender,attackerId:who,
      defenderId:animals[defender].id,move,technique:move,
      special:false,miracleName:null,miracleBonus:0,
      damage:0,remainingHp:animals[defender].hp,
      // Display-only numbers so the review shows the damage pops; HP is untouched.
-     previewDamage:{G:30,T:24,P:46}[move],
-     finished:index===2,knockout:index===2,perfect:true
+     previewDamage:{G:30,T:24,P:46,S:60}[move],
+     finished:index===list.length-1,knockout:index===list.length-1,perfect:true
    })));
  }
  function label(index){

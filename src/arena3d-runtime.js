@@ -2,6 +2,15 @@
  * fetched from this public site or transmitted to a server. */
 (function(){
   'use strict';
+// Moose strikes keyed in Blender (arena3d-core OPTIONAL): which clip plays a
+// move, and how much of the procedural score's body staging stays on top of it
+// (the clip already carries the rest: the rear-up's pitch, the leap's flight).
+const MOOSE_AUTHORED={
+  G:{clip:'charge',scale:{lateral:1,lift:1,pitch:.5,yaw:1,roll:1}},
+  T:{clip:'sweep',scale:{lateral:1,lift:1,pitch:1,yaw:.5,roll:.5}},
+  P:{clip:'stomp',scale:{lateral:1,lift:0,pitch:0,yaw:1,roll:1}},
+  S:{clip:'leap',scale:{lateral:1,lift:0,pitch:0,yaw:1,roll:1}}
+};
   const core=window.NoahsArena3DCore,loader=window.NoahsArena3DLoader;
   const cinematics=window.NoahsCinematicCore;
   // seconds of the pack's Trans_Lying_to_Stand that carry the get-up (the
@@ -557,7 +566,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // and the bone layers; the procedural score still carries the body
       // (travel, lift, pitch) and its clock scrubs the clip so contact lands
       // on the director's beat.
-      const authored=move==='G'&&asset.clips.charge?'charge':null;
+      const want=MOOSE_AUTHORED[move];
+      const authored=want&&asset.clips[want.clip]?want.clip:null;
+      actor.procScale=authored?want.scale:null;
       actor.native(authored||base);actor.proc=code;actor.procElapsed=0;
       if(authored&&actor.current){actor.current.setLoop(THREE.LoopOnce,1);actor.current.clampWhenFinished=true;actor.current.timeScale=0;actor.procClip=actor.current;}
       // Same wind-up / snap / linger / recover timing as the director uses.
@@ -1017,7 +1028,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }else actor.roarClock=0;
       // contact flinch (set by applyBlocking): head thrown back, forelegs up
       const fl=actor.flinchLevel||0;
-      if(fl>.001&&!reduced()){
+      if(fl>.001&&!reduced()&&actor.currentKey!=='recoil'){
         updateFacing();addPitch('RigHead',.38*fl);addNeck(strikePitch,.24*fl);
         addPitch('RigLFLeg1',.42*fl);addPitch('RigRFLeg1',.34*fl);
       }
@@ -1068,7 +1079,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
           clipMs,{reducedMotion:reduced()});
         if(actor.procClip){
           const d=actor.procClip.getClip().duration;actor.procClip.time=Math.min(d-.001,Math.max(0,clipMs/1000));
-          const p=sample.pose;actor.pose({...Object.fromEntries(Object.keys(p).map(k=>[k,0])),travel:p.travel,lateral:p.lateral,lift:p.lift,pitch:p.pitch*.5,yaw:p.yaw,roll:p.roll});
+          const p=sample.pose,k=actor.procScale||MOOSE_AUTHORED.G.scale;actor.pose({...Object.fromEntries(Object.keys(p).map(f=>[f,0])),travel:p.travel,lateral:p.lateral*k.lateral,lift:p.lift*k.lift,pitch:p.pitch*k.pitch,yaw:p.yaw*k.yaw,roll:p.roll*k.roll});
         }else actor.pose(sample.pose);
       }
     };
@@ -2295,7 +2306,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // In an attack film the victim is off screen at contact; it flails
       // through the launch and takes its real reaction (or its knockout)
       // when it lands in the arena wide.
-      defender?.native(sequence.solo||!event.knockout?'hit':'knockout');
+      // in a film the contact two-shot is a hard cut, so the victim snaps
+      // straight into our keyed recoil (the hit-stop holds its first frame)
+      const react=sequence.solo&&defender?.asset?.clips?.recoil?'recoil':'hit';
+      defender?.native(sequence.solo||!event.knockout?react:'knockout',react==='recoil'?0:.15);
       defender?.hitReact?.(event.move,({G:.85,T:.7,P:1,S:1.15}[event.move]||.8)*(event.knockout?1.2:1));
       const pelvis=defender?.joint?.get('RigPelvis');
       if(event.knockout&&pelvis&&THREE)

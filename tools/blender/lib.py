@@ -41,3 +41,32 @@ def export(arm,path,f0,f1):
         bake_anim=True,bake_anim_use_all_actions=False,bake_anim_use_nla_strips=False,bake_anim_force_startend_keying=True,
         bake_anim_simplify_factor=0,armature_nodetype='NULL',primary_bone_axis='Y',secondary_bone_axis='X')
 def ease(u): u=max(0,min(1,u)); return u*u*(3-2*u)
+def pos(arm,bone):
+    bpy.context.view_layer.update(); return arm.pose.bones[bone].head.copy()
+def rot_about(arm,bone,axis,deg,pivot):
+    """rotate a pose bone (and so its children) about an ARMATURE-space axis through a point"""
+    pb=arm.pose.bones[bone]; bpy.context.view_layer.update()
+    p=V(pivot); R=M.Rotation(math.radians(deg),4,V(axis))
+    pb.matrix=M.Translation(p)@R@M.Translation(-p)@pb.matrix.copy(); bpy.context.view_layer.update()
+def ccd(arm,chain,eff,target,axis=(1,0,0),iters=12,keep=True):
+    """planar CCD IK: rotate chain bones (nearest the effector first) about one armature axis
+    until eff's head reaches target; keep=True restores the effector's own orientation"""
+    a=V(axis).normalized(); t=V(target)
+    bpy.context.view_layer.update(); er=arm.pose.bones[eff].matrix.to_quaternion()
+    for _ in range(iters):
+        for b in chain:
+            h=pos(arm,b); e=pos(arm,eff)
+            v1=e-h; v2=t-h; v1-=a*v1.dot(a); v2-=a*v2.dot(a)
+            if v1.length<1e-3 or v2.length<1e-3: continue
+            ang=math.atan2(a.dot(v1.cross(v2)),v1.dot(v2))
+            rot_arm(arm,b,axis,math.degrees(ang)*.8)
+        if (pos(arm,eff)-t).length<.3: break
+    if keep:
+        pb=arm.pose.bones[eff]; h=pos(arm,eff)
+        pb.matrix=M.Translation(h)@er.to_matrix().to_4x4(); bpy.context.view_layer.update()
+def env(f,keys):
+    """eased piecewise curve through (frame,value) keys"""
+    if f<=keys[0][0]: return keys[0][1]
+    for (f0,v0),(f1,v1) in zip(keys,keys[1:]):
+        if f0<=f<=f1: return v0+(v1-v0)*ease((f-f0)/max(1e-6,f1-f0))
+    return keys[-1][1]

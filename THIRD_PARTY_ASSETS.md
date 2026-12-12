@@ -47,4 +47,4 @@ The assets are licensed third-party work, not original Noah's Arkade models. The
 - Use and redistribution in this game confirmed by the user (2026-11-23); the game is non-commercial.
 - Files: `assets/models/bear/` and `assets/models/moose/` (base FBX, the three diffuse textures the game binds, and the animation FBXs it plays). The base FBXs have their embedded preview PNGs blanked in place (same byte length); nothing else was changed. The Moose "Warm" textures are the earlier colour-graded variants from the motion labs; since 2026-12-10 the game uses the pack's own `Moose Body.png`/`Moose Head.png`.
 
-- `assets/models/bear/clips/Roar_Quad.FBX` and `assets/models/moose/clips/Charge_Antler.FBX` are our own animation, keyed in Blender on those rigs by `tools/blender/*.py` (the charge blends the pack's own Loco_Run).
+- `assets/models/bear/clips/Roar_Quad.FBX`, `assets/models/*/clips/Recoil.FBX` and the Moose's `Charge_Antler.FBX`, `Antler_Sweep.FBX`, `Rear_Stomp.FBX`, `Leap_Drive.FBX` are our own animation, keyed in Blender on those rigs by `tools/blender/*.py` (the charge blends the pack's own Loco_Run; the leap retimes the pack's own JumpStand).

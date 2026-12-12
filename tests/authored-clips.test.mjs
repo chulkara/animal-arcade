@@ -14,5 +14,9 @@ test('our Blender-keyed clips are packed and listed',()=>{
       assert.ok(fs.existsSync(new URL('../'+url.replace(/^\.\//,''),import.meta.url)),url);
   }
   assert.ok(core.packedFiles('bear').some(u=>u.endsWith('Roar_Quad.FBX')));
-  assert.ok(core.packedFiles('moose').some(u=>u.endsWith('Charge_Antler.FBX')));
+  for(const f of ['Charge_Antler','Antler_Sweep','Rear_Stomp','Leap_Drive','Recoil'])
+    assert.ok(core.packedFiles('moose').some(u=>u.endsWith(f+'.FBX')),f);
+  assert.ok(core.packedFiles('bear').some(u=>u.endsWith('Recoil.FBX')));
+  assert.deepEqual([core.OPTIONAL.moose.sweep,core.OPTIONAL.moose.stomp,core.OPTIONAL.moose.leap],
+    ['Antler_Sweep.FBX','Rear_Stomp.FBX','Leap_Drive.FBX']);
 });
