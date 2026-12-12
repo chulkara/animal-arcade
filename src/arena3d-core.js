@@ -27,7 +27,7 @@
         hit:'Hit_Stand_L01.FBX',knockout:'Death_Stand_R01.FBX',
         victory:'Stand_Idle_02.FBX'
       }),
-      textures:Object.freeze({body:'Moose Body Warm.png',head:'Moose Head Warm.png',antlers:'Moose Horn.png'})
+      textures:Object.freeze({body:'Moose Body.png',head:'Moose Head.png',antlers:'Moose Horn.png'})
     })
   });
   // Extra local clips enhance staging when the complete private pack is
@@ -40,9 +40,55 @@
       angry:'StandAngry_Breathing_01.FBX',
       // A native roar is optional. Local motion packs have different file
       // names, so we also discover compatible roar/growl/howl FBXs below.
-      roar:'StandHind_Roar_01.FBX'
+      // our own four-paw roar, keyed in Blender on this rig (2026-12-11)
+      roar:'Roar_Quad.FBX',
+      // the pack's own reactions (2026-12-05 audit of all 90 clips): a tucked
+      // tumble for the launch, a flinch on the ground, a real get-up
+      tumble:'CanonBall.FBX',groundHit:'Hit_Lying_R01.FBX',getup:'Trans_Lying_to_Stand.FBX',
+      // our own contact recoil (tools/blender/recoil.py): head snapped back
+      // and away, chest up, forelegs off the ground, hind hooves braced
+      recoil:'Recoil.FBX'
     }),
-    moose:Object.freeze({})
+    // The Moose walks at the lens when it wins, like the Bear.
+    moose:Object.freeze({walk:'Loco_Walk.FBX',
+      // our own Guts strike, keyed in Blender on this rig (2026-12-11): the
+      // pack's gallop with the head down, antlers levelled, a hook at contact
+      charge:'Charge_Antler.FBX',
+      // T / P / S keyed the same way (tools/blender/moose_moves.py): a low
+      // cross-antler sweep, a rear-up two-hoof slam, the pack's JumpStand
+      // leap retimed in place with the antlers driven down at contact
+      sweep:'Antler_Sweep.FBX',stomp:'Rear_Stomp.FBX',leap:'Leap_Drive.FBX',
+      recoil:'Recoil.FBX',
+      tumble:'CanonBall.FBX',groundHit:'Hit_Lying_L01.FBX',getup:'Trans_Lying_to_Stand.FBX'})
+  });
+  // Bear and Moose ship with the game (the creator allows redistribution,
+  // user 2026-11-23): the same FBX files the 3D setup takes, fetched from the
+  // site so the arena loads by itself. Embedded preview PNGs in the base FBX
+  // are blanked (same byte length); the game binds its own textures by name.
+  const PACKED=Object.freeze({
+    bear:Object.freeze({dir:'./assets/models/bear/'}),
+    moose:Object.freeze({dir:'./assets/models/moose/'})
+  });
+  function packedFiles(id){
+    const p=PACKED[id],c=REQUIRED[id];if(!p||!c)return [];
+    const clips=new Set([...Object.values(c.motions),...Object.values(OPTIONAL[id]||{})]);
+    return [p.dir+c.base,...Object.values(c.textures).map(n=>p.dir+n),...[...clips].map(n=>p.dir+'clips/'+n)];
+  }
+  // Animals whose model ships with the game (loaded automatically, not from a
+  // private pack). The shark: CC-BY 4.0, Mateus Schwaab (THIRD_PARTY_ASSETS.md).
+  const BUNDLED=Object.freeze({
+    shark:Object.freeze({
+      url:'./assets/models/shark/great_white_shark.glb',
+      // game key -> the model's own clip name
+      clips:Object.freeze({idle:'rig|Swim',run:'rig|SwimFast',swimFast:'rig|SwimFast',
+        bite1:'rig|Bite1',bite2:'rig|Bite2',hit:'rig|Hit',hit2:'rig|Hit01'})
+    })
+  });
+  const known=id=>Object.hasOwn(REQUIRED,id)||Object.hasOwn(BUNDLED,id);
+  // contact frames / lengths of the keyframed (procedural) attacks
+  const AUTHORED=Object.freeze({
+    moose:Object.freeze({contact:Object.freeze({G:830,T:680,P:1220,S:1330}),length:Object.freeze({G:1450,T:1300,P:1840,S:2280})}),
+    shark:Object.freeze({contact:Object.freeze({G:840,T:700,P:1250,S:1400}),length:Object.freeze({G:1450,T:1300,P:1850,S:2300})})
   });
   function basename(path){
     return String(path||'').replace(/\\/g,'/').split('/').pop().trim().toLowerCase();
@@ -107,7 +153,7 @@
       size:total,count:files.length});
   }
   function motionKey(id,technique,special=false){
-    if(!Object.hasOwn(REQUIRED,id))throw new RangeError('Unknown animal');
+    if(!known(id))throw new RangeError('Unknown animal');
     if(!['G','T','P'].includes(technique))throw new RangeError('Invalid technique');
     return special?'S':technique;
   }
@@ -119,7 +165,7 @@
        !Number.isInteger(hit.defender)||hit.defender===hit.attacker ||
        !['G','T','P'].includes(hit.technique))return null;
     const ids=s.animals?.map(a=>a.id);
-    if(!ids||ids.length!==2||ids.some(id=>!Object.hasOwn(REQUIRED,id)))return null;
+    if(!ids||ids.length!==2||ids.some(id=>!known(id)))return null;
     return Object.freeze({
       key:[s.session?.bout??1,s.round,hit.attacker,hit.defender,hit.damage,
         hit.technique,hit.special?1:0,hit.remainingHp].join(':'),
@@ -131,13 +177,27 @@
       finished:s.phase==='FINISHED',
       miracleName:hit.miracleBonus>0?hit.miracleName:null,
       miracleBonus:hit.miracleBonus||0,damage:hit.damage||0,
-      remainingHp:hit.remainingHp
+      remainingHp:hit.remainingHp,mode:s.mode||null,
+      // comeback layers + how the damage is shown (see combat-engine.js)
+      hits:Object.freeze(Array.isArray(hit.hits)&&hit.hits.length?[...hit.hits]:[hit.damage||0]),
+      focusGuard:Boolean(hit.focusGuard),guarded:hit.guarded||0,resurrected:Boolean(hit.resurrected),
+      goldChange:Boolean(hit.goldChange),superMiracle:Boolean(hit.superMiracle),miracleFresh:hit.miracleFresh!==false,
+      // slot modifiers + passive (film call-outs, see combat-cinematics.js)
+      level:Number.isInteger(hit.level)?hit.level:null,
+      passive:hit.passive||null,mult:hit.mult?Object.freeze({...hit.mult}):null,
+      // card effects that fired (film call-outs)
+      tieBreak:hit.tieBreak||null,pierced:hit.pierced||null,reviveCard:hit.reviveCard||null,
+      cardGuard:hit.cardGuard?Object.freeze({...hit.cardGuard}):null,
+      zeroReversal:Number.isInteger(hit.zeroReversal)?hit.zeroReversal:null,
+      doubled:Array.isArray(hit.doubled)?Object.freeze([...hit.doubled]):null,
+      jam:hit.jam?Object.freeze({...hit.jam}):null,surge:hit.surge?Object.freeze({...hit.surge}):null,
+      perfect:s.animals[hit.attacker].hp>=(s.animals[hit.attacker].maxHp||Infinity)
     });
   }
   function contactMs(id,move,durationMs){
-    if(!Object.hasOwn(REQUIRED,id))throw new RangeError('Unknown animal');
+    if(!known(id))throw new RangeError('Unknown animal');
     if(!['G','T','P','S'].includes(move))throw new RangeError('Invalid move');
-    if(id==='moose')return {G:830,T:680,P:1220,S:1330}[move];
+    if(AUTHORED[id])return AUTHORED[id].contact[move];
     const duration=Number.isFinite(durationMs)&&durationMs>0?durationMs:1050;
     // Reviewed Bear V2 clips have a visible commitment before the paw or
     // muzzle makes contact. The old fixed 47% trigger made the victim fall
@@ -147,16 +207,16 @@
       Math.round(duration*ratios[move])));
   }
   function actionDuration(id,move,nativeMs){
-    if(!Object.hasOwn(REQUIRED,id)||!['G','T','P','S'].includes(move))
+    if(!known(id)||!['G','T','P','S'].includes(move))
       throw new RangeError('Unknown action duration');
     // Exact lengths of our Moose V2 action-score keyframes. Native Bear
     // source durations are read at runtime from the actual imported clip.
-    if(id==='moose')return {G:1450,T:1300,P:1840,S:2280}[move];
+    if(AUTHORED[id])return AUTHORED[id].length[move];
     return Number.isFinite(nativeMs)&&nativeMs>0?nativeMs:1450;
   }
   function settleMs(id,move,nativeMs){
     return Math.max(contactMs(id,move,nativeMs)+400,actionDuration(id,move,nativeMs)+280);
   }
-  return Object.freeze({REQUIRED,OPTIONAL,MAX_FILE,MAX_TOTAL,basename,planFiles,motionKey,
+  return Object.freeze({REQUIRED,OPTIONAL,BUNDLED,PACKED,packedFiles,AUTHORED,known,MAX_FILE,MAX_TOTAL,basename,planFiles,motionKey,
     battleEvent,contactMs,actionDuration,settleMs});
 });

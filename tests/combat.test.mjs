@@ -109,3 +109,19 @@ test('combat is wired after the prototype and preserves the approved painting',(
   assert.ok(ui.includes("arkade:screenchange"));
   assert.ok(readFileSync('src/painted-menu.js','utf8').includes("const ART='./assets/approved-menu.png'"));
 });
+
+test('hit streak: consecutive hits by one side, ties neither add nor break it',()=>{
+  const {hitStreak,STREAK_GLOW}=require('../src/combat-engine.js');
+  const H=a=>({kind:'HIT',attacker:a}),T={kind:'TIE'};
+  assert.equal(STREAK_GLOW,2);
+  assert.equal(hitStreak([],0),0);
+  assert.equal(hitStreak([H(0)],0),1);
+  assert.equal(hitStreak([H(1),H(0),T,H(0)],0),2);
+  assert.equal(hitStreak([H(0),H(0),H(0)],0),3);
+  assert.equal(hitStreak([H(0),H(0),H(1)],0),0);
+  assert.equal(hitStreak([H(0),H(0),H(1)],1),1);
+  // the runtime glows a streaking animal between strikes, gold rim, no tie glow
+  const rt=readFileSync(new URL('../src/arena3d-runtime.js',import.meta.url),'utf8');
+  assert.match(rt,/eng\.hitStreak\(stNow\.history,p\)/);
+  assert.doesNotMatch(rt,/tieGlow/);
+});
