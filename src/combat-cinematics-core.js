@@ -298,8 +298,9 @@ function measuredContact(attackerId,move){return MEASURED[attackerId]?.[move];}
 const STAGING=Object.freeze({
   bear:Object.freeze({
     G:Object.freeze({windup:.6,windupSpeed:.72,strikeSpeed:1.6,holdMs:140,holdSpeed:.4,recoverSpeed:1.45}),
-    // Low Swipe's source clip spends 3 of its 4 s recovering; play that fast.
-    T:Object.freeze({windup:.55,windupSpeed:.7,strikeSpeed:1.6,holdMs:150,holdSpeed:.4,recoverSpeed:2.6}),
+    // T is our keyed Claw Swipe (1.6 s; the pack's Low Swipe spent 3 of its
+    // 4 s recovering and played that at 2.6x)
+    T:Object.freeze({windup:.55,windupSpeed:.75,strikeSpeed:1.5,holdMs:150,holdSpeed:.4,recoverSpeed:1.5}),
     P:Object.freeze({windup:.62,windupSpeed:.68,strikeSpeed:1.75,holdMs:170,holdSpeed:.35,recoverSpeed:1.7})
   }),
   // The Moose's attacks are our own keyframes; same arcade shape.

@@ -32,6 +32,13 @@
   });
   // Extra local clips enhance staging when the complete private pack is
   // selected. They are NOT required for existing users or public builds.
+  // Strikes keyed in Blender on the pack rig (tools/blender/bear_moves.py).
+  // The pack's three stand attacks all rear and slam; these replace two of
+  // them: T a four-paw claw swipe, S an upright twin maul (left hook, then the
+  // right hook as the hit). The contact is still measured from the clip.
+  const AUTHORED_MOVES=Object.freeze({
+    bear:Object.freeze({T:'Claw_Swipe.FBX',S:'Twin_Maul.FBX'})
+  });
   const OPTIONAL=Object.freeze({
     bear:Object.freeze({
       rear:'Trans_Stand_to_StandHind.FBX',
@@ -71,7 +78,7 @@
   });
   function packedFiles(id){
     const p=PACKED[id],c=REQUIRED[id];if(!p||!c)return [];
-    const clips=new Set([...Object.values(c.motions),...Object.values(OPTIONAL[id]||{})]);
+    const clips=new Set([...Object.values(c.motions),...Object.values(OPTIONAL[id]||{}),...Object.values(AUTHORED_MOVES[id]||{})]);
     return [p.dir+c.base,...Object.values(c.textures).map(n=>p.dir+n),...[...clips].map(n=>p.dir+'clips/'+n)];
   }
   // Animals whose model ships with the game (loaded automatically, not from a
@@ -116,6 +123,11 @@
     const clips=Object.fromEntries(Object.entries(config.motions).map(
       ([key,name])=>[key,byName.get(basename(name))||null]));
     for(const [key,name] of Object.entries(OPTIONAL[id]||{})){
+      const file=byName.get(basename(name));
+      if(file)clips[key]=file;
+    }
+    // our own keyed strikes take a move's place when they are there
+    for(const [key,name] of Object.entries(AUTHORED_MOVES[id]||{})){
       const file=byName.get(basename(name));
       if(file)clips[key]=file;
     }
@@ -217,6 +229,6 @@
   function settleMs(id,move,nativeMs){
     return Math.max(contactMs(id,move,nativeMs)+400,actionDuration(id,move,nativeMs)+280);
   }
-  return Object.freeze({REQUIRED,OPTIONAL,BUNDLED,PACKED,packedFiles,AUTHORED,known,MAX_FILE,MAX_TOTAL,basename,planFiles,motionKey,
+  return Object.freeze({REQUIRED,OPTIONAL,AUTHORED_MOVES,BUNDLED,PACKED,packedFiles,AUTHORED,known,MAX_FILE,MAX_TOTAL,basename,planFiles,motionKey,
     battleEvent,contactMs,actionDuration,settleMs});
 });

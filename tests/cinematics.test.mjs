@@ -439,8 +439,9 @@ test('High Paw Strike restaging: slower wind-up, snapped strike, lingering impac
  assert.equal(director.staging('bear','S',900,1833),null,'only listed moves are restaged');
  const mo=director.staging('moose','G',830,1450);
  assert.equal(Math.round(mo.clipAt(mo.realContact)),830,'moose real→clip mapping lands on the authored contact frame');
- const low=director.staging('bear','T',850,4000);
- assert.ok(low.realLength<2500,'Low Swipe no longer idles through a 4 s recovery');
+ const low=director.staging('bear','T',730,1630);
+ assert.ok(low.realLength<2000,'the keyed Claw Swipe stays brisk');
+ assert.ok(low.realContact>730,'its wind-up still plays slower than the clip');
 });
 
 test('after an ordinary exchange the camera settles back to the two-shot',()=>{

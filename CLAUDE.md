@@ -745,6 +745,24 @@ script per clip that writes straight into `assets/models/*/clips/`:
   hind hooves braced by IK; the victim cuts straight into it at contact
   (`native('recoil',0)`) and the additive flinch bones stand down while it
   plays (the pivot's nose-up flinch stays).
+- `bear_moves.py` → the Bear's T `Claw_Swipe.FBX` (on all fours: weight
+  onto the left, right paw cocks out wide and rakes across at muzzle height,
+  other paws IK-planted; 1.6 s) and S `Twin_Maul.FBX` (the pack's rear-up
+  retimed, then a left hook and a bigger right hook while standing — the
+  right hook reaches furthest, so the measured contact lands on it — then
+  down; 2.7 s). `NoahsArena3DCore.AUTHORED_MOVES` swaps them in for the
+  pack's T/S clips when packed; the runtime still measures each contact
+  from the clip and STAGING retimes it (T recover 1.5×). The pack's three
+  stand attacks all reared and slammed; P keeps the pack's High Paw Strike.
+- Moose Special softened (2026-12-12): the source leap dives 50° nose-down;
+  the pelvis is levelled to ≤ 20° through the contact, the arc is lowered
+  (×.55–.62 of the source's lift) and the contact maps to the source's
+  landing, so it comes down antlers-first onto the victim.
+- ROOT MOTION: the pack's JumpStand and Loco_Run walk `RigRoot` metres
+  forward, and the runtime's root anchor doesn't catch it, so the contact
+  placement (`extent` over every bone) measured the root as the leading tip
+  and parked the attacker metres short. Every keyed clip pins `RigRoot` to
+  the idle pose; `/tmp/rootm.py`-style check: root max must be 0.
 - `lib.py` also has `rot_about` (rotate about any armature point), planar
   CCD IK `ccd(arm,chain,effector,target)` and `env` (eased key curves).
 Dev: `window.__arkReviewMoves='S'` (any of G/T/P/S) picks the review films.

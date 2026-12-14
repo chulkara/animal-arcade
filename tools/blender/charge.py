@@ -27,6 +27,7 @@ for f in range(1,END+1):
         lr,qr=run[ri][n]
         lq=l.lerp(lr,w) if n!='RigPelvis' else V((l.x,l.y,l.z+(lr.z-l.z)*w))  # keep pelvis in place (runtime travels the body)
         pose[n]=(lq,q.slerp(qr,w))
+    pose['RigRoot']=idle[min(f,59)]['RigRoot']   # no root travel from the run (the film moves the body)
     apply_pose(arm,pose)
     # head down, antlers levelled at the target; snap up through the hook
     neck=env(f,[(1,0),(8,14),(20,20),(CONTACT-2,24),(CONTACT+1,-8),(CONTACT+8,-10),(40,-2),(END,0)])

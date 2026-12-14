@@ -81,19 +81,26 @@ def power():
 # ---------------- SPECIAL: the pack's own JumpStand leap, in place, retimed, antlers driven down -------
 def special():
     arm=fresh('Leap_Drive'); END=69; C=40.9
-    MAP=[(1,1),(9,10),(14,13),(21,18),(32,26),(C,31),(47,35),(52,40),(60,50),(END,57)]
+    MAP=[(1,1),(9,10),(14,13),(21,18),(32,26),(C,32.5),(47,36),(52,40),(60,50),(END,57)]
     p0=jump[0]['RigPelvis'][0]
     for f in range(1,END+1):
         jf=env(f,MAP)                       # source frame (fractional)
         a=jump[min(int(jf)-1,JN)]; b=jump[min(int(jf),JN)]; u=jf-int(jf)
         pose={n:(a[n][0].lerp(b[n][0],u),a[n][1].slerp(b[n][1],u)) for n in a}
-        l,q=pose['RigPelvis']; up=V(l)-V(p0)
-        apply_pose(arm,pose)
+        pose['RigRoot']=idle[1]['RigRoot']   # the source walks RigRoot 2.8 m forward: the film's
+        apply_pose(arm,pose)                  # contact placement measured it as the antler tip
         # strip the source's forward root motion (the film carries travel); its own flight stays,
         # so take-off and landing keep the hooves on the dirt
-        world=pos(arm,'RigPelvis')
-        move_arm(arm,'RigPelvis',(-world.x,0,-(world.z+63.7)))
-        hd=env(f,[(1,0),(28,0),(34,8),(C,16),(C+4,10),(52,3),(60,0),(END,0)])   # antlers forward/down
+        # and a lower arc, so it comes down onto the victim instead of sailing over it
+        world=pos(arm,'RigPelvis'); dy=world.y-112.0
+        k=env(f,[(1,1),(14,1),(21,.6),(32,.55),(C,.62),(47,1),(END,1)])
+        move_arm(arm,'RigPelvis',(-world.x,-(dy*(1-k)) if dy>0 else 0,-(world.z+63.7)))
+        # soften the dive: the source pitches 50° nose-down as it comes in; level it to <= 20°
+        # through the contact, then hand back to the source for its own landing
+        v=pos(arm,'RigNeck1')-pos(arm,'RigPelvis'); pitch=math.degrees(math.atan2(-v.y,v.z))
+        w=env(f,[(1,1),(C+2,1),(49,0),(END,0)])
+        if pitch>20 and w>0: rot_about(arm,'RigPelvis',X,-(pitch-20)*w,pos(arm,'RigPelvis'))
+        hd=env(f,[(1,0),(28,0),(34,5),(C,10),(C+4,6),(52,2),(60,0),(END,0)])    # antlers forward/down
         neck(arm,X,hd*.5); rot_arm(arm,'RigHead',X,hd*.6)
         ears(arm,env(f,[(1,0),(10,-25),(C+6,-30),(58,0),(END,0)]))
         key_all(arm,f)
