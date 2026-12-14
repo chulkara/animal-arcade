@@ -754,6 +754,20 @@ script per clip that writes straight into `assets/models/*/clips/`:
   pack's T/S clips when packed; the runtime still measures each contact
   from the clip and STAGING retimes it (T recover 1.5×). The pack's three
   stand attacks all reared and slammed; P keeps the pack's High Paw Strike.
+- Bear G `Bull_Rush.FBX` (2026-12-14): the pack's Loco_Run in place, a
+  gather, then a pounce (forepaws high, jaws open) as the contact; the film
+  plays it as the move (the run-clip stand-in only when it's absent).
+- BEAR MOUTH (2026-12-14, user: "its just a bunch of red lines"): the lip
+  curtain (faces joining the lips) is found at load by opening the jaw 32°
+  and taking every muzzle face that stretches > 2.2× (`lipCurtain`); the old
+  dark-texel test missed the red-textured ones. Front-facing ones near the
+  middle are not drawn (teeth + bag show through), the rest are a flat unlit
+  throat colour (no facet stripes). Our own teeth (canines + incisors, head-
+  and jaw-weighted), tongue and a dark throat plug (`buildTeeth`, sized from
+  the curtain's box) show with the bag only while the jaw is open. Clones copy
+  the material ARRAY but share the geometry groups: the two lip materials are
+  re-appended on every clone (`lipMats`), or their groups draw nothing (that
+  was the hole through the head). `?lipdebug` paints them magenta / green.
 - Moose Special softened (2026-12-12): the source leap dives 50° nose-down;
   the pelvis is levelled to ≤ 20° through the contact, the arc is lowered
   (×.55–.62 of the source's lift) and the contact maps to the source's

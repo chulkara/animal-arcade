@@ -75,6 +75,55 @@ def special():
         key_all(arm,f)
     export(arm,D+'Twin_Maul.FBX',1,END); print('S',END)
 
+def guts():
+    """charge: the pack's run in place (the film carries the body at the lens), a gather, then a
+    pouncing lunge - forepaws reaching high, head driving in with the jaws open (the contact) - and
+    back to the stand"""
+    run=sample('Loco_Run.FBX'); RN=len(run)-1
+    arm=fresh('Bull_Rush'); END=52; C=33
+    for f in range(1,END+1):
+        w=env(f,[(1,.6),(4,1),(24,1),(29,.35),(38,0),(END,0)])            # run blend
+        a=run[(f-1)%RN]; b=idle[min(f,len(idle)-1)]
+        pose={n:((b[n][0].lerp(a[n][0],w) if n!='RigPelvis' else V((b[n][0].x,b[n][0].y+(a[n][0].y-b[n][0].y)*w,b[n][0].z))),
+                 b[n][1].slerp(a[n][1],w)) for n in b}
+        pose['RigRoot']=b['RigRoot']
+        apply_pose(arm,pose)
+        g={k:pos(arm,'Rig%sLegAnkle'%k) for k in ('LB','RB')}
+        # gather low, then spring: chest up and forward, body pitched nose-up about the hips
+        move_arm(arm,'RigPelvis',(0,env(f,[(1,0),(24,0),(28,-10),(C,6),(40,-4),(46,0),(END,0)]),
+                                 env(f,[(1,0),(26,-6),(C,22),(38,10),(46,0),(END,0)])))
+        rot_about(arm,'RigPelvis',X,env(f,[(1,0),(25,4),(28,6),(C-2,-16),(C+2,-12),(40,0),(END,0)]),pos(arm,'RigPelvis'))
+        rot_arm(arm,'RigChest',X,env(f,[(1,0),(26,6),(C,-6),(40,0),(END,0)]))
+        neck(arm,X,env(f,[(1,0),(10,8),(26,12),(C,18),(38,10),(46,0),(END,0)]))      # head driven in, low
+        rot_arm(arm,'RigHead',X,env(f,[(1,0),(26,0),(C,-10),(38,-4),(46,0),(END,0)]))
+        rot_arm(arm,'RigJaw',X,env(f,[(1,0),(24,4),(C-3,26),(C+2,22),(40,6),(46,0),(END,0)]))
+        for e in ('RigRigLEar1','RigRigREar1'): rot_arm(arm,e,X,env(f,[(1,0),(6,-30),(42,-30),(48,0),(END,0)]))
+        # forepaws: reach high and forward on the spring, claws out
+        reach=env(f,[(1,0),(26,0),(29,-30),(C,-75),(C+4,-60),(42,-15),(48,0),(END,0)])
+        bend=env(f,[(1,0),(26,0),(29,55),(C-1,20),(C+2,10),(40,30),(48,0),(END,0)])
+        for side,o in (('L',4),('R',-4)):
+            k=1 if side=='L' else .9
+            rot_arm(arm,'Rig%sFLeg1'%side,X,reach*k+o*(reach<-5)); rot_arm(arm,'Rig%sFLeg2'%side,X,bend)
+            rot_arm(arm,'Rig%sFLegAnkle'%side,X,env(f,[(1,0),(28,0),(C,-30),(40,0),(END,0)]))
+        hw=env(f,[(1,0),(24,0),(28,1),(40,1),(46,0),(END,0)])          # hind paws planted for the spring
+        if hw>.001:
+            for k,ch in (('LB',HIND['L']),('RB',HIND['R'])):
+                cur=pos(arm,'Rig%sLegAnkle'%k); ccd(arm,ch,'Rig%sLegAnkle'%k,cur.lerp(g[k],hw))
+        fw=env(f,[(1,0),(40,0),(48,1),(END,1)])                         # forepaws back on the dirt
+        if fw>.001:
+            for k,ch in (('LF',FRONT['L']),('RF',FRONT['R'])):
+                tgt=idle[min(f,len(idle)-1)]
+                cur=pos(arm,'Rig%sLegAnkle'%k)
+                # ground target: the idle stance's own paw position
+                ccd(arm,ch,'Rig%sLegAnkle'%k,cur.lerp(IDLE_PAW[k],fw))
+        key_all(arm,f)
+    export(arm,D+'Bull_Rush.FBX',1,END); print('G',END)
+
+def _idle_paws():
+    arm=fresh('tmp'); apply_pose(arm,idle[1])
+    return {k:pos(arm,'Rig%sLegAnkle'%k) for k in ('LF','RF','LB','RB')}
+
 which=sys.argv[1:] or ['T','S']
+if 'G' in which: IDLE_PAW=_idle_paws(); guts()
 if 'T' in which: technique()
 if 'S' in which: special()

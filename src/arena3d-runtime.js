@@ -152,6 +152,7 @@ const MOOSE_AUTHORED={
     finishTex.set(key,out);return out;
   }
   function finishMaterial(src,finish,slot){
+    if(src.userData?.arkLip)return src;   // the bear's lip-curtain stand-ins stay as they are
     const key=slot+'|'+finish+'|'+src.uuid;if(finishCache.has(key))return finishCache.get(key);
     const base={name:src.name+'·'+finish,map:finishMap(src.map,finish),normalMap:src.normalMap||null,
       transparent:!!src.transparent,alphaTest:src.alphaTest||0,side:src.side,
@@ -415,7 +416,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         model.traverse(o=>{
           if(!o.isMesh||o.name==='MouthBag'||o.name==='ArkInk'||o.name==='ArkGlow')return;
           for(const m of [].concat(o.material))
-            if(m?.color&&!actor.tintMats.includes(m)){
+            if(m?.color&&!m.userData.arkLip&&!actor.tintMats.includes(m)){
               if(!m.userData.baseColor)m.userData.baseColor=m.color.clone();
               actor.tintMats.push(m);
               // Warm Fresnel rim: the aura hugs the silhouette (reference's
@@ -1049,7 +1050,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }
       // The inner-mouth bag only exists for an open jaw; closed, it can poke
       // out under the chin when the head is lifted (seen in the strike lunge).
-      if(actor.mouthBag===undefined)actor.mouthBag=model.getObjectByName('MouthBag')||null;
+      if(actor.mouthBag===undefined){const bags=[];model.traverse(o=>{if(o.name==='MouthBag')bags.push(o);});actor.mouthBag=bags.length?bags:null;}
       // A source clip may open the jaw far wider than the lip mesh can stretch
       // (striped lip panel in the strike lunge): cap it at ~29°, and show the
       // mouth interior whenever the jaw is actually open, whatever opened it.
@@ -1067,7 +1068,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
           (actor.howlJaw||0)>.02||lvl>.02?.34:.21;
         if(jawAngle>max){jawBone.quaternion.copy(jawRest).slerp(jawBone.quaternion,max/jawAngle);jawAngle=max;}
       }
-      if(actor.mouthBag)actor.mouthBag.visible=Math.max(lvl*.5,actor.howlJaw||0,jawAngle)>.05;
+      if(actor.mouthBag){const on=Math.max(lvl*.5,actor.howlJaw||0,jawAngle)>.05;for(const b of actor.mouthBag)b.visible=on;}
       actor.howlJaw=0;
       if(swim)sharkLayer(delta);
       // Hind-foot correction runs AFTER victoryGesture and applyBlocking
@@ -2160,7 +2161,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     let skin=null;model.traverse(o=>{if(!skin&&o.isSkinnedMesh&&o.skeleton?.bones.includes(jawBone))skin=o;});
     if(!skin)return;
     // Clones of the same imported model share geometry: build once, reuse.
-    if(skin.geometry.userData.mouthBag){attachMouthBag(skin,skin.geometry.userData.mouthBag);return;}
+    if(skin.geometry.userData.mouthBag){
+      if(Array.isArray(skin.material))for(const [i,m] of skin.geometry.userData.lipMats||[])skin.material[i]=m;
+      attachMouthBag(skin,skin.geometry.userData.mouthBag);return;}
     const g=skin.geometry,P=g.attributes.position,N=g.attributes.normal,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight;
     const ji=skin.skeleton.bones.indexOf(jawBone);
     const at=i=>g.index?g.index.getX(i):i; // FBXLoader output is usually non-indexed
@@ -2182,7 +2185,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(inside)keep.push(at(t),at(t+1),at(t+2));
     }
     if(keep.length<30)return;
-    paintInnerLips(skin,box,at,i=>{let w=0;for(let c=0;c<4;c++)if(SI.getComponent(i,c)===ji)w+=SW.getComponent(i,c);return w;});
+    paintInnerLips(skin,jawBone,box,at,i=>{let w=0;for(let c=0;c<4;c++)if(SI.getComponent(i,c)===ji)w+=SW.getComponent(i,c);return w;});
     const inset=Math.max(size.x,size.y,size.z)*.012;
     const pos=new Float32Array(P.count*3);
     for(let i=0;i<P.count;i++){
@@ -2194,23 +2197,81 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     bag.setAttribute('skinIndex',SI);bag.setAttribute('skinWeight',SW);
     bag.setIndex(keep);
     g.userData.mouthBag=bag;
+    g.userData.mouthTeeth=buildTeeth(skin,jawBone,box);
     attachMouthBag(skin,bag);
     console.info('[arena3d] bear mouth bag',keep.length/3,'triangles');
   }
   function attachMouthBag(skin,bag){
-    const mat=new THREE.MeshStandardMaterial({color:0x4a1a1c,roughness:.6,metalness:0,side:THREE.BackSide,
-      emissive:new THREE.Color(0x160404),emissiveIntensity:1});
+    const mat=new THREE.MeshStandardMaterial({color:0x34100f,roughness:.7,metalness:0,side:THREE.BackSide,
+      emissive:new THREE.Color(0x0e0303),emissiveIntensity:1});
     const mesh=new THREE.SkinnedMesh(bag,mat);
     mesh.name='MouthBag';mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
     mesh.position.copy(skin.position);mesh.quaternion.copy(skin.quaternion);mesh.scale.copy(skin.scale);
     skin.parent.add(mesh);mesh.bind(skin.skeleton,skin.bindMatrix);
+    // our own teeth and tongue (the pack's teeth are a sliver hidden in the
+    // upper lip): shown with the bag only while the jaw is open
+    const teeth=skin.geometry.userData.mouthTeeth;
+    if(teeth)for(const [geo,color,rough] of teeth){
+      const t=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0}));
+      t.name='MouthBag';t.frustumCulled=false;t.castShadow=false;t.receiveShadow=false;
+      t.position.copy(skin.position);t.quaternion.copy(skin.quaternion);t.scale.copy(skin.scale);
+      skin.parent.add(t);t.bind(skin.skeleton,skin.bindMatrix);
+    }
+  }
+  // Canines (upper hang down from the head, lower rise with the jaw), a row of
+  // small incisors on each, and a tongue on the jaw floor - built in the mesh's
+  // own space (Z up) from the jaw's vertex box, each fully weighted to its bone.
+  function buildTeeth(skin,jawBone,box){
+    const bones=skin.skeleton.bones,ji=bones.indexOf(jawBone);
+    const hi=bones.findIndex(b=>/^RigHead$/i.test(b.name));
+    if(ji<0||hi<0)return null;
+    const P=skin.geometry.attributes.position,all=new THREE.Box3();
+    for(let i=0;i<P.count;i+=7)all.expandByPoint(new THREE.Vector3().fromBufferAttribute(P,i));
+    const front=(box.min.y+box.max.y)/2<all.getCenter(new THREE.Vector3()).y?-1:1;   // muzzle side along Y
+    // sized and placed from the lip curtain (the opening), not the whole jaw
+    const mb=skin.geometry.userData.mouthBox||box;
+    const size=mb.getSize(new THREE.Vector3()),cx=(mb.min.x+mb.max.x)/2;
+    const yF=front<0?mb.min.y:mb.max.y,lip=(mb.min.z+mb.max.z)/2,s=Math.min(size.x,size.y);
+    console.info('[arena3d] bear teeth from',skin.geometry.userData.mouthBox?'lip curtain':'jaw box',size.toArray().map(n=>+n.toFixed(2)));
+    const back=y=>yF-front*y*size.y;
+    const parts=[];const ivory=[],tongue=[];
+    const cone=(x,y,z0,z1,r,bone,list)=>{
+      const g=new THREE.ConeGeometry(r,Math.abs(z1-z0),7,1);g.rotateX(z1>z0?Math.PI/2:-Math.PI/2); // cone axis Y -> Z
+      g.translate(x,y,(z0+z1)/2);list.push([g,bone]);};
+    const W=size.x;   // mouth width (lip corner to lip corner) sets every size
+    for(const sx of [-1,1]){
+      cone(cx+sx*.27*W,back(.10),lip+.03*W,lip-.30*W,.065*W,hi,ivory);    // upper canine (down)
+      cone(cx+sx*.24*W,back(.16),lip-.06*W,lip+.22*W,.055*W,ji,ivory);    // lower canine (up)
+      for(const k of [.07,.16]){
+        cone(cx+sx*k*W,back(.03),lip+.02*W,lip-.11*W,.03*W,hi,ivory);     // upper incisors
+        cone(cx+sx*k*W,back(.06),lip-.04*W,lip+.09*W,.028*W,ji,ivory);    // lower incisors
+      }
+    }
+    const tg=new THREE.SphereGeometry(1,12,8);tg.scale(.26*W,.5*W,.07*W);
+    tg.translate(cx,back(.45),lip-.16*W);tongue.push([tg,ji]);
+    const merge=list=>{
+      let n=0;for(const [g] of list)n+=g.attributes.position.count;
+      const pos=new Float32Array(n*3),si=new Uint16Array(n*4),sw=new Float32Array(n*4),idx=[];let o=0;
+      for(const [g,bone] of list){
+        const gp=g.attributes.position,gi=g.index;
+        for(let i=0;i<gp.count;i++){pos.set([gp.getX(i),gp.getY(i),gp.getZ(i)],(o+i)*3);si[(o+i)*4]=bone;sw[(o+i)*4]=1;}
+        for(let i=0;i<gi.count;i++)idx.push(o+gi.getX(i));o+=gp.count;
+      }
+      const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(pos,3));
+      m.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));m.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));
+      m.setIndex(idx);m.computeVertexNormals();return m;};
+    // a dark throat behind it all: looking in at the lip corners the line of
+    // sight ran past the mouth bag and out through the back of the head (sky)
+    const throat=[];const th=new THREE.SphereGeometry(1,14,10);th.scale(.42*W,.55*W,.3*W);
+    th.translate(cx,back(.62),lip-.02*W);throat.push([th,hi]);
+    return [[merge(ivory),0xe9dfc6,.45],[merge(tongue),0x7a2c34,.6],[merge(throat),0x140505,1]];
   }
   // The inner lip faces are mapped to the dark lip-line texels of the head
   // atlas. Closed, they are folded away; open, they stretch into a big black
   // box. Re-assign exactly those triangles (dark texel + inside the jaw's
   // own region) to a gum material via extra draw groups. Nothing else in the
   // texture or the closed face changes.
-  function paintInnerLips(skin,jawBox,at,jawWeight){
+  function paintInnerLips(skin,jawBone,jawBox,at,jawWeight){
     const g=skin.geometry,P=g.attributes.position,UV=g.attributes.uv;
     const mats=Array.isArray(skin.material)?skin.material:null;
     if(!mats||!UV||g.userData.innerLipsDone)return;
@@ -2246,26 +2307,87 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const jawy=Math.max(jawWeight(at(t)),jawWeight(at(t+1)),jawWeight(at(t+2)));
       pick.push(jawy>.1&&inner.containsPoint(c.multiplyScalar(1/3))&&lum(u/3,w/3)<.1);
     }
+    // The lip CURTAIN: faces that join the upper and lower lip. Open the jaw
+    // to roar width and every face that stretches past 2.2x is curtain - the
+    // dark-texel test above missed the red lip-texel ones, which streaked into
+    // a striped red panel. They are not drawn; the mouth bag and the model's
+    // own teeth behind them show through.
+    // Front-facing curtain faces are not drawn (the teeth and the mouth bag
+    // show through); side-facing ones, at the lip corners where nothing sits
+    // behind them (the sky showed through), are drawn a flat unlit throat
+    // colour - flat, so the stretched facets can't shade into stripes.
+    const stretched=lipCurtain(skin,jawBone,at,inner);
+    for(let k=0;k<pick.length;k++){const kind=stretched.get(headGroup.start+k*3);pick[k]=kind==='front'&&!/lips=alldark/.test(location.search)?1:(kind||pick[k])?2:0;}
     const count=pick.filter(Boolean).length;
-    if(count<8||count>600)return;
-    const gum=new THREE.MeshStandardMaterial({color:0x7c3a3e,roughness:.85,metalness:0,
-      emissive:new THREE.Color(0x200608),emissiveIntensity:1,side:THREE.DoubleSide});
-    mats.push(gum);const gumIndex=mats.length-1;
+    if(count<8||count>900)return;
+    const dbg=/lipdebug/.test(location.search);
+    const hideMat=dbg?new THREE.MeshBasicMaterial({color:0xff00ff,side:THREE.DoubleSide}):new THREE.MeshBasicMaterial({visible:false});
+    const darkMat=new THREE.MeshBasicMaterial({color:dbg?0x00ff00:0x1e0909,side:THREE.DoubleSide});
+    hideMat.userData.arkLip=darkMat.userData.arkLip=true;
+    mats.push(hideMat);const hideIndex=mats.length-1;
+    mats.push(darkMat);const darkIndex=mats.length-1;
+    // the geometry is shared by every clone of the model, but each clone
+    // copies the material ARRAY: later actors must get these two appended,
+    // or their curtain groups point past the array and simply aren't drawn
+    g.userData.lipMats=[[hideIndex,hideMat],[darkIndex,darkMat]];
     const rebuilt=[];
     for(const gr of g.groups){
       if(gr!==headGroup){rebuilt.push(gr);continue;}
-      let runStart=gr.start,runGum=pick[0];
+      let runStart=gr.start,run=pick[0];
       for(let k=1;k<=pick.length;k++){
-        if(k===pick.length||pick[k]!==runGum){
+        if(k===pick.length||pick[k]!==run){
           const start=gr.start+k*3;
-          rebuilt.push({start:runStart,count:start-runStart,materialIndex:runGum?gumIndex:gr.materialIndex});
-          runStart=start;runGum=pick[k];
+          rebuilt.push({start:runStart,count:start-runStart,materialIndex:run===1?hideIndex:run===2?darkIndex:gr.materialIndex});
+          runStart=start;run=pick[k];
         }
       }
     }
     g.clearGroups();for(const gr of rebuilt)g.addGroup(gr.start,gr.count,gr.materialIndex);
     g.userData.innerLipsDone=true;
     console.info('[arena3d] bear inner lips',count,'triangles,',rebuilt.length,'draw groups');
+  }
+  // Triangles (by first index position) that stretch > 2.2x when the jaw
+  // opens ~32°, inside the muzzle region. The open direction is whichever way
+  // drops the jaw's tip below the lip line.
+  function lipCurtain(skin,jawBone,at,region){
+    const g=skin.geometry,P=g.attributes.position,out=new Map();
+    const rest=jawBone.quaternion.clone(),model=skin;let root=skin;while(root.parent)root=root.parent;
+    const n=g.index?g.index.count:P.count,v=new THREE.Vector3(),w=new THREE.Vector3();
+    const sample=()=>{root.updateMatrixWorld(true);const pts=new Float32Array(P.count*3);
+      for(let i=0;i<P.count;i++){skin.getVertexPosition(i,v);pts[i*3]=v.x;pts[i*3+1]=v.y;pts[i*3+2]=v.z;}return pts;};
+    const closed=sample();
+    const tip=new THREE.Vector3();jawBone.children.length;
+    let best=null,bestDrop=-Infinity;
+    for(const sign of [1,-1]){
+      jawBone.quaternion.copy(rest).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),sign*.56));
+      const open=sample();
+      // drop = mean world-Y fall of the vertices that moved
+      let drop=0,m=0;for(let i=0;i<P.count;i++){const dy=closed[i*3+1]-open[i*3+1];const d=Math.hypot(closed[i*3]-open[i*3],dy,closed[i*3+2]-open[i*3+2]);if(d>1e-4){drop+=dy;m++;}}
+      drop=m?drop/m:0;if(drop>bestDrop){bestDrop=drop;best=open;}
+    }
+    jawBone.quaternion.copy(rest);root.updateMatrixWorld(true);
+    if(!best)return out;
+    const d=(a,i,j)=>Math.hypot(a[i*3]-a[j*3],a[i*3+1]-a[j*3+1],a[i*3+2]-a[j*3+2]);
+    for(let t=0;t<n;t+=3){
+      const i0=at(t),i1=at(t+1),i2=at(t+2);
+      if(!region.containsPoint(v.fromBufferAttribute(P,i0))&&!region.containsPoint(w.fromBufferAttribute(P,i1)))continue;
+      let worst=0;for(const [a,b] of [[i0,i1],[i1,i2],[i2,i0]])worst=Math.max(worst,d(best,a,b)/(d(closed,a,b)+1e-6));
+      if(worst>2.2){
+        // closed-pose face normal: mostly along Y (the muzzle axis) = front
+        const a=new THREE.Vector3().fromBufferAttribute(P,i0),b=new THREE.Vector3().fromBufferAttribute(P,i1),c=new THREE.Vector3().fromBufferAttribute(P,i2);
+        const nn=b.sub(a).cross(c.sub(a));
+        out.set(t,Math.abs(nn.y)>=Math.abs(nn.x)?'front':'side');
+      }
+    }
+    // the mouth opening itself, for the teeth: the curtain's closed box
+    const mouth=new THREE.Box3();for(const t of out.keys())for(let k=0;k<3;k++)mouth.expandByPoint(v.fromBufferAttribute(P,at(t+k)));
+    if(!mouth.isEmpty())g.userData.mouthBox=mouth;
+    // only the middle of the opening is see-through (where the teeth are):
+    // toward the corners nothing sits behind the lips and the sky showed
+    if(!mouth.isEmpty()){const cx=(mouth.min.x+mouth.max.x)/2,W=mouth.max.x-mouth.min.x;
+      for(const [t,kind] of out)if(kind==='front'){let x=0;for(let k=0;k<3;k++)x+=P.getX(at(t+k))/3;if(Math.abs(x-cx)>.34*W)out.set(t,'side');}}
+    console.info('[arena3d] bear lip curtain',out.size,'triangles,',[...out.values()].filter(k=>k==='front').length,'front');
+    return out;
   }
   function closingDistance(event){
     const attacker=actors[event.attacker],defender=actors[event.defender];
@@ -2293,7 +2415,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       sequence.attackStarted=true;
       // In the Guts film the Bear charges the lens on all fours: its source
       // attack clip rears upright mid-pounce, which read as a biped stand.
-      if(timing?.solo&&timing.strike==='charge'&&attacker?.id==='bear'&&attacker.asset?.clips?.run)
+      // (our keyed Bull Rush runs on all fours itself, so it plays as the move)
+      if(timing?.solo&&timing.strike==='charge'&&attacker?.id==='bear'&&attacker.asset?.clips?.run&&
+         !/Bull_Rush/i.test(attacker.asset?.motionFiles?.G||''))
         attacker.native('run',.12);
       else attacker?.move(event.move);
     }

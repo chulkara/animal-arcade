@@ -18,8 +18,8 @@ test('our Blender-keyed clips are packed and listed',()=>{
     assert.ok(core.packedFiles('moose').some(u=>u.endsWith(f+'.FBX')),f);
   assert.ok(core.packedFiles('bear').some(u=>u.endsWith('Recoil.FBX')));
   // the Bear's keyed strikes take T and S when packed
-  assert.deepEqual({...core.AUTHORED_MOVES.bear},{T:'Claw_Swipe.FBX',S:'Twin_Maul.FBX'});
-  for(const f of ['Claw_Swipe','Twin_Maul'])
+  assert.deepEqual({...core.AUTHORED_MOVES.bear},{G:'Bull_Rush.FBX',T:'Claw_Swipe.FBX',S:'Twin_Maul.FBX'});
+  for(const f of ['Bull_Rush','Claw_Swipe','Twin_Maul'])
     assert.ok(core.packedFiles('bear').some(u=>u.endsWith(f+'.FBX')),f);
   assert.deepEqual([core.OPTIONAL.moose.sweep,core.OPTIONAL.moose.stomp,core.OPTIONAL.moose.leap],
     ['Antler_Sweep.FBX','Rear_Stomp.FBX','Leap_Drive.FBX']);

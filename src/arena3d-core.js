@@ -35,9 +35,10 @@
   // Strikes keyed in Blender on the pack rig (tools/blender/bear_moves.py).
   // The pack's three stand attacks all rear and slam; these replace two of
   // them: T a four-paw claw swipe, S an upright twin maul (left hook, then the
-  // right hook as the hit). The contact is still measured from the clip.
+  // right hook as the hit), G a charge on all fours into a jaws-open pounce.
+  // The contact is still measured from the clip.
   const AUTHORED_MOVES=Object.freeze({
-    bear:Object.freeze({T:'Claw_Swipe.FBX',S:'Twin_Maul.FBX'})
+    bear:Object.freeze({G:'Bull_Rush.FBX',T:'Claw_Swipe.FBX',S:'Twin_Maul.FBX'})
   });
   const OPTIONAL=Object.freeze({
     bear:Object.freeze({
