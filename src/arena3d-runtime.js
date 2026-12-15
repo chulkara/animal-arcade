@@ -2240,11 +2240,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       g.translate(x,y,(z0+z1)/2);list.push([g,bone]);};
     const W=size.x;   // mouth width (lip corner to lip corner) sets every size
     for(const sx of [-1,1]){
-      cone(cx+sx*.27*W,back(.10),lip+.03*W,lip-.30*W,.065*W,hi,ivory);    // upper canine (down)
-      cone(cx+sx*.24*W,back(.16),lip-.06*W,lip+.22*W,.055*W,ji,ivory);    // lower canine (up)
+      // bear-sized, not sabre: a canine shows about an eighth of the mouth's
+      // width below the gum; the root sits hidden inside the lip
+      cone(cx+sx*.27*W,back(.11),lip+.04*W,lip-.2*W,.048*W,hi,ivory);   // upper canine (down)
+      cone(cx+sx*.24*W,back(.17),lip-.08*W,lip+.13*W,.042*W,ji,ivory);   // lower canine (up)
       for(const k of [.07,.16]){
-        cone(cx+sx*k*W,back(.03),lip+.02*W,lip-.11*W,.03*W,hi,ivory);     // upper incisors
-        cone(cx+sx*k*W,back(.06),lip-.04*W,lip+.09*W,.028*W,ji,ivory);    // lower incisors
+        cone(cx+sx*k*W,back(.03),lip+.03*W,lip-.055*W,.022*W,hi,ivory);   // upper incisors
+        cone(cx+sx*k*W,back(.06),lip-.05*W,lip+.035*W,.02*W,ji,ivory);    // lower incisors
       }
     }
     const tg=new THREE.SphereGeometry(1,12,8);tg.scale(.26*W,.5*W,.07*W);
