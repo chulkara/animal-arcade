@@ -11,17 +11,24 @@
   const TYPES=['animal','strong','miracle'];
   // effects: hooks the combat engine understands (combat-engine.js,
   // cleanEffects). rules: the card's own words for the binder.
-  // Miracle `fits`: the animals it is compatible with. A Miracle on an animal
-  // it does not fit still adds its ✦ damage, but its special effect sleeps.
+  // Animal cards (2026-12-15, from the official Recommended Decks page): a
+  // TYPE (HEAVY / MULTI / SPEED), a SPECIAL skill - one technique in a yellow
+  // frame - and the ULTIMATE it becomes with a Strong card made for it.
+  // Miracle cards have a type too: on an animal of that type the card shows
+  // MATCH, hits x1.3 and its special effect works; otherwise it still puts
+  // its MIRACLE face on the attack reel, but the effect sleeps.
   const CARDS=Object.freeze([
     {id:'animal:bear',type:'animal',name:'BROWN BEAR',tag:'FOREST GUARDIAN',symbol:'熊',
       animalId:'bear',affinity:'forest',art:'./assets/bear-placeholder.svg',portrait:'./assets/portraits/bear.webp',stats:{G:4,T:3,P:5},
+      animalType:'HEAVY',special:'P',ultimate:'RAGING REAR',
       description:'A mighty guardian of the old forest.'},
     {id:'animal:moose',type:'animal',name:'MOUNTAIN MOOSE',tag:'HIGHLAND TITAN',symbol:'鹿',
       animalId:'moose',affinity:'highland',art:'./assets/moose-placeholder.svg',portrait:'./assets/portraits/moose.webp',stats:{G:5,T:3,P:4},
+      animalType:'MULTI',special:'G',ultimate:'LEAPING ANTLER DRIVE',
       description:'The thunder of hooves across the highland.'},
     {id:'animal:shark',type:'animal',name:'GREAT WHITE SHARK',tag:'ABYSSAL HUNTER',symbol:'鮫',
       animalId:'shark',affinity:'ocean',art:'./assets/shark-placeholder.svg',portrait:'./assets/portraits/shark.webp',stats:{G:3,T:5,P:4},
+      animalType:'SPEED',special:'T',ultimate:'DEEP-SEA FRENZY',
       description:'It swims through the air as if the forest were the sea.'},
     {id:'strong:fang',type:'strong',name:'FANG STANDARD',tag:'POWER · +8',symbol:'⚔',
       technique:'P',bonusDamage:8,effects:[],
@@ -43,6 +50,15 @@
       technique:'G',bonusDamage:10,effects:[{kind:'revive',share:.4}],
       rules:['GUTS hits +10.','Resurrection brings you back on 40% instead of 25%.'],
       description:'A spirit that refuses to bend.'},
+    // official Strong kinds (2026-12-15): G/T/P evenly, and a Miracle Aura
+    {id:'strong:balance',type:'strong',name:'EVEN KEEL',tag:'G · T · P +4',symbol:'≡',
+      technique:'ALL',bonusDamage:4,effects:[],
+      rules:['GUTS, TECHNIQUE and POWER hits all +4.','Fits no special skill: no Ultimate.'],
+      description:'Strength spread through every limb.'},
+    {id:'strong:aura',type:'strong',name:'STARLIT MANE',tag:'MIRACLE AURA +10',symbol:'✺',
+      technique:null,bonusDamage:0,effects:[{kind:'aura',bonus:10}],
+      rules:['MIRACLE AURA: your Miracle attacks hit +10.'],
+      description:'It shines brightest just before the sky answers.'},
     // Slot modifiers (2026-11-28): cards that change a number reel
     {id:'strong:static',type:'strong',name:'STATIC FIN',tag:'GUTS · +7 · JAMMER',symbol:'≋',
       technique:'G',bonusDamage:7,effects:[{kind:'jam',technique:'G'}],
@@ -56,34 +72,34 @@
       technique:'T',bonusDamage:6,effects:[{kind:'zero'}],
       rules:['TECHNIQUE hits +6.','ZERO REVERSAL: one 10 on your number reel is a 0. Land it to beat any number but ✦ and turn it back on them.'],
       description:'The calmest pool hides the deepest current.'},
-    {id:'miracle:summit',type:'miracle',name:'SUMMIT ROAR',tag:'✦ +11 · ALL BIG',symbol:'▲',
-      affinity:'highland',fits:['moose','bear'],bonusDamage:11,effects:[{kind:'bigOnTie'}],
-      rules:['✦ hits +11.','ALL BIG: on a tiebreak reroll every 10 / 20 on your number reel becomes 40 / 50.'],
+    {id:'miracle:summit',type:'miracle',name:'SUMMIT ROAR',tag:'MIRACLE +11 · ALL BIG',symbol:'▲',
+      affinity:'highland',matchType:'HEAVY',bonusDamage:11,effects:[{kind:'bigOnTie'}],
+      rules:['MIRACLE attack +11 (a MIRACLE face on your attack reel).','ALL BIG: on a tiebreak reroll every 10 / 20 on your number reel becomes 40 / 50.'],
       description:'An echo that comes back louder.'},
-    {id:'miracle:meteor',type:'miracle',name:'FALLING STAR',tag:'✦ +10 · DOUBLE STAR',symbol:'✷',
-      affinity:'forest',fits:['bear'],bonusDamage:10,effects:[{kind:'reel',phase:'POWER',add:['MARK']}],
-      rules:['✦ hits +10.','A second ✦ on your power reel.'],
+    {id:'miracle:meteor',type:'miracle',name:'FALLING STAR',tag:'MIRACLE +10 · DOUBLE STAR',symbol:'✷',
+      affinity:'forest',matchType:'HEAVY',bonusDamage:10,effects:[{kind:'reel',phase:'POWER',add:['MARK']}],
+      rules:['MIRACLE attack +10 (a MIRACLE face on your attack reel).','A second ✦ on your power reel.'],
       description:'A comet passes over the canopy.'},
-    {id:'miracle:dawn',type:'miracle',name:'DAWN CHORUS',tag:'✦ +9 · MENDING',symbol:'☼',
-      affinity:'highland',fits:['moose'],bonusDamage:9,effects:[{kind:'regen',hp:8,below:.5}],
-      rules:['✦ hits +9.','Each new round, heal 8 (400) while at half health or less.'],
+    {id:'miracle:dawn',type:'miracle',name:'DAWN CHORUS',tag:'MIRACLE +9 · MENDING',symbol:'☼',
+      affinity:'highland',matchType:'MULTI',bonusDamage:9,effects:[{kind:'regen',hp:8,below:.5}],
+      rules:['MIRACLE attack +9 (a MIRACLE face on your attack reel).','Each new round, heal 8 (400) while at half health or less.'],
       description:'The first golden light finds its voice.'},
-    {id:'miracle:storm',type:'miracle',name:'STORM BELL',tag:'✦ +14 · PIERCE',symbol:'ϟ',
-      affinity:'all',fits:['bear','moose','shark'],bonusDamage:14,effects:[{kind:'pierce'}],
-      rules:['✦ hits +14.','Your ✦ hits break through Focus Guard.'],
+    {id:'miracle:storm',type:'miracle',name:'STORM BELL',tag:'MIRACLE +14 · PIERCE',symbol:'ϟ',
+      affinity:'all',matchType:'MULTI',bonusDamage:14,effects:[{kind:'pierce'}],
+      rules:['MIRACLE attack +14 (a MIRACLE face on your attack reel).','Your ✦ hits break through Focus Guard.'],
       description:'Thunder answers a distant call.'},
-    {id:'miracle:tidal',type:'miracle',name:'TIDAL WISH',tag:'✦ +12 · TIDE GUARD',symbol:'◈',
-      affinity:'ocean',fits:['shark'],bonusDamage:12,effects:[{kind:'guard',against:'T',cut:.4}],
-      rules:['✦ hits +12.','Technique hits you take are cut by 40%.'],
+    {id:'miracle:tidal',type:'miracle',name:'TIDAL WISH',tag:'MIRACLE +12 · TIDE GUARD',symbol:'◈',
+      affinity:'ocean',matchType:'SPEED',bonusDamage:12,effects:[{kind:'guard',against:'T',cut:.4}],
+      rules:['MIRACLE attack +12 (a MIRACLE face on your attack reel).','Technique hits you take are cut by 40%.'],
       description:'Even the sea carries a promise.'},
-    {id:'miracle:eclipse',type:'miracle',name:'ECLIPSE OATH',tag:'✦ +15 · LAST LIGHT',symbol:'☾',
-      affinity:'all',fits:['bear','moose','shark'],bonusDamage:15,
+    {id:'miracle:eclipse',type:'miracle',name:'ECLIPSE OATH',tag:'MIRACLE +15 · LAST LIGHT',symbol:'☾',
+      affinity:'all',matchType:'SPEED',bonusDamage:15,
       effects:[{kind:'desperate',below:1/3,strip:[40,50,'MARK']}],
-      rules:['✦ hits +15.','At a third of your health or less, your power reel is only 40, 50 and ✦.'],
+      rules:['MIRACLE attack +15 (a MIRACLE face on your attack reel).','At a third of your health or less, your power reel is only 40, 50 and ✦.'],
       description:'A crown of night over the savanna.'}
   ].map(card=>Object.freeze({...card,
     effects:Object.freeze((card.effects||[]).map(e=>Object.freeze({...e,source:card.name}))),
-    rules:Object.freeze(card.rules||[]),fits:card.fits?Object.freeze(card.fits):undefined,
+    rules:Object.freeze(card.rules||[]),
     stats:card.stats?Object.freeze(card.stats):undefined})));
   const BY_ID=Object.freeze(Object.fromEntries(CARDS.map(card=>[card.id,card])));
   const STARTER_IDS=Object.freeze(['animal:bear','animal:moose','animal:shark','strong:fang','strong:guard','miracle:meteor','miracle:dawn','miracle:tidal']);
@@ -94,7 +110,9 @@
     moose:Object.freeze({strong:'strong:guard',miracle:'miracle:dawn'}),
     shark:Object.freeze({strong:'strong:static',miracle:'miracle:tidal'})
   });
-  const fits=(miracle,animalId)=>Boolean(miracle?.fits?.includes(animalId));
+  // MATCH: the Miracle card's type is the animal's type
+  const animalTypeOf=animalId=>CARDS.find(c=>c.type==='animal'&&c.animalId===animalId)?.animalType||null;
+  const fits=(miracle,animalId)=>Boolean(miracle?.matchType)&&miracle.matchType===animalTypeOf(animalId);
   // Card codes and stats for the binder (display only; the rules read the
   // effects above). Codes run per type like a printed set: A01, S01, M01.
   // STRENGTH: an Animal card's G+T+P as a share of the maximum 15 (the HUD's
@@ -201,11 +219,12 @@
       result.lastFinish={card:lf.card,finish:lf.finish};
     return result;
   }
-  // Engine modifiers for one fighter: the Animal card's G/T/P levels, the
-  // Strong card's boost + effect, the Miracle's ✦ damage (+4 and its
-  // special effect only on an animal it fits).
+  // Engine modifiers for one fighter: the Animal card's G/T/P levels, type,
+  // special skill and Ultimate; the Strong card's boost + effect; the
+  // Miracle's attack damage (x1.3 and its special effect only on a MATCH).
   function modifiersFor(animal,strong,miracle){
-    const none={strongTechnique:null,strongBonus:0,miracleBonus:0,strongName:null,miracleName:null,effects:[],fits:null};
+    const none={strongTechnique:null,strongBonus:0,miracleBonus:0,strongName:null,miracleName:null,effects:[],fits:null,
+      special:null,ultimateName:null,animalType:null,miracleMatch:false};
     if(!animal)return none;
     strong=strong?.type==='strong'?strong:null;miracle=miracle?.type==='miracle'?miracle:null;
     const fit=miracle?fits(miracle,animal.animalId):null;
@@ -214,8 +233,10 @@
     if(miracle&&fit)effects.push(...miracle.effects);
     return {
       strongTechnique:strong?strong.technique:null,strongBonus:strong?strong.bonusDamage:0,
-      miracleBonus:miracle?miracle.bonusDamage+(fit?4:0):0,
+      miracleBonus:miracle?miracle.bonusDamage:0,
       strongName:strong?strong.name:null,miracleName:miracle?miracle.name:null,
+      special:animal.special||null,ultimateName:animal.ultimate||null,animalType:animal.animalType||null,
+      miracleMatch:Boolean(fit),
       effects:JSON.parse(JSON.stringify(effects)),fits:fit
     };
   }
@@ -322,6 +343,6 @@
       getModifiers,exportSave,importSave,getPersistence:()=>persistence});
   }
   return Object.freeze({KEY,CARDS,TYPES,STARTER_IDS,CPU_DECKS,BY_ID,FINISHES,FINISH_IDS,rollFinish,
-    init,clean,createStore,modifiersFor,cpuModifiers,fits,code,cardStats,SORTS,sortCards,
+    init,clean,createStore,modifiersFor,cpuModifiers,fits,animalTypeOf,code,cardStats,SORTS,sortCards,
     BALANCE:Object.freeze({DISPLAY,CARD_HP,REVIVE_BASE,ATTACK_BASE})});
 });

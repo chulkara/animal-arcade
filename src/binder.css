@@ -484,3 +484,15 @@
   .ark-cf .ark-cf-stats small::after{content:attr(data-short);font-size:4.6cqi;letter-spacing:.04em}
   .ark-cf .ark-cf-stats span{padding:1.2cqi 2cqi 1.2cqi 2.6cqi}
 }
+
+/* Special skill (2026-12-15, official: a yellow frame marks an Animal card's
+   special skill): the bar of that technique sits in a gold frame. */
+.ark-cf .ark-cf-bars span[data-special="true"]{outline:.7cqi solid #ffd21a;outline-offset:.3cqi;border-radius:1.4cqi;
+  box-shadow:0 0 2.2cqi rgba(255,210,26,.55)}
+.ark-cf .ark-cf-bars .ark-cf-type{align-self:flex-end;font:900 2.8cqi/1 var(--ark-alt,Georgia);letter-spacing:.12em;
+  padding:.8cqi 2cqi;border-radius:99px;background:#1c1208;color:#ffe9a8}
+.ark-cf .ark-cf-type[data-type="HEAVY"]{background:#5a2a10}.ark-cf .ark-cf-type[data-type="SPEED"]{background:#0f4a6a}
+.ark-cf .ark-cf-type[data-type="MULTI"]{background:#35511a}
+.ark-cf .ark-cf-tech[data-tech="M"]{background:radial-gradient(circle at 45% 35%,#c8fbff 0,#28d8ff 40%,#0a62e0 85%);color:#fff}
+.ark-card-special{margin:4px 0 0;font:700 10px/1.35 var(--ark-alt,Georgia);color:#e9dcb4}
+.ark-card-special i{font-style:normal;color:#ffd21a;outline:1px solid #ffd21a;padding:0 3px;border-radius:3px}

@@ -330,6 +330,8 @@ function draw(time){
      const S=api.DISPLAY_SCALE||1,calls=[];
      // over the title, one after another: what decided or boosted the clash
      const title=[];
+     if(event.ultimate)title.push({side:event.attacker,name:'ULTIMATE',text:event.ultimateName||'SPECIAL SKILL'});
+     if(event.match)title.push({side:event.attacker,name:'MATCH',text:'MIRACLE ×1.3'});
      if(event.tieBreak)title.push({side:event.attacker,name:event.tieBreak,text:'TIE BROKEN'});
      if(event.zeroReversal!=null)title.push({side:event.attacker,name:'ZERO REVERSAL',text:'THEIR NUMBER TURNED BACK'});
      if(event.doubled?.[event.attacker])title.push({side:event.attacker,name:'ALL DOUBLING',text:'NUMBER ×2'});

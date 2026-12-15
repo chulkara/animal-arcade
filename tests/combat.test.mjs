@@ -90,7 +90,8 @@ test('valid slot inputs are strictly checked, state cannot be mutated externally
   assert.deepEqual(TECHNIQUES,['G','T','P']);
   assert.deepEqual(POWERS,[10,20,30,40,50,'MARK']);
   const b=createBattle();
-  assert.throws(()=>b.stop(10),/G, T, or P/);
+  assert.throws(()=>b.stop(10),/G, T, P/);
+  assert.throws(()=>b.stop('M'),/G, T, P/,'no Miracle card: no M face');
   const snapshot=b.getState();
   snapshot.animals[0].hp=0;
   assert.equal(b.getState().animals[0].hp,BASE_HP);

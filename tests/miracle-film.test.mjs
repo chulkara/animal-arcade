@@ -94,19 +94,18 @@ test('a later ✦ in the bout is the Gold Change art, not the phenomenon again',
   assert.equal(director.soloView(later,T.launchAt+100).skyKind,'red');
 });
 
-test('the engine flags only the first Miracle of the bout as fresh',()=>{
+test('every Miracle face that wins plays the phenomenon; a ✦ on G/T/P is the Gold Change art',()=>{
   const engine=require('../src/combat-engine.js');
   const mod={strongTechnique:null,strongBonus:0,miracleBonus:6,strongName:null,miracleName:'FALLING STAR',effects:[],fits:null};
-  const b=engine.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[mod,{...mod}],rng:()=>.5});
-  const marks=[];
-  for(let turn=0;turn<2;turn++){
-    b.stop('P');b.stop('G');b.stop('MARK');b.stop(10);
-    const e=b.getState().lastEvent;assert.ok(e.special&&e.attacker===0);marks.push(e);
-    if(b.getState().winner!==null)break;
-    b.nextRound();
+  const b=engine.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[mod,{...mod}],initialHp:[180,180],rng:()=>.5});
+  const hits=[];
+  for(const [tech,pow] of [['M',50],['M',50],['P','MARK']]){
+    b.stop(tech);b.stop('G');b.stop(pow);b.stop(10);
+    hits.push(b.getState().lastEvent);if(b.getState().winner!==null)break;b.nextRound();
   }
-  assert.equal(marks[0].miracleFresh,true);
-  assert.ok(marks.length>=2);assert.equal(marks[1].miracleFresh,false);
+  assert.equal(hits[0].miracle,true);assert.equal(hits[0].miracleFresh,true);
+  assert.equal(hits[1].miracleFresh,true,'the arcade plays the Miracle every time it lands');
+  if(hits[2]){assert.equal(hits[2].miracle,false);assert.equal(hits[2].goldChange,true);assert.equal(hits[2].miracleName,null);}
 });
 
 test('the damage tally: a burst of equal chips, then their sum with the bonus named',()=>{

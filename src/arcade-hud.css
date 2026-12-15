@@ -392,3 +392,17 @@
 .game.painted-enabled .ark-reference-layout .fight-deck[data-tie="1"] .combat-reel-label{font-size:clamp(15px,1.45vw,22px)!important;letter-spacing:.04em!important}
 @media (prefers-reduced-motion:reduce){.game .ark-reference-layout .fight-countdown::after,.game .ark-reference-layout .fight-countdown.is-tick b{animation:none!important}}
 .game.reduce-motion .ark-reference-layout .fight-countdown::after,.game.reduce-motion .ark-reference-layout .fight-countdown.is-tick b{animation:none!important}
+
+/* The attack reel's MIRACLE face (2026-12-15, from the operation manual: the
+   Miracle card is registered on the attack slot): a blue orb with a white M */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-locked[data-value="M"]::before{background:radial-gradient(circle at 50% 40%,#c8fbff 0,#28d8ff 40%,#0a62e0 80%,#06307a 100%)}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-locked[data-value="M"] b{color:#fff!important;text-shadow:2px 2px 0 #001a44,-2px -2px 0 #001a44!important}
+.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current][data-v="M"]{color:#0a62e0!important}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb[data-v="M"]{color:#0a62e0}
+/* the special skill's faces on the attack reel wear its yellow frame */
+.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current][data-face="special"]{
+  outline:4px solid #ffd21a;outline-offset:-2px;border-radius:12px;box-shadow:0 0 14px rgba(255,210,26,.7)}
+/* the HUD's strength row for the special skill wears the yellow frame too */
+.game.painted-enabled .ark-reference-layout .ark-hud-stats .ark-stat[data-special="true"]{outline:2px solid #ffd21a;outline-offset:1px;border-radius:6px;box-shadow:0 0 8px rgba(255,210,26,.6)}
+.game.painted-enabled .ark-reference-layout .ark-hud-stakes[data-tech="M"] b{background:#0a62e0;color:#fff}
+.game.painted-enabled .ark-reference-layout .ark-hud-stakes[data-ultimate="true"] b{background:#ffd21a;color:#3a1c00}

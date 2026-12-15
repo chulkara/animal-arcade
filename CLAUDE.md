@@ -274,6 +274,34 @@ takes per-player strips (`stripOf`). Full table: docs/phase4-cards.md.
 Event fields: statBonus, cardGuard, tieBreak, pierced, reviveCard; state.regen.
 Film call-out `.ark-callin-card` (owner's side). Tests: tests/card-effects.test.mjs.
 
+## Cards v3: types, MATCH, special skill + ULTIMATE, the MIRACLE face (2026-12-15)
+User: "do 1 and 2" (smarter cards; the special on the attack reel). From the
+official Recommended Decks page and the operation manual (5-2-1: the Miracle
+card "is registered in 'Super' in the set slot machine"):
+- Every Animal card has a TYPE (`animalType`: Bear HEAVY, Moose MULTI, Shark
+  SPEED), a SPECIAL skill = one of its G/T/P in a yellow frame (`special`:
+  Bear P, Moose G, Shark T) and an ULTIMATE (`ultimate` = its S film's name).
+- ULTIMATE: attacking with the special skill while the Strong card's technique
+  is that same skill → ×`ULTIMATE_MULT` 1.2, the S (signature) film plays
+  (Raging Rear / Leaping Antler Drive / Deep-Sea Frenzy), title "LV.n ULTIMATE",
+  ULTIMATE call-out. Strong `technique:'ALL'` (EVEN KEEL) boosts all three but
+  is no special skill's card; `aura` effect (STARLIT MANE, MIRACLE AURA) adds
+  to Miracle attacks.
+- MIRACLE face: a fighter with a Miracle card has one `M` on its attack reel
+  (`combat-engine` `MIRACLE`, spliced mid-strip; marks 'miracle' / 'special').
+  M + won power reel = the Miracle attack: base `MIRACLE_BASE` 44 + the card's
+  bonus (+ aura) at level 5, ×`MATCH_MULT` 1.3 on a MATCH; the phenomenon film
+  plays EVERY time (`miracleFresh` = miracle). ✦ on the power reel is now only
+  the top mark: a Gold Change on any attack (a ✦ with G/T/P = the Gold art).
+- Miracle cards: `matchType` (replaces `fits`); `fits(card,id)` = type match →
+  MATCH: ×1.3 and the card's special effect works; no match: damage only.
+- Event fields: `miracle`, `match`, `ultimate`, `ultimateName` (copied in
+  `arena3d-core.battleEvent`; `motionKey` takes M → S). UI: blue M orb on the
+  reels, yellow frame on the special's reel faces and HUD strength row, stakes
+  line MIRACLE <card> / ULTIMATE <name>, binder: type tag, framed special bar,
+  MATCH line, deck summary "ULTIMATE ON …". Tests: cards.test.mjs,
+  card-effects.test.mjs, miracle-film.test.mjs.
+
 ## Rare finishes (2026-11-28; user's agreed next step after card effects)
 DOODLE 16% / PORCELAIN 7% / CHROME 2.5% per won match, cosmetic only.
 Save: `finishes`, `deck.finish`, `lastFinish` (cards-core). 3D coats built in

@@ -150,7 +150,8 @@ test('ZERO REVERSAL (Still Water): a 0 on the strip beats any number but ✦',()
 });
 
 test('ALL BIG (Summit Roar): on a tiebreak reroll, 10 / 20 become 40 / 50',()=>{
-  const b=duel({modifiers:[mods('moose',null,'miracle:summit'),{}],picks:['moose','bear']});
+  // a HEAVY Miracle: it MATCHes the Bear
+  const b=duel({modifiers:[mods('bear',null,'miracle:summit'),{}],picks:['bear','moose']});
   assert.ok(!b.reelInfo(0,'POWER').allBig);
   assert.equal(swing(b,['G','G'],[30,30]).kind,'TIE');
   const info=b.reelInfo(0,'POWER');

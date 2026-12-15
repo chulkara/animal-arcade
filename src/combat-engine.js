@@ -13,6 +13,17 @@
   // Any roster animal may fight (rules are animal-agnostic).
   const ROSTER_IDS=Object.freeze([...(roster?.ids||['bear','moose','shark'])]);
   const TECHNIQUES=Object.freeze(['G','T','P']);
+  // The attack reel's MIRACLE face (2026-12-15, from the Animal Kaiser+
+  // operation manual 5-2-1: the Miracle card "is registered in 'Super' in the
+  // set slot machine"): a fighter with a Miracle card has one M on its attack
+  // reel. Land M, then win the power reel, and the Miracle card's own attack
+  // plays (our phenomenon film) instead of a G/T/P strike.
+  const MIRACLE='M';
+  const ATTACK_FACES=Object.freeze([...TECHNIQUES,MIRACLE]);
+  const MIRACLE_BASE=44,MATCH_MULT=1.3,ULTIMATE_MULT=1.2;
+  // Animal types (official: each animal has one, e.g. "multi"; a Miracle card
+  // whose type matches the animal's shows "Match" and hits harder)
+  const ANIMAL_TYPES=Object.freeze(['HEAVY','MULTI','SPEED']);
   const POWERS=Object.freeze([10,20,30,40,50,'MARK']);
   // Every face a number reel can stop on (0 = a Zero Reversal face).
   const FACES=Object.freeze([0,...POWERS]);
@@ -85,7 +96,7 @@
   //   bigOnTie  ALL BIG on every tiebreak reroll: 10 / 20 become 40 / 50
   const STAT_STEP=3;
   const EFFECT_KINDS=Object.freeze(['stat','guard','tieWin','reel','revive','regen','pierce','desperate',
-    'jam','double','zero','bigOnTie']);
+    'jam','double','zero','bigOnTie','aura']);
   function cleanEffects(list){
     if(!Array.isArray(list))return [];
     const num=(v,min,max)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):null;
@@ -122,12 +133,16 @@
         if(TECHNIQUES.includes(e.technique))out.push({kind:e.kind,technique:e.technique,source});
       }else if(e.kind==='zero'||e.kind==='bigOnTie'){
         out.push({kind:e.kind,source});
+      }else if(e.kind==='aura'){
+        // MIRACLE AURA (a Strong card): your Miracle attacks hit harder
+        const bonus=Math.round(num(e.bonus,1,20)??0);if(bonus)out.push({kind:'aura',bonus,source});
       }
     }
     return out;
   }
   function cleanModifier(m){
-    const tech=TECHNIQUES.includes(m?.strongTechnique)?m.strongTechnique:null;
+    // 'ALL' = a Strong card that strengthens G, T and P evenly
+    const tech=TECHNIQUES.includes(m?.strongTechnique)||m?.strongTechnique==='ALL'?m.strongTechnique:null;
     const bounded=(value,max)=>Number.isSafeInteger(value)?Math.max(0,Math.min(max,value)):0;
     const label=value=>typeof value==='string'&&/^[A-Z0-9 ]{1,40}$/.test(value)?value:null;
     return {
@@ -136,6 +151,12 @@
       miracleBonus:bounded(m?.miracleBonus,40),
       strongName:tech?label(m?.strongName):null,
       miracleName:label(m?.miracleName),
+      // the Animal card's special skill (its yellow-framed technique) and the
+      // Ultimate it becomes with a compatible Strong card; the Miracle's Match
+      special:TECHNIQUES.includes(m?.special)?m.special:null,
+      ultimateName:label(m?.ultimateName),
+      animalType:ANIMAL_TYPES.includes(m?.animalType)?m.animalType:null,
+      miracleMatch:Boolean(m?.miracleMatch)&&Boolean(label(m?.miracleName)),
       effects:cleanEffects(m?.effects)
     };
   }
@@ -173,6 +194,8 @@
       let strip,marks;
       if(phase==='ATTACK'){
         strip=[...(TYPE_STRIPS[a.id]||DEFAULT_TYPE_STRIP)];
+        // one MIRACLE face, across the strip from the start, when a Miracle card is set
+        if(state.modifiers[p].miracleName)strip.splice(Math.floor(strip.length/2),0,MIRACLE);
       }else{
         const d=fx(p,'desperate').find(e=>a.hp>0&&a.hp<=a.maxHp*e.below);
         if(d)return {strip:[...d.strip],marks:d.strip.map(()=>null),desperate:true,allBig:false,jammed:state.jammed[p]};
@@ -181,7 +204,11 @@
       for(const e of fx(p,'reel'))if(e.phase===phase)
         for(const v of e.add)strip.splice(Math.ceil(strip.length/2)+(strip.length%2?0:1),0,v);
       marks=strip.map(()=>null);
-      if(phase!=='ATTACK'){
+      if(phase==='ATTACK'){
+        // the special skill's faces carry its yellow frame; M is the Miracle
+        const sp=state.modifiers[p].special;
+        strip.forEach((v,i)=>{if(v===MIRACLE)marks[i]='miracle';else if(sp&&v===sp)marks[i]='special';});
+      }else{
         if(fx(p,'zero').length){const z=strip.indexOf(10);if(z>=0){strip[z]=0;marks[z]='zero';}}
         if(allBigNow(p))strip.forEach((v,i)=>{if(v===10||v===20){strip[i]=v+30;marks[i]='big';}});
       }
@@ -214,8 +241,9 @@
     }
     function stop(value){
       if(state.phase==='ATTACK'){
-        assert(TECHNIQUES.includes(value),'Attack slot accepts G, T, or P');
         const actor=state.actor;
+        assert(TECHNIQUES.includes(value)||(value===MIRACLE&&reel(actor,'ATTACK').includes(MIRACLE)),
+          'Attack slot accepts G, T, P (or M with a Miracle card)');
         assert(state.selected[actor].technique===null,'Attack already stopped');
         state.selected[actor].technique=value;
         if(mode==='DUEL'&&actor===0)state.actor=1;
@@ -259,14 +287,19 @@
       const attacker=reversal??tieTo??(p0>p1?0:1),defender=1-attacker;
       const attack=state.selected[attacker];
       const mark=attack.power==='MARK';
-      // Strong card only boosts its named attack technique. Miracle only
-      // adds when the winning roll is the special ✦ fighting-feature mark.
+      const miracle=attack.technique===MIRACLE;
+      // Strong card boosts its named technique (or all three evenly). The
+      // Miracle card's damage counts only when its MIRACLE face won (✦ is the
+      // power reel's top mark: a Gold Change on any attack).
       const card=state.modifiers[attacker];
-      const strongBonus=card.strongTechnique===attack.technique?card.strongBonus:0;
-      const miracleBonus=mark?card.miracleBonus:0;
-      // Animal card: the attacker's level in this technique (1-5)
+      const strongBonus=!miracle&&(card.strongTechnique===attack.technique||card.strongTechnique==='ALL')?card.strongBonus:0;
+      const aura=fx(attacker,'aura').reduce((n,e)=>n+e.bonus,0);
+      const miracleBonus=miracle?card.miracleBonus+aura:0;
+      // ULTIMATE: the animal's special skill with a Strong card made for it
+      const ultimate=!miracle&&Boolean(card.special)&&attack.technique===card.special&&card.strongTechnique===card.special;
+      // Animal card: the attacker's level in this technique (1-5); a Miracle is level 5
       const stat=fx(attacker,'stat')[0];
-      const level=stat?stat[attack.technique]:3;
+      const level=miracle?5:stat?stat[attack.technique]:3;
       // slot power: the winning number against the losing one; a reversal
       // turns the loser's number against it
       const winNum=reversal!==null?vals[defender]:vals[attacker];
@@ -277,18 +310,19 @@
         passive?.id==='bloodthirst'&&victim.hp<victim.maxHp*passive.below?passive.mult:1;
       const passiveName=ability>1?passive.name:null;
       const mult={level:LEVEL_MULT[level]||LEVEL_MULT[3],slot:slotPowerMult(winNum,loseNum),
-        tie:tieMult(state.tieCharge),gold:mark?GOLD_MULT:1,ability};
-      const base=BASE_ATTACK[attack.technique]+strongBonus+miracleBonus;
-      const rawAt=g=>Math.max(1,Math.round(base*mult.level*mult.slot*mult.tie*g*mult.ability));
+        tie:tieMult(state.tieCharge),gold:mark?GOLD_MULT:1,ability,
+        match:miracle&&card.miracleMatch?MATCH_MULT:1,ultimate:ultimate?ULTIMATE_MULT:1};
+      const base=(miracle?MIRACLE_BASE:BASE_ATTACK[attack.technique])+strongBonus+miracleBonus;
+      const rawAt=g=>Math.max(1,Math.round(base*mult.level*mult.slot*mult.tie*g*mult.ability*mult.match*mult.ultimate));
       let raw=rawAt(mult.gold);
       const statBonus=Math.round(base*(mult.level-LEVEL_MULT[3]));
       const hpBefore=victim.hp;
-      const heavy=attack.technique==='P'||mark||raw>=HEAVY_DAMAGE;
-      const pierce=mark?fx(attacker,'pierce')[0]||null:null;
+      const heavy=attack.technique==='P'||mark||miracle||raw>=HEAVY_DAMAGE;
+      const pierce=mark||miracle?fx(attacker,'pierce')[0]||null:null;
       const wouldGuard=heavy&&!state.focusUsed[defender]&&victim.hp<=victim.maxHp/2;
       const focusGuard=wouldGuard&&!pierce;
       if(focusGuard)state.focusUsed[defender]=true;
-      const g=fx(defender,'guard').find(e=>e.against===attack.technique||(e.against==='MARK'&&mark));
+      const g=fx(defender,'guard').find(e=>e.against===attack.technique||(e.against==='MARK'&&(mark||miracle)));
       const revive=fx(defender,'revive')[0]||null;
       // after Focus Guard and a guard card
       const land=r=>{
@@ -299,7 +333,7 @@
       let {damage,cut}=land(raw);
       // SUPER MIRACLE: a ✦ that finishes the bout hits at ×1.35
       let superMiracle=false;
-      if(mark&&victim.hp-damage<=0&&state.revived[defender]){
+      if((mark||miracle)&&victim.hp-damage<=0&&state.revived[defender]){
         superMiracle=true;mult.gold=SUPER_MULT;raw=rawAt(SUPER_MULT);({damage,cut}=land(raw));
       }
       const cardGuard=cut>0?{name:g.source,amount:cut}:null;
@@ -324,20 +358,22 @@
       }
       state.lastEvent={
         kind:'HIT',round:state.round,attacker,defender,technique:attack.technique,
-        attackName:ATTACK_NAMES[attack.technique],power:attack.power,
+        attackName:miracle?'MIRACLE':ATTACK_NAMES[attack.technique],power:attack.power,
         damage,remainingHp:victim.hp,charge:state.tieCharge,
-        special:mark,winner:state.winner,
+        // special: a film beyond the plain strike (✦ Gold Change or the Miracle)
+        special:mark||miracle,miracle,winner:state.winner,
         strongBonus,miracleBonus,strongName:strongBonus?card.strongName:null,
-        miracleName:miracleBonus?card.miracleName:null,
-        // the card's phenomenon plays on this animal's first Miracle of the
-        // bout; later ✦ hits are its Gold Change art (display only)
-        miracleFresh:Boolean(miracleBonus)&&!state.history.some(e=>e.attacker===attacker&&e.miracleName),
+        miracleName:miracle?card.miracleName:null,match:miracle&&card.miracleMatch,
+        ultimate,ultimateName:ultimate?card.ultimateName:null,
+        // every Miracle hit plays the card's phenomenon (a ✦ on a G/T/P
+        // attack is the animal's Gold Change art)
+        miracleFresh:miracle,
         rawDamage:raw,hpBefore,focusGuard,guarded:raw-damage,resurrected,
         statBonus,level,cardGuard,tieBreak:tieTo!==null?tw[tieTo].source||'TIE BREAK':null,
         pierced:wouldGuard&&pierce?pierce.source||'PIERCE':null,
         reviveCard:resurrected&&revive?revive.source:null,
-        hits:splitHits(damage,mark?'MARK':attack.technique),
-        goldChange:mark,superMiracle:superMiracle||(mark&&state.winner!==null),
+        hits:splitHits(damage,mark||miracle?'MARK':attack.technique),
+        goldChange:mark,superMiracle:superMiracle||((mark||miracle)&&state.winner!==null),
         mult,numbers:vals,doubled,zeroReversal:reversal,passive:passiveName,
         allBig:allBigUsed,jammed:jammedUsed,
         jam:jam&&state.winner===null?{name:jam.source,target:defender}:null,
@@ -402,7 +438,8 @@
       return traitOn(state,p)&&!traitOn(state,p,before);
     });
   }
-  return Object.freeze({createBattle,hitStreak,STREAK_GLOW,traitOn,traitAwakens,TECHNIQUES,POWERS,FACES,BASE_HP,ATTACK_NAMES,STAT_STEP,EFFECT_KINDS,cleanEffects,
+  return Object.freeze({createBattle,hitStreak,STREAK_GLOW,traitOn,traitAwakens,TECHNIQUES,POWERS,FACES,BASE_HP,ATTACK_NAMES,
+    MIRACLE,ATTACK_FACES,MIRACLE_BASE,MATCH_MULT,ULTIMATE_MULT,ANIMAL_TYPES,STAT_STEP,EFFECT_KINDS,cleanEffects,
     NUMBER_STRIP,TYPE_STRIPS,BASE_ATTACK,LEVEL_MULT,GOLD_MULT,SUPER_MULT,slotPowerMult,tieMult,PASSIVES,
     FOCUS_CUT,HEAVY_DAMAGE,REVIVE_SHARE,HIT_SHARES,splitHits});
 });

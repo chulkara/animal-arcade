@@ -11,7 +11,7 @@ function storage(){
 }
 
 test('catalog has distinct original cards in all three scanned card classes',()=>{
-  assert.equal(cards.CARDS.length,17);
+  assert.equal(cards.CARDS.length,19);
   assert.deepEqual([...new Set(cards.CARDS.map(c=>c.type))].sort(),['animal','miracle','strong']);
   assert.equal(new Set(cards.CARDS.map(c=>c.id)).size,cards.CARDS.length);
   assert.equal(cards.CARDS.filter(c=>c.type==='animal').length,3);
@@ -96,38 +96,51 @@ test('read-only and unavailable browser storage keeps a session inventory',()=>{
   assert.equal(db.getState().wins,1);
 });
 
-test('Strong card applies to its G/T/P feature, Miracle only to special mark',()=>{
+const C=id=>cards.BY_ID[id];
+test('Strong boosts its technique; the special skill + its Strong = ULTIMATE; Miracle = the M face, x1.3 on a MATCH',()=>{
   const store=cards.createStore(storage());
   const m=store.getModifiers('p1','bear');
-  assert.equal(m.strongTechnique,'P');
-  assert.equal(m.strongBonus,8);
-  assert.equal(m.miracleBonus,14,'matching forest affinity +4 is a PROTOTYPE rule');
-  const sameTechnique=(modifier,mark)=>{
-    const battle=combat.createBattle({mode:'DUEL',picks:['bear','moose'],
-      modifiers:[modifier,{}]});
-    battle.stop('P');battle.stop('G');
-    battle.stop(mark? 'MARK':50);battle.stop(10);
+  assert.equal(m.strongTechnique,'P');assert.equal(m.strongBonus,8);
+  assert.equal(m.special,'P');assert.equal(m.ultimateName,'RAGING REAR');assert.equal(m.animalType,'HEAVY');
+  assert.equal(m.miracleBonus,10);assert.equal(m.miracleMatch,true,'Falling Star is HEAVY like the Bear');
+  const swing=(modifier,tech,power)=>{
+    const battle=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[modifier,{}]});
+    battle.stop(tech);battle.stop('G');battle.stop(power);battle.stop(10);
     return battle.getState().lastEvent;
   };
-  const base=sameTechnique({},false);
-  const strong=sameTechnique(m,false);
-  // base × level × slot power × gold: Strong +8 on the base, the Bear
-  // card's Power level 5 (×1.40 instead of the default level 3's ×1.05)
-  const dmg=(base,lv,w,l,g=1)=>Math.round(base*combat.LEVEL_MULT[lv]*combat.slotPowerMult(w,l)*g);
+  const dmg=(base,lv,w,l,k=1)=>Math.round(base*combat.LEVEL_MULT[lv]*combat.slotPowerMult(w,l)*k);
   const P=combat.BASE_ATTACK.P;
-  assert.equal(base.damage,dmg(P,3,50,10));
-  assert.equal(strong.damage,dmg(P+8,5,50,10));
-  assert.equal(strong.level,5);
-  assert.equal(strong.miracleBonus,0);
-  const specialBase=sameTechnique({},true);
-  const special=sameTechnique(m,true);
-  assert.equal(specialBase.damage,dmg(P,3,60,10,combat.GOLD_MULT));
-  assert.equal(special.damage,dmg(P+8+14,5,60,10,combat.GOLD_MULT));
-  assert.equal(special.strongBonus,8);
-  assert.equal(special.miracleBonus,14);
-  const gBattle=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[m,{}]});
-  gBattle.stop('G');gBattle.stop('P');gBattle.stop(50);gBattle.stop(10);
-  assert.equal(gBattle.getState().lastEvent.strongBonus,0);
+  const base=swing({},'P',50);
+  assert.equal(base.damage,dmg(P,3,50,10));assert.equal(base.ultimate,false);
+  // the Bear's Power is its special skill and Fang Standard is a Power card: ULTIMATE
+  const ult=swing(m,'P',50);
+  assert.equal(ult.ultimate,true);assert.equal(ult.ultimateName,'RAGING REAR');
+  assert.equal(ult.damage,dmg(P+8,5,50,10,combat.ULTIMATE_MULT));
+  assert.equal(ult.miracleBonus,0);assert.equal(ult.miracle,false);
+  // ✦ is the power reel's top mark: a Gold Change, not the Miracle
+  const gold=swing(m,'P','MARK');
+  assert.equal(gold.goldChange,true);assert.equal(gold.miracle,false);assert.equal(gold.miracleName,null);
+  assert.equal(gold.damage,dmg(P+8,5,60,10,combat.GOLD_MULT*combat.ULTIMATE_MULT));
+  // the Miracle card puts one M face on the attack reel; it hits at level 5, x1.3 on a MATCH
+  const bAtk=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[m,{}]});
+  assert.equal(bAtk.reel(0,'ATTACK').filter(v=>v==='M').length,1);
+  assert.equal(bAtk.reel(1,'ATTACK').includes('M'),false,'no Miracle card, no M face');
+  assert.deepEqual(bAtk.reelInfo(0,'ATTACK').marks.filter(Boolean).sort(),['miracle','special','special','special']);
+  const mir=swing(m,'M',50);
+  assert.equal(mir.miracle,true);assert.equal(mir.miracleName,'FALLING STAR');assert.equal(mir.match,true);
+  assert.equal(mir.miracleFresh,true);assert.equal(mir.attackName,'MIRACLE');assert.equal(mir.strongBonus,0);
+  assert.equal(mir.damage,dmg(combat.MIRACLE_BASE+10,5,50,10,combat.MATCH_MULT));
+  const noMatch=swing({...m,miracleMatch:false},'M',50);
+  assert.equal(noMatch.match,false);assert.equal(noMatch.damage,dmg(combat.MIRACLE_BASE+10,5,50,10));
+  // another technique: no Strong bonus, no Ultimate
+  const g=swing(m,'G',50);assert.equal(g.strongBonus,0);assert.equal(g.ultimate,false);
+  // EVEN KEEL (G/T/P evenly) boosts every technique but is no special skill's card
+  const even=cards.modifiersFor(C('animal:bear'),C('strong:balance'),null);
+  const ge=swing(even,'G',50),pe=swing(even,'P',50);
+  assert.equal(ge.strongBonus,4);assert.equal(pe.strongBonus,4);assert.equal(pe.ultimate,false);
+  // MIRACLE AURA adds to the Miracle attack only
+  const aura=cards.modifiersFor(C('animal:bear'),C('strong:aura'),C('miracle:meteor'));
+  assert.equal(swing(aura,'M',50).miracleBonus,20);assert.equal(swing(aura,'P',50).strongBonus,0);
   store.equip('p1','animal:moose');
   assert.equal(store.getModifiers('p1','bear').strongBonus,0,
     'stale loadouts cannot buff a different animal');
@@ -135,12 +148,14 @@ test('Strong card applies to its G/T/P feature, Miracle only to special mark',()
 
 test('combat engine caps arbitrary modifiers to avoid overflow',()=>{
   const battle=combat.createBattle({mode:'DUEL',modifiers:[
-    {strongTechnique:'P',strongBonus:999,miracleBonus:900,strongName:'<unsafe>'},{}
+    {strongTechnique:'P',strongBonus:999,miracleBonus:900,strongName:'<unsafe>',miracleName:'FALLING STAR'},{}
   ]});
-  battle.stop('P');battle.stop('G');battle.stop('MARK');battle.stop(10);
+  battle.stop('M');battle.stop('G');battle.stop('MARK');battle.stop(10);
   const r=battle.getState().lastEvent;
-  assert.equal(r.strongBonus,25);
   assert.equal(r.miracleBonus,40);
+  const b2=combat.createBattle({mode:'DUEL',modifiers:[{strongTechnique:'P',strongBonus:999},{}]});
+  b2.stop('P');b2.stop('G');b2.stop(50);b2.stop(10);
+  assert.equal(b2.getState().lastEvent.strongBonus,25);
   assert.equal(r.strongName,null);
 });
 

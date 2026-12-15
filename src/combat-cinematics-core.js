@@ -190,14 +190,15 @@ const reducedShake=v=>Number.isFinite(v)?v:0;
 function soloSpec(event){return event?.film===false?null:SOLO[event?.attackerId]?.[event?.move]||null;}
 // A ✦ hit carrying a Miracle card's bonus plays that card's phenomenon film.
 function miracleFilm(event){
-  if(!soloSpec(event)||!event?.special||event.miracleFresh===false)return null;
+  // the attack reel's MIRACLE face won (older events: a ✦ with a Miracle card)
+  if(!soloSpec(event)||!(event?.miracle??event?.special)||event.miracleFresh===false)return null;
   // dev hook for stills: review a Gold Change art without spending a Miracle
   if(typeof window!=='undefined'&&window.__arkNoMiracle)return null;
   return miracle(event.miracleName);
 }
 // A ✦ hit with no Miracle card plays the attacker's Gold Change art.
 function goldFilm(event){
-  if(!soloSpec(event)||!event?.special||miracleFilm(event))return null;
+  if(!soloSpec(event)||!event?.special||event?.miracle||miracleFilm(event))return null;
   return GOLD_ARTS[event.attackerId]||null;
 }
 // The title's rank line carries the attacker's real move level (Animal card
@@ -205,7 +206,8 @@ function goldFilm(event){
 function rankLine(event){
   const r=soloSpec(event)?.rank;if(!r)return r;
   const lv=event?.level;
-  return Number.isInteger(lv)&&lv>=1&&lv<=5?r.replace(/^LV\.\d+/,'LV.'+lv):r;
+  const rr=event?.ultimate?r.replace(/SIGNATURE|GUTS|TECHNIQUE|POWER/,'ULTIMATE'):r;
+  return Number.isInteger(lv)&&lv>=1&&lv<=5?rr.replace(/^LV\.\d+/,'LV.'+lv):rr;
 }
 // Animals whose attacks are our own keyframes (no native attack clip):
 // exact lengths and contact frames, mirrored from moose-action-core.js and

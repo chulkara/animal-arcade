@@ -165,10 +165,12 @@
     return Object.freeze({id,model,clips,textures,missing,ready:missing.length===0,
       size:total,count:files.length});
   }
+  // The film's move: S (the signature) for a ✦ Gold Change, a Miracle (its
+  // phenomenon film plays over it) or the special skill's ULTIMATE.
   function motionKey(id,technique,special=false){
     if(!known(id))throw new RangeError('Unknown animal');
-    if(!['G','T','P'].includes(technique))throw new RangeError('Invalid technique');
-    return special?'S':technique;
+    if(!['G','T','P','M'].includes(technique))throw new RangeError('Invalid technique');
+    return special||technique==='M'?'S':technique;
   }
   function battleEvent(s){
     if(!s||!['RESULT','FINISHED'].includes(s.phase)||s.lastEvent?.kind!=='HIT')
@@ -176,7 +178,7 @@
     const hit=s.lastEvent;
     if(!Number.isInteger(hit.attacker)||![0,1].includes(hit.attacker)||
        !Number.isInteger(hit.defender)||hit.defender===hit.attacker ||
-       !['G','T','P'].includes(hit.technique))return null;
+       !['G','T','P','M'].includes(hit.technique))return null;
     const ids=s.animals?.map(a=>a.id);
     if(!ids||ids.length!==2||ids.some(id=>!known(id)))return null;
     return Object.freeze({
@@ -184,11 +186,14 @@
         hit.technique,hit.special?1:0,hit.remainingHp].join(':'),
       attacker:hit.attacker,defender:hit.defender,
       attackerId:ids[hit.attacker],defenderId:ids[hit.defender],
-      move:motionKey(ids[hit.attacker],hit.technique,Boolean(hit.special)),
+      move:motionKey(ids[hit.attacker],hit.technique,Boolean(hit.special||hit.ultimate)),
       technique:hit.technique,special:Boolean(hit.special),
+      // the Miracle face won / the special skill's Ultimate (Animal + Strong)
+      miracle:Boolean(hit.miracle),ultimate:Boolean(hit.ultimate),ultimateName:hit.ultimateName||null,
+      match:Boolean(hit.match),
       knockout:s.animals[hit.defender].hp===0,
       finished:s.phase==='FINISHED',
-      miracleName:hit.miracleBonus>0?hit.miracleName:null,
+      miracleName:hit.miracle||hit.miracleBonus>0?hit.miracleName:null,
       miracleBonus:hit.miracleBonus||0,damage:hit.damage||0,
       remainingHp:hit.remainingHp,mode:s.mode||null,
       // comeback layers + how the damage is shown (see combat-engine.js)

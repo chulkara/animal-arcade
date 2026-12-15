@@ -30,7 +30,8 @@
   }[c]));
   const typeLabel=type=>type==='animal'?'ANIMAL':type==='strong'?'STRONG':'MIRACLE';
   const typeHelp=type=>type==='animal'?'Your fighter and its G / T / P levels':
-    type==='strong'?'Boosts one attack, plus its own effect':'✦ damage, plus a special effect on animals it fits';
+    type==='strong'?'Boosts one attack (the special skill\'s makes its ULTIMATE), plus its own effect':
+    'A MIRACLE face on your attack reel; on an animal of its type: MATCH x1.3 and its special effect';
   const TECH=Object.freeze({G:'GUTS',T:'TECHNIQUE',P:'POWER'});
   const animalName=id=>core.BY_ID['animal:'+id]?.name||id.toUpperCase();
   const shortName=id=>({bear:'BEAR',moose:'MOOSE',shark:'SHARK'}[id]||id.toUpperCase());
@@ -40,16 +41,20 @@
       `<div data-tech="${t}"><dt title="${TECH[t]}">${t}</dt><dd aria-label="${TECH[t]} level ${card.stats[t]} of 5">${
         Array.from({length:5},(_,i)=>`<i${i<card.stats[t]?' class="on"':''}></i>`).join('')}</dd></div>`).join('')}</dl>`;
   }
-  // Miracle compatibility: which animals it fits, and whether it fits the
-  // animal in this loadout (it still adds ✦ damage when it does not)
+  // Miracle MATCH: the card's type against the animal in this loadout (it
+  // still puts its MIRACLE face on the reel when it does not match)
   function fitLine(card,deck){
     if(card.type!=='miracle')return '';
-    const all=card.fits.length>=3;
-    const who=all?'EVERY ANIMAL':card.fits.map(shortName).join(' · ');
-    if(!deck)return `<p class="ark-card-fit">FITS ${who}</p>`;
+    if(!deck)return `<p class="ark-card-fit">${card.matchType} TYPE · MATCH ON ${card.matchType} ANIMALS</p>`;
     const id=core.BY_ID[deck.animal]?.animalId;
     const ok=core.fits(card,id);
-    return `<p class="ark-card-fit" data-fit="${ok}">${ok?'✓ FITS '+(all?who:shortName(id)):'✦ DAMAGE ONLY ON '+shortName(id)+' · FITS '+who}</p>`;
+    return `<p class="ark-card-fit" data-fit="${ok}">${ok?'✓ MATCH · '+card.matchType+' · x1.3':'NO MATCH · '+shortName(id)+' is '+(core.animalTypeOf(id)||'?')+' · damage only'}</p>`;
+  }
+  // an Animal card's type, special skill and Ultimate
+  function specialLine(card){
+    if(!card.special)return '';
+    return `<p class="ark-card-special"><b>${card.animalType}</b> · SPECIAL SKILL <i data-tech="${card.special}">${TECH[card.special]}</i>
+      · with a ${TECH[card.special]} Strong card it becomes the ULTIMATE <b>${escape(card.ultimate)}</b></p>`;
   }
   // the animal's own trait (combat-engine PASSIVES), always on
   function traitLine(card){
@@ -57,7 +62,7 @@
     return ps?`<p class="ark-card-trait"><b>${ps.name}</b> ${ps.text}</p>`:'';
   }
   function rules(card){
-    if(card.type==='animal')return levels(card)+traitLine(card);
+    if(card.type==='animal')return levels(card)+specialLine(card)+traitLine(card);
     return `<ul class="ark-card-rules">${card.rules.map(r=>`<li>${escape(r)}</li>`).join('')}</ul>`;
   }
   function open(view='CARDS'){
@@ -114,12 +119,15 @@
       <span data-stat="health"><small data-short="HP">HEALTH</small><b>${v(st.health)}</b></span></div>`;
   }
   function faceFoot(card){
+    // the special skill's bar wears the yellow frame (official: "if the frame
+    // is yellow, it indicates a special skill"); the type sits under the bars
     if(card.type==='animal')return `<div class="ark-cf-foot ark-cf-bars" aria-label="Attack levels">${['G','T','P'].map(t=>
-      `<span data-tech="${t}"><b>${t}</b><em>${SEAL_TECH[t]}</em><i>${Array.from({length:5},(_,i)=>`<u${i<card.stats[t]?' class="on"':''}></u>`).join('')}</i></span>`).join('')}</div>`;
-    const mark=card.type==='strong'?card.technique:'✦';
-    const fits=card.type==='miracle'?`<div class="ark-cf-fits" aria-label="Fits">${['bear','moose','shark'].map(a=>
+      `<span data-tech="${t}"${card.special===t?' data-special="true" title="Special skill: '+escape(card.ultimate||'')+'"':''}><b>${t}</b><em>${SEAL_TECH[t]}</em><i>${Array.from({length:5},(_,i)=>`<u${i<card.stats[t]?' class="on"':''}></u>`).join('')}</i></span>`).join('')}
+      ${card.animalType?`<small class="ark-cf-type" data-type="${card.animalType}">${card.animalType} TYPE</small>`:''}</div>`;
+    const mark=card.type==='strong'?(card.technique==='ALL'?'GTP':card.technique||'✺'):'M';
+    const fits=card.type==='miracle'?`<div class="ark-cf-fits" aria-label="Match">${['bear','moose','shark'].map(a=>
       `<i data-on="${core.fits(card,a)}">${shortName(a)}</i>`).join('')}</div>`:'';
-    return `<div class="ark-cf-foot ark-cf-text"><b class="ark-cf-tech" data-tech="${card.technique||'MARK'}">${mark}</b>
+    return `<div class="ark-cf-foot ark-cf-text"><b class="ark-cf-tech" data-tech="${card.type==='miracle'?'M':card.technique||'MARK'}">${mark}</b>
       <ul class="ark-card-rules">${card.rules.map(r=>`<li>${escape(r)}</li>`).join('')}</ul>${fits}</div>`;
   }
   function cardFace(card,owned,finish='standard'){
@@ -293,8 +301,10 @@
     const animal=core.BY_ID[deck.animal];
     const m=animal?core.modifiersFor(animal,core.BY_ID[deck.strong],core.BY_ID[deck.miracle]):null;
     const effects=m?[
-      ...(m.strongName?[`${m.strongName}: ${TECH[m.strongTechnique]} +${m.strongBonus}`]:[]),
-      ...(m.miracleName?[`${m.miracleName}: ✦ +${m.miracleBonus}${m.fits?'':' (does not fit '+shortName(animal.animalId)+': no special effect)'}`]:[])
+      ...(m.strongName?[`${m.strongName}: ${m.strongTechnique==='ALL'?'G · T · P':TECH[m.strongTechnique]||'MIRACLE AURA'} +${m.strongBonus}`]:[]),
+      ...(m.special&&m.strongTechnique===m.special?[`ULTIMATE ON: ${TECH[m.special]} attacks become ${m.ultimateName}`]:
+          m.special?[`Special skill ${TECH[m.special]}: set a ${TECH[m.special]} Strong card for the ULTIMATE`]:[]),
+      ...(m.miracleName?[`${m.miracleName}: MIRACLE face +${m.miracleBonus}${m.fits?' · MATCH x1.3':' (no MATCH on '+shortName(animal.animalId)+': no special effect)'}`]:[])
     ]:[];
     const extras=[core.BY_ID[deck.strong],m?.fits?core.BY_ID[deck.miracle]:null].filter(Boolean)
       .flatMap(c=>c.rules.slice(1).map(r=>c.name+': '+r));

@@ -145,3 +145,19 @@ Cosmetic only: a finish never changes a rule or a number.
   so a mirror match never shares a coat. The source material is kept in
   `userData.arkBaseMaterial`. Gold Change and the aura rim still apply.
 - Tests: `tests/finishes.test.mjs`, smoke `binder-finishes-1440x900`.
+
+## Cards v3 (2026-12-15): types, MATCH, special skill + ULTIMATE, MIRACLE face
+Source: Bandai Namco's Recommended Decks / How to Play pages and the operation
+manual §5-2 (the Miracle card is "registered in 'Super' in the set slot machine").
+
+| Animal | Type | Special (yellow frame) | Ultimate (with that Strong) |
+|---|---|---|---|
+| Brown Bear | HEAVY | P | RAGING REAR |
+| Mountain Moose | MULTI | G | LEAPING ANTLER DRIVE |
+| Great White Shark | SPEED | T | DEEP-SEA FRENZY |
+
+- Strong card on the special skill → ULTIMATE ×1.2 and the signature film.
+  EVEN KEEL (`technique:'ALL'`) boosts G/T/P; STARLIT MANE (`aura`) boosts Miracles.
+- Miracle cards carry `matchType`. One blue `M` face on the attack reel; M + a
+  won power reel = Miracle attack (base 44 + bonus, level 5), ×1.3 on a MATCH,
+  and the card's special effect only works on a MATCH. ✦ is the Gold Change mark.

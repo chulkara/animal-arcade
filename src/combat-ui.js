@@ -472,7 +472,7 @@
     if(!st)return '';
     const name={G:'Guts',T:'Technique',P:'Power'};
     return `<div class="ark-hud-stats" aria-label="${['G','T','P'].map(t=>name[t]+' '+st[t]+' of 5').join(', ')}">
-      ${['G','T','P'].map(t=>`<div class="ark-stat ark-stat-${t}"><i class="ark-stat-icon" aria-hidden="true">${t}</i><b aria-hidden="true">${
+      ${['G','T','P'].map(t=>`<div class="ark-stat ark-stat-${t}"${s.modifiers?.[i]?.special===t?' data-special="true" title="Special skill"':''}><i class="ark-stat-icon" aria-hidden="true">${t}</i><b aria-hidden="true">${
         Array.from({length:5},(_,k)=>`<u${k<st[t]?' class="on"':''}></u>`).join('')}</b></div>`).join('')}
     </div>`;
   }
@@ -494,8 +494,12 @@
   function stakes(s,i){
     const t=s.selected[i].technique;
     if(!t||!['POWER','RESULT','FINISHED'].includes(s.phase))return '';
-    const move=MOVES[s.animals[i].id]?.[t]||TECH_LABEL[t];
-    return `<div class="ark-hud-stakes" data-tech="${t}" role="status"><b>LV.${levelOf(s,i,t)}</b> ${move}</div>`;
+    // the Miracle card's name on the M face; the special skill with its own
+    // Strong card is the ULTIMATE
+    const m=s.modifiers?.[i]||{};
+    const ult=t!=='M'&&m.special===t&&m.strongTechnique===t;
+    const move=t==='M'?(m.miracleName||'MIRACLE'):ult?(m.ultimateName||MOVES[s.animals[i].id]?.S):MOVES[s.animals[i].id]?.[t]||TECH_LABEL[t];
+    return `<div class="ark-hud-stakes" data-tech="${t}"${ult?' data-ultimate="true"':''} role="status"><b>${t==='M'?'MIRACLE':ult?'ULTIMATE':'LV.'+levelOf(s,i,t)}</b> ${move}</div>`;
   }
   // Slot modifiers on this side's number reel, as pills above it.
   function pills(s,i){
@@ -551,7 +555,7 @@
     if(!e)return '';
     if(e.kind==='TIE')return `<div class="combat-message" role="status"><strong>POWER TIE</strong>
       <span>Reroll the yellow power slot. Tiebreak charge +${e.charge}; no health lost.</span></div>`;
-    const move=MOVES[s.animals[e.attacker].id]?.[e.special?'S':e.technique]||e.attackName;
+    const move=e.miracle?(e.miracleName||'MIRACLE'):e.ultimate?(e.ultimateName||MOVES[s.animals[e.attacker].id]?.S):MOVES[s.animals[e.attacker].id]?.[e.special?'S':e.technique]||e.attackName;
     return `<div class="combat-message" role="status">
       <strong>${actorName(s,e.attacker)} — ${move}${e.special?' ✦ SPECIAL':''}</strong>
       <span>${SHOW(e.damage)} damage dealt to ${actorName(s,e.defender)} · ${SHOW(e.remainingHp)} HP remains
@@ -560,7 +564,7 @@
         ${e.miracleBonus?'+ '+e.miracleBonus+' MIRACLE':''}</span>`:''}</div>`;
   }
   // ── Fight deck: both players' attack + power slots, always on screen ──
-  const TECH_LABEL={G:'GUTS',T:'TECHNIQUE',P:'POWER'};
+  const TECH_LABEL={G:'GUTS',T:'TECHNIQUE',P:'POWER',M:'MIRACLE'};
   function slot(s,i,type){
     const sel=s.selected[i],val=type==='ATTACK'?sel.technique:sel.power;
     const live=flowApi?s.phase===type&&val===null&&!(s.mode==='SOLO'&&i===1):

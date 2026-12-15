@@ -28,11 +28,14 @@ test('every card has rules text, and every effect is one the engine understands'
       assert.equal(e.source,card.name);
       assert.equal(combat.cleanEffects([e]).length,1,card.name+' effect survives validation');
     }
-    if(card.type==='miracle')assert.ok(card.fits.length>=1&&card.fits.every(id=>C['animal:'+id]));
+    if(card.type==='miracle')assert.ok(combat.ANIMAL_TYPES.includes(card.matchType),card.name+' has a type');
   }
-  // every animal has a fitting Miracle in the starter set
-  for(const id of ['bear','moose','shark'])
-    assert.ok(cards.STARTER_IDS.some(c=>C[c].type==='miracle'&&C[c].fits.includes(id)&&C[c].fits.length===1),id);
+  // every animal has a type, a special skill with an Ultimate, and a MATCHing Miracle in the starter set
+  for(const id of ['bear','moose','shark']){
+    const a=C['animal:'+id];
+    assert.ok(combat.ANIMAL_TYPES.includes(a.animalType)&&['G','T','P'].includes(a.special)&&a.ultimate,id);
+    assert.ok(cards.STARTER_IDS.some(c=>C[c].type==='miracle'&&cards.fits(C[c],id)),id);
+  }
 });
 
 test('Animal cards: G/T/P levels change damage per technique',()=>{
@@ -118,14 +121,16 @@ test('Dawn Chorus: heals 8 at each new round while at half health or less (Moose
   // on the Bear it does not fit: ✦ damage only, no mending
   const bearDawn=mods('bear',null,'miracle:dawn');
   assert.equal(bearDawn.fits,false);assert.equal(bearDawn.effects.some(e=>e.kind==='regen'),false);
-  assert.equal(bearDawn.miracleBonus,9);assert.equal(dawn.miracleBonus,13);
+  assert.equal(bearDawn.miracleBonus,9);assert.equal(dawn.miracleBonus,9);
+  assert.equal(dawn.miracleMatch,true);assert.equal(bearDawn.miracleMatch,false);
 });
 
 test('Storm Bell: ✦ hits break through Focus Guard',()=>{
-  const storm=mods('bear',null,'miracle:storm');
-  const run=m=>{const b=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[m,{}],initialHp:[180,80]});
+  // a MULTI Miracle: it MATCHes the Moose
+  const storm=mods('moose',null,'miracle:storm');
+  const run=m=>{const b=combat.createBattle({mode:'DUEL',picks:['moose','bear'],modifiers:[m,{}],initialHp:[180,80]});
     b.stop('P');b.stop('G');b.stop('MARK');b.stop(10);return b.getState().lastEvent;};
-  const guarded=run(mods('bear')),pierced=run(storm);
+  const guarded=run(mods('moose')),pierced=run(storm);
   assert.equal(guarded.focusGuard,true);
   assert.equal(pierced.focusGuard,false);assert.equal(pierced.pierced,'STORM BELL');
   assert.equal(pierced.damage,pierced.rawDamage);
@@ -140,10 +145,11 @@ test('Tidal Wish: Technique hits taken cut by 40% (Shark)',()=>{
 });
 
 test('Eclipse Oath: at a third of health or less the power reel is 40/50/✦',()=>{
-  const ecl=mods('moose',null,'miracle:eclipse');
-  const low=combat.createBattle({mode:'DUEL',picks:['moose','bear'],modifiers:[ecl,{}],initialHp:[60,180]});
+  // a SPEED Miracle: it MATCHes the Shark
+  const ecl=mods('shark',null,'miracle:eclipse');
+  const low=combat.createBattle({mode:'DUEL',picks:['shark','bear'],modifiers:[ecl,{}],initialHp:[60,180]});
   assert.deepEqual(low.reel(0,'POWER'),[40,50,'MARK']);
-  const ok=combat.createBattle({mode:'DUEL',picks:['moose','bear'],modifiers:[ecl,{}],initialHp:[61,180]});
+  const ok=combat.createBattle({mode:'DUEL',picks:['shark','bear'],modifiers:[ecl,{}],initialHp:[61,180]});
   assert.equal(ok.reel(0,'POWER').length,8);
 });
 

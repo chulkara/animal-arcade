@@ -114,8 +114,8 @@ await run('binder-card-rules-1440x900',{width:1440,height:900},async page=>{
   assert.match(summary,/FANG STANDARD: POWER \+8/);
   assert.match(summary,/FALLING STAR: A second ✦ on your power reel/);
   assert.equal(await page.locator('.ark-deck-summary .ark-card-levels dd i.on').count(),12);
-  assert.match(await page.locator('[data-card-id="miracle:meteor"] .ark-card-fit').innerText(),/FITS BEAR/);
-  assert.match(await page.locator('[data-card-id="miracle:dawn"] .ark-card-fit').innerText(),/DAMAGE ONLY ON BEAR/);
+  assert.match(await page.locator('[data-card-id="miracle:meteor"] .ark-card-fit').innerText(),/MATCH · HEAVY/);
+  assert.match(await page.locator('[data-card-id="miracle:dawn"] .ark-card-fit').innerText(),/NO MATCH · BEAR is HEAVY/);
   assert.equal(await page.locator('[data-card-id="strong:guard"] .ark-card-rules li').count(),2);
 });
 
@@ -248,7 +248,7 @@ await run('combat-duel-390x844',{width:390,height:844},async page=>{
 await run('card-collection-desktop-1440x900',{width:1440,height:900},async page=>{
   await page.locator('.painted-hotspots [data-art-action="MY_CARDS"]').click();
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'CARDS');
-  assert.equal(await page.locator('.ark-card-tile').count(),17);
+  assert.equal(await page.locator('.ark-card-tile').count(),19);
   assert.equal(await page.locator('.ark-unlocked').count(),8);
   assert.match(await page.locator('.ark-card-local-note').innerText(),/not synced online/);
   await page.locator('[data-card-filter="miracle"]').click();
