@@ -557,7 +557,7 @@
       <span>Reroll the yellow power slot. Tiebreak charge +${e.charge}; no health lost.</span></div>`;
     const move=e.miracle?(e.miracleName||'MIRACLE'):e.ultimate?(e.ultimateName||MOVES[s.animals[e.attacker].id]?.S):MOVES[s.animals[e.attacker].id]?.[e.special?'S':e.technique]||e.attackName;
     return `<div class="combat-message" role="status">
-      <strong>${actorName(s,e.attacker)} — ${move}${e.special?' ✦ SPECIAL':''}</strong>
+      <strong>${actorName(s,e.attacker)} — ${move}${e.miracle?' · MIRACLE':e.special?' ✦ SPECIAL':''}</strong>
       <span>${SHOW(e.damage)} damage dealt to ${actorName(s,e.defender)} · ${SHOW(e.remainingHp)} HP remains
       ${e.charge?' · TIE CHARGE '+e.charge:''}</span>
       ${e.strongBonus||e.miracleBonus?`<span class="combat-card-bonus">CARD BOOST ${e.strongBonus?'+ '+e.strongBonus+' STRONG':''}

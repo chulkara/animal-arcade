@@ -581,7 +581,7 @@ await run('battle-feel-desktop-1440x900',{width:1440,height:900},async page=>{
   // the move summary is not drawn over a filmed hit (the film names the
   // move) but stays in the page as a status for screen readers
   await page.locator('.combat-message').waitFor({state:'attached',timeout:8000});
-  assert.match(await page.locator('.combat-message').textContent(),/FERAL CHARGE|LOW SWIPE|HIGH PAW STRIKE|RAGING REAR|ANTLER CHARGE|CROSS-ANTLER SWEEP|TWO-HOOF STOMP|LEAPING ANTLER DRIVE/);
+  assert.match(await page.locator('.combat-message').textContent(),/FERAL CHARGE|LOW SWIPE|HIGH PAW STRIKE|RAGING REAR|ANTLER CHARGE|CROSS-ANTLER SWEEP|TWO-HOOF STOMP|LEAPING ANTLER DRIVE|MIRACLE/);
   await page.evaluate(()=>window.NoahsCinematics.sync());
   assert.equal(await page.locator('.combat-battlefield .ark-cinema').count(),1,
     'Repeated director sync must not leave ghost move titles');

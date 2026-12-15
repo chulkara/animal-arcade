@@ -141,12 +141,15 @@ const SOLO=Object.freeze({
     S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2})
   })
 });
-const LAUNCH_MS=Object.freeze({blast:720,skid:440,roll:700,miracle:2100,gold:1100});
+// Shot lengths measured frame by frame (1/15 s) on the real arcade, Brown
+// Bear y36Y_Ue2Pr0 (films at 18.9-33.8 s and 80.8-99 s, docs/arcade-shot-log.md):
+// the launch under the red sky holds ~1.0 s, the landing wide ~1.8 s.
+const LAUNCH_MS=Object.freeze({blast:1000,skid:440,roll:900,miracle:2100,gold:1100});
 // The far crash (see SOLO_STYLE.P): fly = from the cut to the rocks until it
 // hits them, boom = the blast and the debris, watch = the over-the-shoulder
 // shot of the attacker with the smoke rising in the distance (the HUD's
 // drain plays here). far/side: the outcrop past the victim's mark (m).
-const CRASH_MS=Object.freeze({fly:460,boom:1000,watch:1500});
+const CRASH_MS=Object.freeze({fly:560,boom:2200,watch:1800});
 const CRASH_AT=Object.freeze({far:24,side:-5});
 // Inside a Miracle film's launch: the victim blown away in the blast, then
 // the aftermath far above (the flash spreading over the world) → white.
@@ -170,7 +173,7 @@ const SOLO_SCALE=Object.freeze({bear:1,moose:1.18,shark:1.12});
 // apart and the reroll starts. The earlier charge-and-shove came from an
 // AI-generated clip, not the arcade, and is gone.
 // slam/tieBump: when the plates meet (the DOM plates start at `plates`).
-const CLASH_MS=Object.freeze({hit:1500,tie:1300,plates:400,slam:1150,tieBump:760,impactLen:140});
+const CLASH_MS=Object.freeze({hit:2200,tie:1300,plates:400,slam:1150,tieBump:760,impactLen:140});
 function powerClash(u,{tie=false}={}){
   const total=tie?CLASH_MS.tie:CLASH_MS.hit;
   const t=clamp(Number(u)||0,0,total);
@@ -179,8 +182,11 @@ function powerClash(u,{tie=false}={}){
   const impact=t>=meet&&t<meet+CLASH_MS.impactLen?1-(t-meet)/CLASH_MS.impactLen:0;
   return Object.freeze({impact,total,done:t>=total,onMarks:true});
 }
-const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:2880+(CLASH_MS.hit-1100),lunge:170,
-  hitStop:110,launchDelay:330,launch:720,land:1500,ret:300,pop:950,koHold:1250,downHold:450,getUp:1000,whiteOut:60,impact:240,redFade:400,
+// title: arcade 2.4-3.1 s from the swoop to the white; coil: the head-on
+// shot holds the attacker gathering itself (aura flaring) before its move
+// starts (arcade 1.2-1.8 s head-on in all, with the clip's own wind-up).
+const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:CLASH_MS.hit+2500,coil:900,lunge:170,
+  hitStop:110,launchDelay:330,launch:1000,land:1800,ret:300,pop:950,koHold:1250,downHold:450,getUp:1000,whiteOut:60,impact:240,redFade:400,
   // Resurrection: HP drains to 0 on the landing, holds there, then the victim
   // rises as RESURRECTION! erupts and the bar refills (reviveAt).
   reviveHold:600});
@@ -391,8 +397,9 @@ function timeline(event,attack,contact,windup){
   }
   if(soloSpec(event)){
     const sp=soloSpec(event);
-    const actionLead=miracleLead+SOLO_MS.lead;
+    const actionLead=miracleLead+SOLO_MS.lead+SOLO_MS.coil;
     const titleIn=miracleLead+SOLO_MS.titleIn;
+    const titleEnd=actionLead-SOLO_MS.coil;
     windup=clamp(windup,0,contact);
     // Beats inside the strike (ms after actionLead).
     const lungeAt=Math.max(120,contact-SOLO_MS.lunge);
@@ -415,7 +422,7 @@ function timeline(event,attack,contact,windup){
     const victoryStart=event.finished?(crash?returnAt-300:landAt+SOLO_MS.koHold):Infinity;
     return Object.freeze({solo:true,strike:sp.strike,launch:sp.launch,hitStop:sp.hitStop,attack,contact,windup,
       // the arcade plays a Miracle card's splash AFTER the clash (miracleAt)
-      cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
+      cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,
       barrageAt:barrage?barrageAt:null,barrage,crashAt,watchAt,
       launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
@@ -456,7 +463,7 @@ function shot(event,elapsed,nativeMs){
   if(timing.solo&&t<timing.victoryStart){
     const at=t-timing.actionLead;
     const pick=t<mAt?['FOCUS','clash']:
-      t<timing.actionLead?['TITLE','soloTitle']:
+      t<(timing.titleEnd??timing.actionLead)?['TITLE','soloTitle']:
       at<timing.cutAt?['ATTACK','soloRise']:
       at<timing.fireStart?['ATTACK','soloRear']:
       at<timing.lungeAt?['ATTACK','soloFire']:
@@ -527,8 +534,9 @@ function soloView(event,elapsed,nativeMs){
   // Title starts on a white burst; it fades out to white; a one-frame flash
   // cuts the crouch to the rear-up; the impact flash follows the lunge.
   // Crisp arcade flashes (a frame or two), not long milky fades.
-  const whiteOut=t<A-SOLO_MS.whiteOut?0:t<A?ease((t-(A-SOLO_MS.whiteOut))/SOLO_MS.whiteOut):
-    clamp(1-(t-A)/40,0,1);
+  const E=timing.titleEnd??A;
+  const whiteOut=t<E-SOLO_MS.whiteOut?0:t<E?ease((t-(E-SOLO_MS.whiteOut))/SOLO_MS.whiteOut):
+    clamp(1-(t-E)/40,0,1);
   const crashing=timing.crashAt!=null;
   const flash=Math.max(spike(timing.titleIn,30,90),whiteOut,
     .9*spike(A+timing.cutAt,16,50),spike(contactAt+10,10,30),
@@ -632,8 +640,8 @@ function soloView(event,elapsed,nativeMs){
     }
   }
   // The attacker roars at the lens under its title card.
-  const roar=t<timing.titleIn||t>=A?0:
-    ease((t-timing.titleIn-120)/220)*(1-ease((t-(A-340))/240));
+  const roar=t<timing.titleIn||t>=E?0:
+    ease((t-timing.titleIn-120)/220)*(1-ease((t-(E-340))/240));
   const stage=fire>0?'fire':redSky>0?'red':null;
   // The blow lands in a two-fighter shot: both animals on screen, rigs
   // frozen for the hit-stop, crisp flash, Dutch tilt and shake.
@@ -823,7 +831,7 @@ function camera(event,elapsed,nativeMs){
     }
     else if(beat.shot==='soloTitle'){
       // Low profile push-in on the arena stage under the title card.
-      const p=ease((beat.local-T.titleIn)/Math.max(1,T.actionLead-T.titleIn));
+      const p=ease((beat.local-T.titleIn)/Math.max(1,(T.titleEnd??T.actionLead)-T.titleIn));
       x=attackerX+facing*1.0;y=.78*H;z=(6.8-1.2*p)*H;
       targetX=attackerX+facing*.35;targetY=1.02*H;zoom=1.0;
     }else if(beat.shot==='soloRise'){

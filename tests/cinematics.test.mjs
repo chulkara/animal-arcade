@@ -506,7 +506,7 @@ test('solo attack (Bear High Paw Strike) follows the arcade reference film gramm
   assert.ok(v(t.actionLead+t.contact+10).flash>.9,'white flash right on the hit');
   assert.ok(v(t.actionLead+t.contact+50).flash<.05,'a crisp ~40 ms flash, not a milky fade');
   assert.ok(v(t.actionLead+t.contact-1).lunge>.9,'lunges into the lens before the flash');
-  assert.ok(v(t.actionLead-1).flash>.9,'title closes to white');
+  assert.ok(v(t.titleEnd-1).flash>.9,'title closes to white');
   assert.equal(v(t.actionLead+t.contact+120).flash,0,'impact flash is crisp (a couple of frames)');
   assert.equal(v(t.titleIn+1).burst,0,'no ray burst across the animal');
   assert.ok(v(t.launchAt+10).impact>.9,'the blow lands on the victim as the launch begins');

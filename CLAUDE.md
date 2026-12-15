@@ -739,6 +739,16 @@ blob and banded its body in the spin close-up. Fire halo level .72→.4 of the
 fire (a third of that on the animal in the spin close-up), tongues shorter
 (lick .4+1.6 → .25+.75), flame noise coarser. Dev: `window.__arkFireAura=[p1,p2]`.
 
+## Arcade shot timing pass (2026-12-15; docs/arcade-shot-log.md)
+Brown Bear y36Y_Ue2Pr0 scanned at 1/15 s in the built-in browser (pixels read
+from the YouTube video element, cuts from frame differences). Retimed: clash
+`CLASH_MS.hit` 2200, title 2500 (`SOLO_MS.lead` = hit+2500), a head-on hold
+before the move starts (`SOLO_MS.coil` 900; `timing.titleEnd` = where the title
+whites out, `actionLead` = titleEnd + coil), launch blast 1000 / roll 900
+(skid stays 440), landing `SOLO_MS.land` 1800, crash fly 560 / boom 2200 /
+watch 1800. In the arcade a combo move (Nadare Breaker) shows contact
+two-shots, a sky shot of the victim flying up (1.9 s) and a second strike.
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

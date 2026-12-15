@@ -1,0 +1,46 @@
+# Brown Bear y36Y_Ue2Pr0 (1/15 s scan)
+## Film A: Bear Lv.2 Super (arm-swing "batting" move) vs Great Hornbill, round 1, 18.9-33.8
+- ~20.4-22.5 number clash, wide side shot w/ HUD: plates fly in 20.5, slam+flash 20.67-20.87 (3 frames white), shards 21.4, hold to 22.5 (clash ~2.1 s)
+- 22.53-22.73 fast camera move from wide to bear (4 frames), HUD disappears
+- 22.73-25.87 TITLE: profile mid-shot bear in arena, aura, white ray burst 23.27-23.5, name slides in 23.6, "Lv.2 Super" + name hold 24.2-25.2, fade to white 25.3, full white 25.8 (title ~3.1 s)
+- 25.87-27.67 HEAD-ON low shot: crouched, rises upright, cocks arm (1.8 s)
+- 27.67 1-frame white flash, 27.8-28.13 same pose, 28.13 white, 28.27 grey fade-in
+- 28.33-29.0 FIRE VOID, medium-close upright bear, arm out, 4-point glint on paw 28.6-28.87 (~0.7 s)
+- 29.0-29.2 lunge: face fills frame, then fur (0.2 s)
+- 29.2 1 black frame, 29.27 white-pink flash
+- 29.33-~30.35 LAUNCH red sky, victim small far away tumbling (~1.0 s)
+- ~30.4-32.2 LANDING arena wide, HUD back, "1400" pops at landing (1.8 s)
+- 32.2 return two-shot on marks; 33.8 FIGHT! next round
+## Spin + clash (round 2, before the Gold art)
+- 36.4-38.1 bear close-up (power spin), 38.7-39.8 victim close-up, 39.87 cut to wide side shot (reels finish)
+- plates fly in ~40.9 (1.0 s after the cut), slam 41.47-41.6 (2 bright frames), shards 41.7-43.3, 43.47-44.1 camera swoops to the attacker, HUD fades 44.0-44.8
+## Film B: Gold Change (Ultimate), 44.8-~72.9: brush "究極奥義" splash 44.8-45.6; gold reveal 45.67 low 3/4 + light burst 46.4;
+  fast cutting 46.6-48.8 (shots 0.13-0.5 s) under GOLD CHANGE / LEVEL 5 ATTACK; name 48.2-50.6; boulders 56-64 etc.
+## Film C: Bear Lv.2 Super "Nadare Breaker" (G, 30 vs 10), 80.8-~99
+- 77.3-79.6 bear spin close-up, 79.67-80.2 victim close-up, 80.8 cut to wide
+- plates 82.07, slam 82.13-82.4, shards to 84.2, swoop 84.27-85.13 (HUD gone 84.33)
+- TITLE 85.13-87.53: profile, rays 85.3-85.9, name 85.27-86.9, white 87.0-87.5 (2.4 s)
+- 87.53-88.73 HEAD-ON low wide, bear on all fours, aura flares (1.2 s)
+- 88.73-88.93 leaps at the lens, body fills frame (0.2 s)
+- 89.00-89.47 VICTIM ALONE low close (0.45 s); 89.47-89.6 bear enters and rams it (contact two-shot)
+- 90.13-90.33 wider: bear rears, uppercut, victim knocked up, hit number; flash 90.27
+- 90.33 low angle up at sky; 90.47-92.4 SKY shot, victim tumbling up, speed lines, hit numbers (1.9 s)
+- 92.53-93.87 FIRE VOID, bear upright, gathers (1.3 s)
+- 93.87-94.8 arena low wide, bear upright waiting, victim falls in 94.47, bear punches it 94.53 (flash, 900)
+- 94.87-97.7 CRASH: distant outcrop, victim streaks in, rocks blow apart, smoke, 540 (2.8 s)
+- 97.73- WATCH over-shoulder of the bear, HUD back
+
+## What changed in our films (2026-12-15)
+| Beat | Arcade (measured) | Ours before | Ours now |
+|---|---|---|---|
+| Number clash, wide | ~2.1 s after the plates fly in (+ ~1 s reels settling) | 1.5 s | 2.2 s (`CLASH_MS.hit`) |
+| Title, profile + rays + name, to white | 2.4-3.1 s | 1.78 s | 2.5 s (`SOLO_MS.lead`) |
+| Head-on, attacker gathering before it moves | 1.2-1.8 s (with the wind-up) | ~0.3 s (wind-up only) | + 0.9 s hold (`SOLO_MS.coil`, `titleEnd`) |
+| Fire void + glint | ~0.7 s | ~0.35 s | unchanged (set by the clip) |
+| Lunge into the lens | 0.2 s | 0.17 s | unchanged |
+| Launch, red sky | ~1.0 s | 0.72 s (T 0.7) | P/S 1.0 s, T 0.9 s, G 0.44 s kept (reviewer: Guts never hangs) |
+| Landing, arena wide + number | ~1.8 s | 1.5 s | 1.8 s |
+| Far crash (Lv.2) | 2.8 s, watch ~1.9 s | 1.46 s, 1.5 s | fly .56 + boom 2.2 s, watch 1.8 s |
+
+Still to measure (the scan stopped when the computer went to sleep): Lv.1 G/T films,
+the opponent's films on our animal, Shark 5S3E5EYvZt4, the city/ruins bouts (114-547 s).
