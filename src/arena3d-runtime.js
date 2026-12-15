@@ -2319,19 +2319,25 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // behind them (the sky showed through), are drawn a flat unlit throat
     // colour - flat, so the stretched facets can't shade into stripes.
     const stretched=lipCurtain(skin,jawBone,at,inner);
-    for(let k=0;k<pick.length;k++){const kind=stretched.get(headGroup.start+k*3);pick[k]=kind==='front'&&!/lips=alldark/.test(location.search)?1:(kind||pick[k])?2:0;}
+    for(let k=0;k<pick.length;k++){const kind=stretched.get(headGroup.start+k*3);pick[k]=kind==='front'?1:kind==='cheek'?3:(kind||pick[k])?2:0;}
     const count=pick.filter(Boolean).length;
     if(count<8||count>900)return;
     const dbg=/lipdebug/.test(location.search);
     const hideMat=dbg?new THREE.MeshBasicMaterial({color:0xff00ff,side:THREE.DoubleSide}):new THREE.MeshBasicMaterial({visible:false});
     const darkMat=new THREE.MeshBasicMaterial({color:dbg?0x00ff00:0x1e0909,side:THREE.DoubleSide});
-    hideMat.userData.arkLip=darkMat.userData.arkLip=true;
+    // stretched cheek skin: the head atlas's average fur colour, lit, untextured
+    // (the texture is what streaked); smooth normals keep the facets soft
+    let fr=0,fg=0,fb=0,fn=0;for(let i=0;i<px.length;i+=4*97){if(px[i+3]<200)continue;fr+=px[i];fg+=px[i+1];fb+=px[i+2];fn++;}
+    const fur=new THREE.Color().setRGB(fr/fn/255,fg/fn/255,fb/fn/255,THREE.SRGBColorSpace);
+    const cheekMat=new THREE.MeshStandardMaterial({color:dbg?0x0088ff:fur,roughness:1,metalness:0,side:THREE.DoubleSide});
+    hideMat.userData.arkLip=darkMat.userData.arkLip=cheekMat.userData.arkLip=true;
     mats.push(hideMat);const hideIndex=mats.length-1;
     mats.push(darkMat);const darkIndex=mats.length-1;
+    mats.push(cheekMat);const cheekIndex=mats.length-1;
     // the geometry is shared by every clone of the model, but each clone
     // copies the material ARRAY: later actors must get these two appended,
     // or their curtain groups point past the array and simply aren't drawn
-    g.userData.lipMats=[[hideIndex,hideMat],[darkIndex,darkMat]];
+    g.userData.lipMats=[[hideIndex,hideMat],[darkIndex,darkMat],[cheekIndex,cheekMat]];
     const rebuilt=[];
     for(const gr of g.groups){
       if(gr!==headGroup){rebuilt.push(gr);continue;}
@@ -2339,7 +2345,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       for(let k=1;k<=pick.length;k++){
         if(k===pick.length||pick[k]!==run){
           const start=gr.start+k*3;
-          rebuilt.push({start:runStart,count:start-runStart,materialIndex:run===1?hideIndex:run===2?darkIndex:gr.materialIndex});
+          rebuilt.push({start:runStart,count:start-runStart,materialIndex:run===1?hideIndex:run===2?darkIndex:run===3?cheekIndex:gr.materialIndex});
           runStart=start;run=pick[k];
         }
       }
@@ -2386,8 +2392,14 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     if(!mouth.isEmpty())g.userData.mouthBox=mouth;
     // only the middle of the opening is see-through (where the teeth are):
     // toward the corners nothing sits behind the lips and the sky showed
-    if(!mouth.isEmpty()){const cx=(mouth.min.x+mouth.max.x)/2,W=mouth.max.x-mouth.min.x;
-      for(const [t,kind] of out)if(kind==='front'){let x=0;for(let k=0;k<3;k++)x+=P.getX(at(t+k))/3;if(Math.abs(x-cx)>.34*W)out.set(t,'side');}}
+    // Measured about the jaw's own centre line: see-through in the middle, a
+    // dark throat rim around it. (`?lipd=` sets a distance past which the
+    // stretched skin is drawn as plain fur instead; off by default - through
+    // the opening that read as a grey panel.)
+    if(!mouth.isEmpty()){const cx=(region.min.x+region.max.x)/2,W=region.max.x-region.min.x;
+      const q=new URLSearchParams(location.search),FR=+(q.get('lipf')||.2),DK=+(q.get('lipd')||1);
+      for(const [t,kind] of out){let x=0;for(let k=0;k<3;k++)x+=P.getX(at(t+k))/3;const d=Math.abs(x-cx)/W;
+        out.set(t,d>DK?'cheek':kind==='front'&&d<=FR?'front':'side');}}
     console.info('[arena3d] bear lip curtain',out.size,'triangles,',[...out.values()].filter(k=>k==='front').length,'front');
     return out;
   }

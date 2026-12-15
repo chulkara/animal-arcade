@@ -100,8 +100,14 @@
           if(!usable.length)throw Error(id+' motion '+file.name+' does not bind to the model skeleton');
           // the tumble is a tuck, not a somersault: the launch spins the body,
           // so its own pelvis/root travel and roll are dropped
-          clips[name]=name==='tumble'?new THREE.AnimationClip('tumble',clip.duration,
-            clip.tracks.filter(t=>!/^Rig(Pelvis|Root)\./.test(t.name))):clip;
+          // No bone in these rigs ever scales: scale tracks are dropped from
+          // every clip. When two clips blend and only one carries a bone's
+          // scale (our Blender clips key them all, the tuck has none for the
+          // root), the mixer fills the rest from the binding's original and
+          // the root's scale went through ~0 mid-blend: a paper-thin body.
+          const kept=clip.tracks.filter(t=>!/\.scale$/.test(t.name)&&
+            !(name==='tumble'&&/^Rig(Pelvis|Root)\./.test(t.name)));
+          clips[name]=new THREE.AnimationClip(name==='tumble'?'tumble':clip.name,clip.duration,kept);
           motionFiles[name]=file.name;
         }catch(error){
           if(!optional)throw error;

@@ -768,6 +768,15 @@ script per clip that writes straight into `assets/models/*/clips/`:
   the material ARRAY but share the geometry groups: the two lip materials are
   re-appended on every clone (`lipMats`), or their groups draw nothing (that
   was the hole through the head). `?lipdebug` paints them magenta / green.
+- PAPER-THIN FIX (2026-12-14, user: "paper thin effect after being hit"):
+  the rigs' `RigRoot` binds at scale (−1,1,1); the pack clips AND our Blender
+  clips carry scale tracks (+1). When two blended clips didn't both carry a
+  bone's scale (the tuck has no root tracks), the mixer filled the rest from
+  the binding's original (−1) and the root scale passed through ~0: the
+  launched body went flat as card. The loader drops EVERY `.scale` track
+  (no bone ever scales); the root now stays at its bind −1 (renders right).
+- Roar head shake is a YAW (was a roll about the muzzle axis: "the jaw looks
+  tilted").
 - Moose Special softened (2026-12-12): the source leap dives 50° nose-down;
   the pelvis is levelled to ≤ 20° through the contact, the arc is lowered
   (×.55–.62 of the source's lift) and the contact maps to the source's
