@@ -1,4 +1,22 @@
-# Brown Bear y36Y_Ue2Pr0 (1/15 s scan)
+# Brown Bear y36Y_Ue2Pr0
+Times are the video's own. First pass: 1/15 s scan in the browser. Second pass:
+30 fps from the user's local capture of the same video (ffmpeg, frame differences).
+
+## Batting Bear, second instance (30 fps, the reference single strike)
+- 184.4 plates fly in; 184.6-184.9 hold apart with sparks; 185.05-185.3 the 30 smashes the 10; 185.4 shards gone
+- 185.4-186.73 wide holds (victim flaps) 1.3 s; 186.73-186.9 swoop onto the attacker
+- TITLE 186.9-190.0: profile; light burst 187.2-187.8; name 187.8; hold to 189.0; slow fade to full white 189.0-189.9 (3.1 s)
+- HEAD-ON 190.0-191.87: crouched, rises, cocks the arm (1.87 s)
+- white 191.87-191.97, same shot 192.0-192.27, white 192.3-192.37, grey fade into fire 192.4
+- FIRE VOID 192.4-193.3: arm extends slowly, glint 192.8-193.1, lunge face fills 193.1-193.3 (0.9 s)
+- RED SKY 193.5-194.25: the victim falls INTO frame from the top and lands, shadow under it (0.75 s)
+- LANDING WIDE 194.3-196.37: HUD back, 1400 pops 194.3-194.9 (2.1 s)
+- 196.37 return two-shot; HUD reels slide in ~197.5; FIGHT! 198.0
+- The Bear's own moves in this video: only Batting Bear (Lv.2 single strike), Nadare Breaker
+  (Lv.2 combo) and the Gold Change art; they replay identically each time.
+- Opponent films (Archaeopteryx, Dunkleosteus) use the same title (~3 s) and head-on (~1.4 s);
+  the victim is held in its own close shot for up to 2.2 s while the effect hits it.
+
 ## Film A: Bear Lv.2 Super (arm-swing "batting" move) vs Great Hornbill, round 1, 18.9-33.8
 - ~20.4-22.5 number clash, wide side shot w/ HUD: plates fly in 20.5, slam+flash 20.67-20.87 (3 frames white), shards 21.4, hold to 22.5 (clash ~2.1 s)
 - 22.53-22.73 fast camera move from wide to bear (4 frames), HUD disappears
@@ -34,13 +52,12 @@
 | Beat | Arcade (measured) | Ours before | Ours now |
 |---|---|---|---|
 | Number clash, wide | ~2.1 s after the plates fly in (+ ~1 s reels settling) | 1.5 s | 2.2 s (`CLASH_MS.hit`) |
-| Title, profile + rays + name, to white | 2.4-3.1 s | 1.78 s | 2.5 s (`SOLO_MS.lead`) |
-| Head-on, attacker gathering before it moves | 1.2-1.8 s (with the wind-up) | ~0.3 s (wind-up only) | + 0.9 s hold (`SOLO_MS.coil`, `titleEnd`) |
-| Fire void + glint | ~0.7 s | ~0.35 s | unchanged (set by the clip) |
+| Title, profile + rays + name, slow fade to white | 3.1 s (0.9 s fade) | 1.78 s (60 ms white) | 2.9 s, 600 ms fade |
+| Head-on, attacker gathering before it moves | 1.87 s (with the wind-up) | ~0.3 s (wind-up only) | ~1.5-1.7 s (`SOLO_MS.coil` 1300) |
+| Fire void + glint | ~0.9 s | ~0.26 s | ~0.5-0.7 s (starts 700 ms before the lunge) |
 | Lunge into the lens | 0.2 s | 0.17 s | unchanged |
-| Launch, red sky | ~1.0 s | 0.72 s (T 0.7) | P/S 1.0 s, T 0.9 s, G 0.44 s kept (reviewer: Guts never hangs) |
-| Landing, arena wide + number | ~1.8 s | 1.5 s | 1.8 s |
+| Launch, red sky | 0.75-1.0 s | 0.72 s (T 0.7) | P/S/T 0.8 s, G 0.44 s kept (reviewer: Guts never hangs) |
+| Landing, arena wide + number | 1.8-2.1 s | 1.5 s | 2.0 s |
 | Far crash (Lv.2) | 2.8 s, watch ~1.9 s | 1.46 s, 1.5 s | fly .56 + boom 2.2 s, watch 1.8 s |
 
-Still to measure (the scan stopped when the computer went to sleep): Lv.1 G/T films,
-the opponent's films on our animal, Shark 5S3E5EYvZt4, the city/ruins bouts (114-547 s).
+Still to measure: Lv.1 G/T films (this Bear never uses one), Shark 5S3E5EYvZt4.

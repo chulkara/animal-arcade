@@ -143,8 +143,8 @@ const SOLO=Object.freeze({
 });
 // Shot lengths measured frame by frame (1/15 s) on the real arcade, Brown
 // Bear y36Y_Ue2Pr0 (films at 18.9-33.8 s and 80.8-99 s, docs/arcade-shot-log.md):
-// the launch under the red sky holds ~1.0 s, the landing wide ~1.8 s.
-const LAUNCH_MS=Object.freeze({blast:1000,skid:440,roll:900,miracle:2100,gold:1100});
+// the victim falls through the red sky ~0.75-1.0 s, the landing wide holds ~2 s.
+const LAUNCH_MS=Object.freeze({blast:800,skid:440,roll:800,miracle:2100,gold:1100});
 // The far crash (see SOLO_STYLE.P): fly = from the cut to the rocks until it
 // hits them, boom = the blast and the debris, watch = the over-the-shoulder
 // shot of the attacker with the smoke rising in the distance (the HUD's
@@ -182,11 +182,13 @@ function powerClash(u,{tie=false}={}){
   const impact=t>=meet&&t<meet+CLASH_MS.impactLen?1-(t-meet)/CLASH_MS.impactLen:0;
   return Object.freeze({impact,total,done:t>=total,onMarks:true});
 }
-// title: arcade 2.4-3.1 s from the swoop to the white; coil: the head-on
+// title: arcade 3.1 s from the swoop to full white, the last 0.6-0.9 s a slow
+// fade to white (Batting Bear 186.9-190.0); coil: the head-on
 // shot holds the attacker gathering itself (aura flaring) before its move
-// starts (arcade 1.2-1.8 s head-on in all, with the clip's own wind-up).
-const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:CLASH_MS.hit+2500,coil:900,lunge:170,
-  hitStop:110,launchDelay:330,launch:1000,land:1800,ret:300,pop:950,koHold:1250,downHold:450,getUp:1000,whiteOut:60,impact:240,redFade:400,
+// starts (arcade 1.87 s head-on in all, with the clip's own wind-up). A fire
+// strike burns ~0.7 s before the lunge (arcade 0.9 s with the glint).
+const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:CLASH_MS.hit+2900,coil:1300,lunge:170,
+  hitStop:110,launchDelay:330,launch:800,land:2000,ret:300,pop:950,koHold:1250,downHold:450,getUp:1000,whiteOut:600,impact:240,redFade:400,
   // Resurrection: HP drains to 0 on the landing, holds there, then the victim
   // rises as RESURRECTION! erupts and the bar refills (reviveAt).
   reviveHold:600});
@@ -404,7 +406,7 @@ function timeline(event,attack,contact,windup){
     // Beats inside the strike (ms after actionLead).
     const lungeAt=Math.max(120,contact-SOLO_MS.lunge);
     const fireStart=sp.strike==='fire'?
-      clamp(Math.min(windup-120,lungeAt-260),160,lungeAt-80):lungeAt;
+      clamp(lungeAt-700,400,lungeAt-80):lungeAt;
     const cutAt=clamp(Math.min(windup*.6,fireStart-240),80,lungeAt-60);
     const barrageAt=actionLead+contact+Math.max(SOLO_MS.launchDelay,sp.hitStop+40);
     const barrage=sp.barrage||0;
