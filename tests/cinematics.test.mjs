@@ -598,10 +598,14 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
  const tiltP=director.camera(mk('P'),T.P.actionLead+T.P.contact-10,3000).angle;
  assert.ok(Math.abs(tiltP)>.25,'Power impact frame is Dutch-tilted');
  assert.equal(director.camera(mk('G'),T.G.actionLead+T.G.contact-10,3000).angle,0);
- // landing: lying (down) first; a survivor rises after the hold, a knockout never does
+ // landing: lying (down); as in the arcade (Hornbill 194.3-196.4 s) it lies
+ // through the landing shot and is back on its mark in the next one; only a
+ // Resurrection gets up on screen; a knockout never does
  const live=director.soloView(mk('S'),S.landAt+10,3000).launch;
  assert.equal(live.landed,true);assert.equal(live.down,1);
- assert.ok(director.soloView(mk('S'),S.landAt+director.SOLO_MS.downHold+director.SOLO_MS.getUp,3000).launch.rising>=.99);
+ assert.equal(director.soloView(mk('S'),S.returnAt-20,3000).launch.rising,0,'a survivor stays down');
+ const rv=mk('S',{resurrected:true}),RV=director.duration(rv,3000);
+ assert.ok(director.soloView(rv,RV.reviveAt+director.SOLO_MS.getUp+10,3000).launch.rising>=.99,'a Resurrection gets up');
  const ko=mk('S',{knockout:true});
  assert.equal(director.soloView(ko,S.landAt+director.SOLO_MS.downHold+300,3000).launch.rising,0);
  // a Resurrection keeps the landing (it must be seen getting up)
@@ -759,4 +763,28 @@ test('combo endings: far rocks, the ground erupting, the attacker posing, the re
  // a knockout goes from the ending's last shot straight to the win
  const k=director.duration(mk('bear','S',{knockout:true,finished:true}),3000);
  assert.equal(k.victoryStart,k.returnAt-300);
+});
+
+test('victim reactions: brace before the blow, stagger, splay in the air, lie on landing, burn at every blow',()=>{
+ const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
+ const seq=e=>{const t=director.duration(e,3000),out=[];let last;for(let ms=0;ms<t.total;ms+=20){const p=director.victimReaction(e,ms,3000).pose;if(p!==last){out.push(p);last=p;}}return out.filter(Boolean);};
+ // Bear Technique (launcher + quake): braced alone, flung up, flung again
+ assert.deepEqual(seq(mk('bear','T')),['brace','splay','splay']);
+ // Bear Special (rush + pose ending): staggers, then flung
+ assert.deepEqual(seq(mk('bear','S')),['stagger','splay']);
+ // Bear Power (single strike): flung, then lies on the landing
+ assert.deepEqual(seq(mk('bear','P')),['splay','down']);
+ // Moose Special (passes): braced under the dive, flung, lies
+ assert.deepEqual(seq(mk('moose','S')),['brace','splay','down']);
+ // every blow flares, then dies back; it smoulders while it flies
+ const e=mk('bear','P'),t=director.duration(e,3000),blows=director.victimBlows(t);
+ assert.equal(blows[0],t.actionLead+t.contact);
+ assert.ok(director.victimReaction(e,blows[0]+5,3000).burn>.95);
+ assert.ok(director.victimReaction(e,blows[0]-30,3000).burn<.01);
+ assert.ok(director.victimReaction(e,t.launchAt+600,3000).burn>=director.REACT_MS.smoulder);
+ assert.ok(director.victimReaction(e,t.returnAt-30,3000).burn<.05);
+ const c=director.duration(mk('bear','S'),3000);
+ assert.equal(director.victimBlows(c).length,3,'the rush lands three blows');
+ // nothing after the film
+ assert.equal(director.victimReaction(e,t.returnAt+50,3000).pose,null);
 });

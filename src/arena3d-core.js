@@ -55,7 +55,10 @@
       tumble:'CanonBall.FBX',groundHit:'Hit_Lying_R01.FBX',getup:'Trans_Lying_to_Stand.FBX',
       // our own contact recoil (tools/blender/recoil.py): head snapped back
       // and away, chest up, forelegs off the ground, hind hooves braced
-      recoil:'Recoil.FBX'
+      recoil:'Recoil.FBX',
+      // the victim's reactions (tools/blender/reactions.py, from the arcade's
+      // victims): braced before the blow, staggering back, splayed in the air
+      brace:'Brace.FBX',stagger:'Stagger.FBX',splay:'Splay.FBX'
     }),
     // The Moose walks at the lens when it wins, like the Bear.
     moose:Object.freeze({walk:'Loco_Walk.FBX',
@@ -66,7 +69,7 @@
       // cross-antler sweep, a rear-up two-hoof slam, the pack's JumpStand
       // leap retimed in place with the antlers driven down at contact
       sweep:'Antler_Sweep.FBX',stomp:'Rear_Stomp.FBX',leap:'Leap_Drive.FBX',
-      recoil:'Recoil.FBX',
+      recoil:'Recoil.FBX',brace:'Brace.FBX',stagger:'Stagger.FBX',splay:'Splay.FBX',
       tumble:'CanonBall.FBX',groundHit:'Hit_Lying_L01.FBX',getup:'Trans_Lying_to_Stand.FBX'})
   });
   // Bear and Moose ship with the game (the creator allows redistribution,

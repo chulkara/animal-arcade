@@ -832,6 +832,25 @@ The arcade ends its combos differently; ours, per move (`SOLO.*.ending`):
 - The runtime's landing gate is `sequence.landed` (combo slams set `thumpAt`
   too, which used to skip the KO/ground-hit at the landing).
 
+## Victim reactions (2026-12-16; user: "use the framework we used for the attacks for the reactions")
+Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReaction(event,t,len)`
+(cinematics core, pure, tested) → `{pose, burn}`; `victimBlows(timing)` lists the blows.
+- Poses: 'brace' (victim shot, passes dive/brace) → `Brace.FBX` loop; 'stagger' (rush stagger
+  beat) → `Stagger.FBX`; 'splay' (every launch, combo knock-ups/slams/carry) → `Splay.FBX` loop
+  via `actor.fly()` (falls back to the pack's tuck when absent); 'down' = the landing.
+  Clips: `tools/blender/reactions.py`, both animals (OPTIONAL brace/stagger/splay). The Shark
+  has none (keeps its procedural reactions). The runtime switches on pose changes
+  (`sequence.vpose`); the additive flinch stands down under recoil/stagger/brace/splay.
+- Burn: each blow sets the victim burning (fire halo shells + orange rim, `exp(-a/REACT_MS.burn)`
+  340 ms), smouldering at .3 while flung. Dev: `__arkBurnK`.
+- Landing: survivors LIE through the landing shot (arcade Hornbill 194.3-196.4 s) and are back
+  on their mark at the return cut (`idle(0)`, no crossfade); only a Resurrection gets up on screen.
+- The film's focus light (a point light by the ATTACKER, coloured per move; Technique mint)
+  is off while the attacker is off screen and in CONTACT/COMBO beats: it washed the victim
+  standing next to it a pale mint-white.
+- Chrome finish (the solo boss) reads as solid steel now: darker coat, reflectivity .38 (at .66
+  the studio sky made the boss Moose look translucent).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

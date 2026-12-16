@@ -537,6 +537,59 @@ function comboPhase(t,timing){
     a+=b.ms;}
   return null;
 }
+// How the victim reacts, shot by shot (2026-12-16; Brown Bear y36Y_Ue2Pr0
+// 118-136 s, 266-280 s, 404-416 s, TiedAKanimation 21.8-29.6 s; see
+// docs/arcade-shot-log.md "Victim reactions"):
+// - before the blow, alone on screen, it BRACES: crouched low, head tucked
+//   and turned away, trembling (the arcade bear under the Archaeopteryx,
+//   the elephant before the tiger's first blow)
+// - a blow it stays up for drives it back: it STAGGERS, head whipped aside,
+//   stumbling back, dazed (the elephant at 23.4-24.8)
+// - every blow sets it BURNING: an orange flare over its whole body that
+//   dies back in a third of a second (and smoulders while it is flung)
+// - flung through the air it SPLAYS: back arched, head thrown back, limbs
+//   flung wide (the bear at 270.75, 272.0, 279.75), never a tucked ball
+// - it lands and LIES there through the landing shot; the next shot has it
+//   back on its mark (the Hornbill 194.3-196.4). Only a Resurrection gets up
+//   on screen.
+const REACT_MS=Object.freeze({burn:340,smoulder:.22});
+function victimBlows(timing){
+  if(!timing?.solo)return [];
+  const out=[];
+  if(timing.gold){let a=timing.titleIn;for(const [nm,d] of GOLD_FILM){if(nm==='hit'||nm==='cross')out.push(a+Math.round(d*.25));a+=d;}}
+  else if(timing.miracle)out.push(timing.launchAt);
+  else{
+    out.push((timing.actionLead||0)+(timing.contact||0));
+    if(timing.combo){let a=timing.comboAt;for(const b of COMBO_KINDS[timing.comboKind||'launcher']){if(b.hit!=null)out.push(a+b.hit);a+=b.ms;}}
+  }
+  if(timing.ending==='quake'||(!timing.crashAt&&!timing.ending))out.push(timing.landAt);
+  return out.filter(Number.isFinite).sort((a,b)=>a-b);
+}
+function victimReaction(event,elapsed,nativeMs){
+  const timing=duration(event,nativeMs);
+  if(!timing.solo)return Object.freeze({pose:null,burn:0});
+  const t=clamp(Number(elapsed)||0,0,timing.total);
+  if(t>=Math.min(timing.returnAt??Infinity,timing.victoryStart??Infinity))return Object.freeze({pose:null,burn:0});
+  const contactAt=(timing.actionLead||0)+(timing.contact||0);
+  let pose=null,air=false;
+  const cph=comboPhase(t,timing);
+  if(cph){
+    const hit=cph.hit!=null&&cph.local>=cph.hit;
+    const P={
+      'launcher:up':hit?'splay':null,'launcher:sky':'splay','launcher:smash':'splay',
+      'rush:stagger':'stagger','rush:hit2':null,'rush:look':null,'rush:final':hit?'splay':null,'rush:burst':'splay',
+      'passes:dive':'brace','passes:brace':'brace','passes:slam1':hit?'splay':'brace','passes:toss':'splay',
+      'passes:slam2':'splay','passes:carry':'splay'}[cph.kind+':'+cph.name]??null;
+    pose=P;air=P==='splay';
+  }else if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<contactAt)pose='brace';
+  else if(t>=timing.launchAt&&t<timing.landAt){pose='splay';air=true;}
+  else if(t>=timing.landAt&&!timing.ending&&!timing.crashAt)pose='down';
+  // the flare: each blow sets it burning, dying back over REACT_MS.burn
+  let burn=0;
+  for(const b of victimBlows(timing)){const a=t-b;if(a>=0&&a<REACT_MS.burn*4)burn=Math.max(burn,Math.exp(-a/REACT_MS.burn));}
+  if(air)burn=Math.max(burn,REACT_MS.smoulder);
+  return Object.freeze({pose,burn:clamp(burn,0,1)});
+}
 function shot(event,elapsed,nativeMs){
   const timing=duration(event,nativeMs);
   const t=clamp(Number(elapsed)||0,0,timing.total);
@@ -748,7 +801,7 @@ function soloView(event,elapsed,nativeMs){
         sp.launch==='roll'&&age<220?.14*Math.sin(Math.PI*age/220):
         sp.launch==='skid'&&age<180?.12*Math.sin(Math.PI*age/180):0;
       const downFor=SOLO_MS.downHold+(event.resurrected?SOLO_MS.reviveHold:0),getUp=SOLO_MS.getUp;
-      const rising=!event.knockout&&age>downFor?clamp((age-downFor)/getUp,0,1):0;
+      const rising=!event.knockout&&event.resurrected&&age>downFor?clamp((age-downFor)/getUp,0,1):0;
       launch=Object.freeze({u:1,landed:true,y:bounce,drift:away*L,spin:0,axis:'x',yaw:0,
         down:event.knockout?1:1-rising,rising});
     }
@@ -1461,5 +1514,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REACT_MS,victimReaction,victimBlows});
 });

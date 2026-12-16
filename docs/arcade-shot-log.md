@@ -108,3 +108,32 @@ the second blow. Its Power is now the single strike that lands in the arena (Bat
 | Attacker lands near the lens and poses, damage over it | Archaeopteryx 136-139 s | Bear S, Shark T |
 | Red-sky fall + landing | Dunkleosteus 279.5 s on | passes (Moose S, Shark S), singles |
 | Carried into the sky, HUD returns | 371 s | not built |
+
+## Victim reactions (studied 2026-12-16, full-resolution frames)
+- Archaeopteryx Lv.3 on the Bear (118-140 s): the Bear alone in a close side shot for 2 s
+  (130.67-132.67), crouched low, head tucked, back hunched, burning orange over its whole body,
+  speed lines behind it; the blast engulfs it; seen from above it is flung across the ground,
+  tiny, still burning (133.7-134.7); it lies far off while the attacker poses.
+- Dunkleosteus Lv.3 on the Bear (270-280 s): every slam sets it burning; thrown flat on its
+  back with its legs in the air (270.75), belly up with the limbs splayed wide (272.0-272.25,
+  273.25), carried up belly-up, head hanging back, mouth open (279.75). Never a tucked ball.
+- Dunkleosteus third film (412.7-416): the Bear alone in the empty arena for 3.3 s, crouched,
+  burning, head low, turning to look for what is coming; FOCUS!! when it guards.
+- Tiger Lv.1 on the Elephant (TiedAK 22.1-25.3): before the first blow it is braced low, head
+  and trunk down, forelegs bent (22.1-22.5); the blow drives it back leaning away, head turned
+  aside (23.4-24.1); dazed, head low (24.6-24.8); seen from behind it rears back, head up, at
+  what is coming (25.1-25.3).
+- Batting Bear on the Hornbill (193.5-196.4 s): it falls into the frame from the top under the
+  red sky, its shadow growing under it, slams down and LIES there through the whole 2.1 s
+  landing shot; the next shot has it back on its mark. It never gets up on screen.
+
+## Victim reactions, as built (2026-12-16)
+| Beat | Reaction | Clip |
+|---|---|---|
+| Victim alone before the blow (victim shot, passes dive/brace) | braced: crouched, head tucked away, trembling | Brace.FBX |
+| Contact two-shot / a combo blow it stays up for | recoil (head snapped back, forelegs up) | Recoil.FBX |
+| Rush stagger beat (after the first blow) | shoved back two steps, head whipped aside, dazed | Stagger.FBX |
+| Every blow | orange flare over the body, dying back in ~1/3 s; smoulders while flung | fire halo + rim |
+| Flung (launches, combo knock-ups and slams) | splayed rag doll: back arched, head back, limbs wide | Splay.FBX |
+| Landing | lies through the landing shot; back on its mark at the return cut | pack Hit_Lying |
+| Resurrection | gets up on screen (unchanged) | pack Trans_Lying_to_Stand |

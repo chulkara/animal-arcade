@@ -87,7 +87,7 @@ const MOOSE_AUTHORED={
     if(kind==='chrome'){
       // a dark studio sky, one thin bright horizon band and a near-black
       // floor: high-contrast reflections are what read as polished metal
-      grad.addColorStop(0,'#1d2a38');grad.addColorStop(.3,'#4d6a86');grad.addColorStop(.45,'#bfd3e4');
+      grad.addColorStop(0,'#16181c');grad.addColorStop(.3,'#3a4048');grad.addColorStop(.45,'#9aa2ab');
       grad.addColorStop(.49,'#ffffff');grad.addColorStop(.52,'#5a4a3c');grad.addColorStop(.7,'#2b221b');grad.addColorStop(1,'#120e0b');
     }else{
       grad.addColorStop(0,'#e9eef6');grad.addColorStop(.5,'#ffffff');grad.addColorStop(.56,'#c9c4bb');grad.addColorStop(1,'#8d8780');
@@ -95,7 +95,7 @@ const MOOSE_AUTHORED={
     g.fillStyle=grad;g.fillRect(0,0,512,256);
     if(kind==='chrome'){
       // a few soft window streaks so highlights travel across the body
-      g.globalAlpha=.55;g.fillStyle='#ffffff';
+      g.globalAlpha=.3;g.fillStyle='#ffffff';
       for(const x of [40,170,300,420])g.fillRect(x,58,18,52);
       g.globalAlpha=1;
     }
@@ -129,7 +129,7 @@ const MOOSE_AUTHORED={
         const lum=Math.max(0,Math.min(1,((d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255-lo)/(hi-lo)));
         if(finish==='chrome'){
           // grey steel that keeps the fur's light/dark grain
-          const v=Math.round(255*(.3+lum*.68));d[i]=v;d[i+1]=Math.min(255,v+3);d[i+2]=Math.min(255,v+8);
+          const v=Math.round(255*(.16+lum*.72));d[i]=v;d[i+1]=Math.min(255,v+2);d[i+2]=Math.min(255,v+5);
         }else if(finish==='porcelain'){
           // blue-and-white glaze: dark fur becomes cobalt brushwork
           const ink=Math.max(0,Math.min(1,(.62-lum)*1.7));
@@ -161,8 +161,10 @@ const MOOSE_AUTHORED={
     let m;
     if(finish==='chrome'){
       chromeEnv||=envTexture('chrome');
-      m=new THREE.MeshPhongMaterial({...base,color:0xb9c2cc,specular:0xffffff,shininess:140,
-        envMap:chromeEnv,combine:THREE.MixOperation,reflectivity:.66});
+      // a solid steel body: mostly its own darkened coat, the reflection only
+      // a sheen (at .66 the blue studio sky read as glass: "a translucent moose")
+      m=new THREE.MeshPhongMaterial({...base,color:0xaeb3b8,specular:0xffffff,shininess:120,
+        envMap:chromeEnv,combine:THREE.MixOperation,reflectivity:.38});
     }else if(finish==='porcelain'){
       glazeEnv||=envTexture('glaze');
       m=new THREE.MeshPhongMaterial({...base,color:0xffffff,specular:0x9aa3b0,shininess:70,
@@ -534,9 +536,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       next.reset();next.enabled=true;next.setEffectiveWeight(name==='tumble'?TUCK:1);next.timeScale=1;
       actor.staged=null;actor.stagedAction=null;
       if(name==='knockout'&&actor.knockoutLead)next.time=actor.knockoutLead;
-      const oneShot=!['idle','run','walk','breathing','jump','victory','angry','swimFast','tumble'].includes(name);
+      const oneShot=!['idle','run','walk','breathing','jump','victory','angry','swimFast','tumble','brace','splay'].includes(name);
       next.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);
-      next.clampWhenFinished=['knockout','roar','groundHit','getup'].includes(name);
+      next.clampWhenFinished=['knockout','roar','groundHit','getup','stagger','recoil'].includes(name);
       next.fadeIn(fadeSeconds).play();
       actor.current=next;actor.currentKey=name;
     };
@@ -1029,7 +1031,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }else actor.roarClock=0;
       // contact flinch (set by applyBlocking): head thrown back, forelegs up
       const fl=actor.flinchLevel||0;
-      if(fl>.001&&!reduced()&&actor.currentKey!=='recoil'){
+      if(fl>.001&&!reduced()&&!['recoil','stagger','brace','splay'].includes(actor.currentKey)){
         updateFacing();addPitch('RigHead',.38*fl);addNeck(strikePitch,.24*fl);
         addPitch('RigLFLeg1',.42*fl);addPitch('RigRFLeg1',.34*fl);
       }
@@ -1094,15 +1096,17 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // full IK and must not haul the whole bear upward after a big pose.
       pivot.position.y+=Math.max(-.055,Math.min(.055,delta*.55));
     };
-    actor.idle=()=>{
+    actor.idle=(fade=.15)=>{
       actor.resetHowlFace?.();
       resetApplied(actor);actor.proc=null;actor.procElapsed=0;actor.sproc=null;
       actor.soleRest=null;
       actor.react=null;orientation.position.y=0;
       pivot.position.set(actor.baseX,0,0);pivot.rotation.set(0,0,0,'XYZ');if(actor.mouthLight)actor.mouthLight.intensity=0;
       orientation.rotation.set(0,(slot===0?Math.PI/2:-Math.PI/2)+yaw[id],0);
-      actor.native('idle');
+      actor.native('idle',fade);
     };
+    // flung through the air: splayed limbs (our Splay clip), else the pack's tuck
+    actor.fly=(fade=.08)=>{actor.native(asset.clips.splay?'splay':'tumble',asset.clips.splay?fade:.1);};
     actor.destroy=()=>{resetApplied(actor);mixer.stopAllAction();for(const ink of actor.inks||[])ink.material.dispose();layout.remove(pivot);};
     actor.idle();
     return actor;
@@ -1852,6 +1856,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     if(defender)defender.pivot.visible=view?view.showDefender:true;
     const timing=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
     const victor=Boolean(sequence?.event?.finished&&timing&&sequence.elapsed>=timing.victoryStart&&!reduced());
+    const victimBurn=sequence?.solo&&view?.active?cinematics.victimReaction?.(sequence.event,sequence.elapsed,nativeLength(sequence.event))?.burn||0:0;
     // Streak aura (user, 2026-11-30): an animal that has landed two or more hits
     // in a row glows between its strikes, a steady golden rim as in the real
     // arcade clip (TiedAKanimation), brighter from three. No tie-only glow.
@@ -1883,8 +1888,12 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const near=spinFeature?.actor===actor?.35:1;
       if(fire>0)actor?.setHalo?.(Math.max(streak,.4*fire*near)*(window.__arkHaloK??1.25),fire,time||0);
       else actor?.setHalo?.(streak*(window.__arkHaloK??1.25));
-      const glow=Math.max(streak,fire*.8);
-      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):glow,time||0,gold,glow>0?.7:gold);
+      // the victim burns at every blow (the arcade's orange flare over its
+      // body), smouldering while it is flung (cinematics victimReaction)
+      const burn=actor===defender&&view?.active&&!view.phenomenon?(victimBurn||0):0;
+      if(burn>.01)actor?.setHalo?.(Math.max(streak,.26*burn*(window.__arkBurnK??1)),1,time||0);
+      const glow=Math.max(streak,fire*.8,burn*.7);
+      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):glow,time||0,gold,burn>.01?0:glow>0?.7:gold);
       if(actor){actor.roarLevel=actor===attacker&&view?view.roar:0;actor.spinRoar=false;}
     }
     // the animal in the spin close-up growls (head up, jaw parted / antler toss)
@@ -1947,14 +1956,19 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }
     const {event}=sequence;
     const beat=cinematics.shot(event,sequence.elapsed,nativeLength(event));
-    const target=beat.beat==='FOCUS'?
+    // the light sits by the ATTACKER: with the attacker off screen (the victim
+    // shot, the victim's own beats) it washed the victim standing right by it
+    // a pale mint/white (Technique's colour) - "the moose was translucent"
+    const atk=actors[event.attacker];
+    const off=atk&&!atk.pivot.visible||beat.beat==='COMBO'||beat.beat==='CONTACT';
+    const target=off?0:beat.beat==='FOCUS'?
       ({G:1.85,T:2.20,P:3.45,S:3.90}[event.move]||2.5):
       beat.solo&&(beat.beat==='TITLE'||beat.beat==='ATTACK')?2.4:
-      beat.beat==='VICTORY'?1.1:beat.beat==='CONTACT'?1.2:0;
+      beat.beat==='VICTORY'?1.1:0;
     const colors={G:0xe0c19b,T:0x9ff0d1,P:0xffaa70,S:0xffd680};
     focusLight.color.setHex(colors[event.move]||0xffbb72);
     focusLight.intensity+=(target-focusLight.intensity)*.14;
-    const actor=actors[event.attacker];
+    const actor=atk;
     const fit=layout?.scale?.x||1;
     focusLight.position.set((actor?.pivot.position.x??0)*fit,2.05*fit,1.0);
   }
@@ -2501,8 +2515,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         defender?.hitReact?.(cph.name==='hit2'?'T':'P',cph.react==='recoil'?.9:1.2);
         if(cph.react==='recoil'&&defender?.asset?.clips?.recoil&&!sequence.tumbled){
           defender.native('recoil',0);if(defender.current)defender.current.time=0;
-        }else if(cph.react==='tumble'&&defender?.asset?.clips?.tumble&&!sequence.tumbled){
-          sequence.tumbled=true;defender.native('tumble',.06);
+        }else if(cph.react==='tumble'&&(defender?.asset?.clips?.splay||defender?.asset?.clips?.tumble)&&!sequence.tumbled){
+          sequence.tumbled=true;defender.fly(.06);
         }
         if(cph.act==='swing')rate(.45);
         // the rush's last blow and the passes' slams throw up the dust
@@ -2524,10 +2538,21 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // The knockout lands when the loser's pelvis actually reaches the
     // ground in the native death clip — read from the live skeleton, so the
     // thud/dust/shake match whatever clip and rig are loaded.
-    // the launch: the victim tucks into the pack's tumble while it flies
+    // the launch: the victim splays (limbs flung wide) while it flies
     if(sequence.solo&&timing?.solo&&!sequence.tumbled&&sequence.elapsed>=timing.launchAt&&
-       sequence.elapsed<timing.landAt&&defender?.asset?.clips?.tumble&&!reduced()){
-      sequence.tumbled=true;defender.native('tumble',.1);
+       sequence.elapsed<timing.landAt&&(defender?.asset?.clips?.splay||defender?.asset?.clips?.tumble)&&!reduced()){
+      sequence.tumbled=true;defender.fly(.1);
+    }
+    // the victim's own reactions between the blows (cinematics victimReaction):
+    // braced alone before the blow, staggering back from one it stays up for
+    if(sequence.solo&&timing?.solo&&defender&&!reduced()){
+      const vr=cinematics.victimReaction?.(event,sequence.elapsed,length);
+      const pose=vr?.pose||null;
+      if(pose!==sequence.vpose){
+        sequence.vpose=pose;
+        if(pose==='brace'&&defender.asset?.clips?.brace){defender.native('brace',.1);if(defender.current)defender.current.time=Math.random()*1.5;}
+        else if(pose==='stagger'&&defender.asset?.clips?.stagger){defender.native('stagger',.05);sequence.tumbled=false;}
+      }
     }
     // (a combo's slams throw their own dust earlier, so the landing has its own flag)
     if(sequence.solo&&timing?.solo&&!sequence.landed&&sequence.elapsed>=timing.landAt){
@@ -2559,7 +2584,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }
     }
     // A survivor holds the downed pose, then scrambles back up.
-    if(sequence.solo&&timing?.solo&&!event.knockout&&!sequence.gotUp&&
+    if(sequence.solo&&timing?.solo&&!event.knockout&&event.resurrected&&!sequence.gotUp&&
        sequence.elapsed>=timing.landAt+cinematics.SOLO_MS.downHold+(sequence.event.resurrected?cinematics.SOLO_MS.reviveHold:0)){
       sequence.gotUp=true;
       // Get up by playing the knockout fall backwards (a crossfade from the
@@ -2596,7 +2621,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         sequence.victoryPlayed=true;sequence.victoryMoved=true;sequence.victoryLowered=true;
         sequence.victoryPosition='quadruped';
       }else{
-        attacker?.idle();defender?.idle();
+        // the return two-shot is a hard cut: a victim still lying from the
+        // landing is back on its mark at once (a crossfade squashed it flat)
+        attacker?.idle();defender?.idle(sequence.solo&&!sequence.gotUp?0:.15);
       }
     }
     if(sequence.finished&&event.finished&&!sequence.victoryPlayed&&attacker){
