@@ -520,15 +520,14 @@ test('solo attack (Bear High Paw Strike) follows the arcade reference film gramm
   const first=v(t.launchAt).launch;
   assert.ok(first.y>1&&Math.abs(first.spin)>1.5,'tumbling from frame one');
   assert.ok(first.y>2&&first.y<=2.05,'enters high but inside the frame (reference 19.9; never an empty first frame)');
-  const peak=v((t.launchAt+t.crashAt)/2).launch;
+  const peak=v((t.launchAt+(t.crashAt??t.landAt))/2).launch;
   assert.ok(peak.y<first.y,'and drops away into the distance');
   assert.equal(Math.sign(peak.drift),attacker===0?1:-1);
-  // the Lv.2 move ends in the far crash: into the rocks, then the watch
-  assert.ok(t.crashAt>t.launchAt&&t.crashAt<t.landAt&&t.landAt<t.watchAt&&t.watchAt<t.returnAt);
-  assert.equal(director.shot(evt,t.crashAt+10,3000).shot,'crash');
-  assert.equal(director.shot(evt,t.watchAt+10,3000).shot,'watch');
-  assert.equal(v(t.landAt+10).showDefender,false,'gone into the blast');
-  assert.ok(v(t.watchAt+10).showAttacker,'the attacker watches the smoke');
+  // the Bear's Power is its single strike (arcade Batting Bear): the victim
+  // drops in the arena and the landing wide holds; the far crash is its combo's
+  assert.equal(t.crashAt,null);
+  assert.equal(director.shot(evt,t.landAt+10,3000).shot,'landing');
+  assert.ok(v(t.landAt+10).showDefender,'lands in the arena wide');
   assert.equal(v(t.landAt+10).pops,1,'one damage number pops on landing');
   assert.equal(v(t.landAt+director.SOLO_MS.pop+10).pops,0,'and expires');
   // cameras: title is a low profile on the attacker's own slot; launch tracks the victim
@@ -550,7 +549,8 @@ test('solo attack (Bear High Paw Strike) follows the arcade reference film gramm
 });
 
 test('each move has its own impact: hit-stop, tilt and launch; victims land lying and only survivors rise',()=>{
- const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,...extra});
+ // (combo:false: the Bear's Guts combo replaces its own flight; launches are tested here)
+ const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,combo:false,...extra});
  const T=Object.fromEntries(['G','T','P'].map(m=>[m,director.duration(mk(m),3000)]));
  assert.deepEqual(['G','T','P'].map(m=>T[m].launch),['skid','roll','blast']);
  assert.deepEqual(['G','T','P'].map(m=>T[m].hitStop),[100,110,135]);
@@ -640,4 +640,38 @@ test('iteration 5: Super Miracle has its own cosmic sequence; Resurrection holds
   assert.equal(r.returnAt-normal.returnAt,director.SOLO_MS.reviveHold,'landing beat grows by the 0-HP hold');
   assert.equal(director.soloView(rev,r.reviveAt-10,3000).launch.rising,0,'stays down until the revive');
   assert.ok(director.soloView(rev,r.reviveAt+300,3000).launch.rising>0,'rises with RESURRECTION!');
+});
+
+test('the Bear Guts combo (arcade Nadare Breaker): knock-up, sky, gather, second blow, far crash',()=>{
+ for(const attacker of [0,1]){
+  const evt={...base,film:true,attacker,defender:1-attacker,attackerId:'bear',defenderId:'moose',move:'G',damage:30,knockout:false,finished:false};
+  const t=director.duration(evt,3000),C=director.COMBO_MS,v=ms=>director.soloView(evt,ms,3000);
+  assert.ok(t.comboAt>t.actionLead+t.contact,'after the first blow');
+  assert.equal(t.combo,C.up+C.sky+C.gather+C.smash);
+  assert.equal(t.launchAt,t.comboAt+t.combo);
+  assert.equal(t.crashAt,t.launchAt,'the second blow sends it straight to the rocks');
+  const shots=[];for(let ms=t.actionLead;ms<t.returnAt;ms+=10){const n=director.shot(evt,ms,3000).shot;if(shots.at(-1)!==n)shots.push(n);}
+  assert.deepEqual(shots.slice(shots.indexOf('contact')),['contact','comboUp','comboSky','comboGather','comboSmash','crash','watch']);
+  const away=attacker===0?1:-1,at=(ph,ms)=>t.comboAt+['up','sky','gather','smash'].slice(0,['up','sky','gather','smash'].indexOf(ph)).reduce((a,k)=>a+C[k],0)+ms;
+  // knocked up at the hit, higher still in the sky, gone from the gather
+  assert.ok(v(at('up',C.hit-20)).launch.y<.05);
+  assert.ok(v(at('up',C.up-10)).launch.y>1.5);
+  assert.ok(v(at('sky',C.sky-10)).launch.y>v(at('sky',10)).launch.y);
+  assert.equal(v(at('sky',100)).showAttacker,false);
+  assert.ok(v(at('sky',100)).streak>.9,'speed lines in the sky');
+  assert.equal(v(at('gather',100)).showDefender,false);
+  assert.ok(v(at('gather',600)).fire>.9,'gathers in the fire void');
+  // drops in onto the second blow, then flies off away from the attacker
+  assert.ok(v(at('smash',0)).launch.y>v(at('smash',C.strike-10)).launch.y);
+  assert.ok(v(at('smash',C.strike+10)).flash>.5,'flash on the second blow');
+  const a=v(at('smash',C.smash-10)).launch.drift,b=v(at('smash',C.strike+10)).launch.drift;
+  assert.equal(Math.sign(a-b),away);
+  // every camera in the combo is a hard cut
+  for(const ph of ['up','sky','gather','smash'])assert.equal(director.camera(evt,at(ph,50),3000).snap,true);
+  // the chips burst on both blows
+  const tl=director.tally(evt,t);assert.ok(tl.chips.some(c=>c.at>at('smash',0)));
+  // a Resurrection still needs the landing: no crash, the flight comes back
+  const rv=director.duration({...evt,resurrected:true},3000);
+  assert.equal(rv.crashAt,null);assert.ok(rv.landAt>rv.launchAt);
+ }
 });

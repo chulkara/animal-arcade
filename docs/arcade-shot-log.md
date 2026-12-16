@@ -61,3 +61,24 @@ Times are the video's own. First pass: 1/15 s scan in the browser. Second pass:
 | Far crash (Lv.2) | 2.8 s, watch ~1.9 s | 1.46 s, 1.5 s | fly .56 + boom 2.2 s, watch 1.8 s |
 
 Still to measure: Lv.1 G/T films (this Bear never uses one), Shark 5S3E5EYvZt4.
+
+## Level 1 reference: Bengal Tiger "Home Run Axel" (TiedAKanimation.mp4, 30 fps)
+Clash after the tie reroll: plates in 12.4, meet 13.0, 40 smashes 20 13.1, wide holds to 14.7 (1.6 s), swoop 14.8.
+- TITLE 14.8-18.1: profile, light burst 15.3-15.8, "Lv.1" + name 15.9, slow fade 17.2-18.0, full white 18.0 (3.3 s)
+- HEAD-ON 18.1-18.7 crouched (0.6 s); 18.7-19.0 it leaps past the lens
+- 19.0-22.0 the tiger alone in the arena spinning into a whirlwind, dust (3 s)
+- 22.1-22.6 VICTIM ALONE, low close, glowing (0.5 s); 22.7 wide on the victim
+- 22.9-25.5 the whirlwind strikes it again and again: flash + 720 at 24.5, victim alone 24.7,
+  hit 24.9, flash 25.0, low shot from behind the victim looking up 25.2, last blow 25.4
+- 25.5-26.1 dust explosion with the 720s
+- 26.2-28.0 FAR CRASH: the outcrop, victim streaks in 27.0, rocks blow apart 27.2, 1440
+- 28.5-29.7 the attacker walks up to the rubble (low shot), HUD back 29.7
+So even a Lv.1 film runs ~11.7 s from the white to the HUD, with victim-alone shots between blows.
+
+## The Bear's Guts combo (ours, 2026-12-15)
+From Nadare Breaker: charge at the lens → contact two-shot → `comboUp` 700 (wider two-shot,
+second swipe at 240 throws the victim up) → `comboSky` 1800 (from the ground under it, tumbling
+up under speed lines, hit numbers) → `comboGather` 1300 (fire void, the attacker rears up, glint)
+→ `comboSmash` 900 (arena, the victim drops in onto the second blow at 560) → far crash → watch.
+The Bear plays its own Claw_Swipe (T) for the knock-up and High Paw Strike (P) for the gather and
+the second blow. Its Power is now the single strike that lands in the arena (Batting Bear).

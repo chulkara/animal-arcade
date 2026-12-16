@@ -403,7 +403,7 @@ function draw(time){
  }
  // During the attack film the arena HUD steps away (as in the reference),
  // returning with the HP drain when the film cuts back to the arena.
- const film=(Boolean(solo?.active)&&['TITLE','ATTACK','CONTACT','BARRAGE','LAUNCH','PHENOMENON','GOLDART'].includes(p.beat))||p.beat==='VICTORY';
+ const film=(Boolean(solo?.active)&&['TITLE','ATTACK','CONTACT','BARRAGE','COMBO','LAUNCH','PHENOMENON','GOLDART'].includes(p.beat))||p.beat==='VICTORY';
  const layoutRoot=ui.querySelector('.ark-reference-layout');
  if(layoutRoot){if(film)layoutRoot.dataset.soloFilm='1';else delete layoutRoot.dataset.soloFilm;}
  overlay.dataset.move=event.move;

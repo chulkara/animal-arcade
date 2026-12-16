@@ -753,6 +753,22 @@ before the lunge (`fireStart` = lungeAt-700, ≥ 400); launch blast/roll 800
 watch 1800. In the arcade a combo move (Nadare Breaker) shows contact
 two-shots, a sky shot of the victim flying up (1.9 s) and a second strike.
 
+## Combo film: the Bear's Guts (2026-12-15; arcade Nadare Breaker 87.5-99 s)
+`SOLO.bear.G` = `{combo:true,crash:true}` (rank LV.1 GUTS · COMBO); `SOLO.bear.P`
+`crash:false` (its single strike lands in the arena, as the arcade Bear's Batting
+Bear). `COMBO_MS` up 700 (hit 240) / sky 1800 / gather 1300 / smash 900 (strike
+560) between the contact two-shot and the far crash (`timing.comboAt`, `combo`;
+launch length 0, `crashAt = launchAt`). `comboPhase(t,timing)`, beat 'COMBO',
+shots comboUp/comboSky/comboGather/comboSmash, `comboView()` (the victim rides
+the `launch` record; `view.combo.phase`). Runtime: the Bear plays T (from
+contact−240 ms) on the knock-up and P (wind-up slowed over the gather, then the
+strike) for the second blow; the victim tucks into `tumble` at the first hit;
+the attacker strikes from `sequence.contactX` (saved in the contact shot).
+`event.combo===false` turns it off (the launch tests use it); a Resurrection
+keeps a normal launch + landing. A combo's crash belongs to its combo. Tally:
+7 chips over three windows. Arcade Lv.1 films (TiedAKanimation) are combos too,
+with victim-alone shots between the blows (docs/arcade-shot-log.md).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

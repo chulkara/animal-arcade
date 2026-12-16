@@ -2453,6 +2453,40 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(event.knockout&&pelvis&&THREE)
         sequence.pelvisStand=pelvis.getWorldPosition(new THREE.Vector3()).y;
     }
+    // The combo (cinematics COMBO_MS): the attacker's second swipe knocks the
+    // victim up, it gathers itself rearing in the fire void, then its second
+    // blow as the victim drops back in. The Bear plays its own T then P clips.
+    const cph=sequence.solo&&timing?.combo?cinematics.comboPhase?.(sequence.elapsed,timing):null;
+    if(cph){
+      const C=cinematics.COMBO_MS,bear=attacker?.id==='bear'&&attacker.asset?.clips;
+      const contactOf=move=>{const c=cinematics.measuredContact?.('bear',move);
+        return (Number.isFinite(c)&&c>0?c:(bear?.[move]?.duration||1)*450)/1000;};
+      if(cph.name!==sequence.comboPhase){
+        sequence.comboPhase=cph.name;
+        if(cph.name==='up'&&bear?.T){
+          attacker.native('T',.06);
+          if(attacker.current)attacker.current.time=Math.max(0,contactOf('T')-C.hit/1000);
+        }else if(cph.name==='sky'){
+          if(!reduced())window.NoahsAudio?.cue('cinemaRush');
+        }else if(cph.name==='gather'&&bear?.P){
+          // rear up slowly through the wind-up while the fire burns
+          attacker.native('P',.12);
+          if(attacker.current)attacker.current.timeScale=contactOf('P')*.62/(C.gather/1000);
+        }else if(cph.name==='smash'&&bear?.P&&attacker.currentKey==='P'&&attacker.current){
+          attacker.current.time=contactOf('P')*.62;
+          attacker.current.timeScale=contactOf('P')*.38/(C.strike/1000);
+        }
+      }
+      const hitAt=cph.name==='up'?C.hit:cph.name==='smash'?C.strike:null;
+      const key='comboHit_'+cph.name;
+      if(hitAt!=null&&cph.local>=hitAt&&!sequence[key]){
+        sequence[key]=true;
+        if(!reduced())window.NoahsAudio?.cue('impact');
+        defender?.hitReact?.(cph.name==='up'?'T':'P',cph.name==='up'?.9:1.2);
+        if(defender?.asset?.clips?.tumble&&!sequence.tumbled){sequence.tumbled=true;defender.native('tumble',.06);}
+        if(cph.name==='smash'&&attacker?.currentKey==='P'&&attacker.current)attacker.current.timeScale=.45;
+      }
+    }
     // The knockout lands when the loser's pelvis actually reaches the
     // ground in the native death clip — read from the live skeleton, so the
     // thud/dust/shake match whatever clip and rig are loaded.
@@ -2695,7 +2729,16 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // where the blow lands: between the leading bone and the victim's nearest bone, chest high
       const ca=leadPoint(attacker,direction,'max'),cd=leadPoint(defender,direction,'min');
       sequence.contactPoint=ca.add(cd).multiplyScalar(.5);
-    }else{if(defender)defender.flinchLevel=0;if(sequence)sequence.contactPoint=null;}
+      // (the combo's blows land from the same spot)
+      sequence.contactX=attacker.pivot.position.x;
+    }else{if(defender)defender.flinchLevel=view?.combo?view.flinch||0:0;if(sequence)sequence.contactPoint=null;}
+    // the combo: the attacker strikes again from where the first blow
+    // landed; it gathers itself on its own mark in the fire void
+    if(view?.combo&&attacker){
+      const ph=view.combo.phase;
+      attacker.pivot.position.set(ph==='gather'||sequence.contactX==null?attacker.baseX:sequence.contactX,0,0);
+      attacker.orientation.rotation.z=0;
+    }
     // Gold Change art: the victim jolts under each wave of the art
     if(view?.gold&&defender)defender.flinchLevel=view.flinch||0;
     if(defender&&view?.launch){
