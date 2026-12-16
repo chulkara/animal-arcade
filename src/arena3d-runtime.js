@@ -538,7 +538,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(name==='knockout'&&actor.knockoutLead)next.time=actor.knockoutLead;
       const oneShot=!['idle','run','walk','breathing','jump','victory','angry','swimFast','tumble','brace','splay'].includes(name);
       next.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);
-      next.clampWhenFinished=['knockout','roar','groundHit','getup','stagger','recoil','down'].includes(name);
+      next.clampWhenFinished=['knockout','roar','groundHit','getup','stagger','recoil','down','rise'].includes(name);
       next.fadeIn(fadeSeconds).play();
       actor.current=next;actor.currentKey=name;
     };
@@ -2596,12 +2596,19 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // lying pose to idle squashed the body flat), then settle into idle.
       // from our Down pose (the knockout's last frame) it rises by playing the
       // knockout fall backwards
-      if(defender?.currentKey==='down'&&defender.asset?.clips?.knockout){
+      // our species Rise clip: a moose gets up hind end first (on its front
+      // knees), a bear front end first (sitting up like a dog)
+      if(defender?.currentKey==='down'&&defender.asset?.clips?.rise){
+        defender.native('rise',0);
+        if(defender.current){const d=defender.current.getClip().duration;
+          defender.current.timeScale=d/(cinematics.SOLO_MS.getUp/1000);sequence.risingUp=defender.current;sequence.riseEnd=d;}
+      }else if(defender?.currentKey==='down'&&defender.asset?.clips?.knockout){
         defender.currentKey=null;defender.native('knockout',0);
         if(defender.current){defender.current.time=Math.max(0,defender.current.getClip().duration-.04);}
       }
       const ko=defender?.currentKey==='knockout'?defender.current:null;
-      if(defender?.currentKey==='groundHit'&&defender.asset?.clips?.getup){
+      if(sequence.risingUp){}
+      else if(defender?.currentKey==='groundHit'&&defender.asset?.clips?.getup){
         // the pack's real get-up (lying on its side → on all fours), its
         // first GETUP_CLIP seconds played over SOLO_MS.getUp
         defender.native('getup',.12);
@@ -2610,7 +2617,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         ko.timeScale=-Math.max(1,ko.getClip().duration/(cinematics.SOLO_MS.getUp/1000));ko.play();sequence.rising=ko;}
       else defender?.native('idle',.25);
     }
-    if(sequence.risingUp&&sequence.risingUp.time>=GETUP_CLIP-.02){
+    if(sequence.risingUp&&sequence.risingUp.time>=(sequence.riseEnd??GETUP_CLIP)-.02){
       sequence.risingUp=null;defender?.native('idle',.25);
     }
     if(sequence.rising&&sequence.rising.time<=.03){

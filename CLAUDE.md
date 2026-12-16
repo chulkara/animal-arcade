@@ -859,6 +859,24 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
   frames were one huge upside-down head). The Gold art's victim braces, then staggers under each
   volley; the Miracle's victim braces under the sky; the launcher's knock-up opens on a stagger;
   the passes' carry holds the victim belly-up (upright, a splayed body reads as standing).
+- PER SPECIES (2026-12-16, user: "the moose should have its own distinct skeleton and movement
+  ... every animal should feel like its real life counterpart"). The Bear and Moose rigs are
+  their own (same pack, same Rig* names; the Moose has 3-bone legs, a 3-bone neck, RigJaw1),
+  but the reactions had been ONE script with one set of numbers. `tools/blender/reactions.py`
+  now keys Brace / Recoil / Stagger / Splay / Down / Rise per species (the old recoil.py is
+  gone; Recoil.FBX comes from reactions.py):
+  MOOSE (deer): brace = head down, rack aimed at the threat, ears pinned, weight back, a
+  forehoof stamping; recoil = rears off its forehooves, rack thrown up; stagger = the front
+  knees BUCKLE (down onto its knees, as a moose kneels to graze), up again, the rack swinging,
+  a hind leg stepping out; splay = long legs scissor-kicking, hind legs lashing back; down =
+  on its side, legs paddling stiffly, the rack lifting; rise = onto its chest, HIND END FIRST
+  (kneeling on its front knees), then one foreleg, then the other (as deer and cattle rise).
+  BEAR: brace = low crouch, head swinging, jaw huffing, a forepaw raised to swat; recoil =
+  onto its haunches, forepaws up guarding its face; stagger = sits back, shakes its head like
+  a wet dog, swats, drops to all fours; splay = balled, paws paddling; down = sprawled, heavy
+  breaths, a paw twitch, head lift with a huff; rise = onto its chest, FRONT END FIRST
+  (sitting up like a dog), then the hind legs. A Resurrection plays `Rise.FBX` (OPTIONAL
+  `rise`) over `SOLO_MS.getUp` (now 1300); the knockout played backwards is the fallback.
 - The film's focus light (a point light by the ATTACKER, coloured per move; Technique mint)
   is off while the attacker is off screen and in CONTACT/COMBO beats: it washed the victim
   standing next to it a pale mint-white.
@@ -893,7 +911,7 @@ script per clip that writes straight into `assets/models/*/clips/`:
   kept, antlers driven down at contact). Runtime `MOOSE_AUTHORED` maps each
   move to its clip and says how much of the procedural score's body staging
   stays on top (P and S carry their own pitch/lift: scale 0).
-- `recoil.py` → `Recoil.FBX` for both animals (OPTIONAL `recoil`): the
+- (superseded by reactions.py, per species) `recoil.py` → `Recoil.FBX` for both animals (OPTIONAL `recoil`): the
   contact reaction in a film. Frame 1 is the full recoil (the hit-stop holds
   it): head snapped back and to one side, chest up, forelegs off the ground,
   hind hooves braced by IK; the victim cuts straight into it at contact
