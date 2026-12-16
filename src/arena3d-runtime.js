@@ -1610,6 +1610,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // the big rocks: whole until the hit, then they slump and spread into rubble
     const slump=hit?1-Math.exp(-t*7):0;
     for(const m of crashFx.big){const d=m.userData;
+      // the quake: no outcrop, just the ground erupting
+      m.visible=c.rocks!==false;
       const sy=d.sy*(1-.55*slump),spread=1+.35*slump;
       m.scale.set(d.sx*(1+.15*slump),sy,d.sz*(1+.15*slump));m.position.set(d.x*spread,sy*.42,d.z*spread);}
     // chunks thrown out and up, falling back under gravity
@@ -2509,6 +2511,16 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         }
       }
     }else if(attacker&&sequence.comboPhase){sequence.comboPhase=null;attacker.procRate=1;}
+    // the pose ending: the attacker drops onto its mark and roars (its own roar clip if it has one)
+    if(sequence.solo&&timing?.ending==='pose'&&attacker&&sequence.elapsed>=timing.launchAt&&sequence.elapsed<timing.returnAt){
+      const L=sequence.elapsed-timing.launchAt,P=cinematics.POSE_MS;
+      if(!sequence.poseStarted){sequence.poseStarted=true;attacker.procRate=1;
+        if(attacker.proc||attacker.sproc||attacker.procClip){resetApplied(attacker);attacker.proc=null;attacker.procElapsed=0;attacker.sproc=null;attacker.procClip=null;}
+        attacker.currentKey=null;attacker.native(attacker.asset?.clips?.roar?'roar':'idle',.1);}
+      if(L>=P.land&&!sequence.poseThumped){sequence.poseThumped=true;
+        sequence.thumpAt=sequence.elapsed;sequence.thumpX=attacker.pivot.position.x;sequence.noDirt=false;
+        if(!reduced())window.NoahsAudio?.cue('impact');}
+    }
     // The knockout lands when the loser's pelvis actually reaches the
     // ground in the native death clip — read from the live skeleton, so the
     // thud/dust/shake match whatever clip and rig are loaded.
@@ -2517,11 +2529,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
        sequence.elapsed<timing.landAt&&defender?.asset?.clips?.tumble&&!reduced()){
       sequence.tumbled=true;defender.native('tumble',.1);
     }
-    if(sequence.solo&&timing?.solo&&sequence.thumpAt==null&&sequence.elapsed>=timing.landAt){
+    // (a combo's slams throw their own dust earlier, so the landing has its own flag)
+    if(sequence.solo&&timing?.solo&&!sequence.landed&&sequence.elapsed>=timing.landAt){
+      sequence.landed=true;
       sequence.thumpAt=sequence.elapsed;
       sequence.thumpX=defender?.pivot.position.x??0;
-      sequence.noDirt=timing.crashAt!=null;
-      if(sequence.noDirt&&!reduced())window.NoahsAudio?.cue('miracleBoom');
+      sequence.noDirt=timing.crashAt!=null||timing.ending==='pose';
+      if((timing.crashAt!=null||timing.ending==='quake')&&!reduced())window.NoahsAudio?.cue('miracleBoom');
       if(defender){
         // Body-first: a survivor lands lying and flinches on the ground (the
         // pack's own Hit_Lying), a knockout straight into the death pose.
@@ -2756,6 +2770,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }else{if(defender)defender.flinchLevel=view?.combo?view.flinch||0:0;if(sequence)sequence.contactPoint=null;}
     // the combo: the attacker strikes again from where the first blow
     // landed; it gathers itself on its own mark in the fire void
+    if(view?.pose&&attacker){
+      attacker.pivot.position.set(attacker.baseX,view.pose.aY*(cinematics.SOLO_SCALE?.[attacker.id]||1),0);
+      attacker.orientation.rotation.z=0;
+    }
     if(view?.combo&&attacker){
       const c=view.combo,sc=(cinematics.SOLO_SCALE?.[attacker.id]||1);
       let ax=c.aAt==='mark'||sequence.contactX==null?attacker.baseX:sequence.contactX;
@@ -3574,8 +3592,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     },
     getPopAnchor:()=>{
       if(!sequence||!filmCamera)return null;
-      const d=actors[sequence.event.defender];if(!d)return null;
-      const v=d.pivot.getWorldPosition(new THREE.Vector3());v.y+=1.7*(cinematics.SOLO_SCALE?.[d.id]||1);
+      const posing=sequence.solo&&cinematics.soloView(sequence.event,sequence.elapsed,nativeLength(sequence.event))?.pose;
+      const d=actors[posing?sequence.event.attacker:sequence.event.defender];if(!d)return null;
+      const v=d.pivot.getWorldPosition(new THREE.Vector3());v.y+=(posing?2.1:1.7)*(cinematics.SOLO_SCALE?.[d.id]||1);
       // the far crash: the number pops over the rocks it went into
       if(crashFx?.group.visible){crashFx.group.getWorldPosition(v);v.y+=3.4;}
       v.project(filmCamera);return {x:(v.x+1)/2,y:(1-v.y)/2};

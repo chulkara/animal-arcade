@@ -731,3 +731,32 @@ test('three combo grammars from the arcade: launcher, rush, passes',()=>{
  const r=run('bear','S'),tl=director.tally(r.evt,r.t);
  assert.ok(new Set(tl.chips.map(c=>Math.floor((c.at-r.t.comboAt)/400))).size>=3);
 });
+
+test('combo endings: far rocks, the ground erupting, the attacker posing, the red-sky fall',()=>{
+ const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
+ const endOf=(id,m,x)=>{const t=director.duration(mk(id,m,x),3000);return t.ending||(t.crashAt!=null?'crash':'land');};
+ assert.deepEqual(['G','T','P','S'].map(m=>endOf('bear',m)),['crash','quake','land','pose']);
+ assert.deepEqual(['G','T','P','S'].map(m=>endOf('moose',m)),['quake','crash','crash','land']);
+ assert.deepEqual(['G','T','P','S'].map(m=>endOf('shark',m)),['crash','pose','crash','land']);
+ // a Resurrection still lands and gets up in the arena
+ assert.equal(endOf('bear','T',{resurrected:true}),'land');
+ // quake: driven down at its own spot, the eruption, then the watch; a survivor climbs out
+ const q=mk('bear','T'),tq=director.duration(q,3000),Q=director.QUAKE_MS;
+ assert.equal(tq.landAt,tq.launchAt+Q.drop);assert.equal(tq.watchAt,tq.landAt+Q.boom);
+ assert.equal(director.shot(q,tq.landAt+100,3000).shot,'quake');
+ assert.equal(director.shot(q,tq.watchAt+100,3000).shot,'watch');
+ const vq=director.soloView(q,tq.landAt+200,3000);
+ assert.equal(vq.crash.rocks,false);assert.equal(vq.showDefender,true);assert.equal(vq.launch.landed,true);
+ assert.ok(director.soloView(q,tq.returnAt-20,3000).launch.rising>.5,'it gets up during the watch');
+ assert.ok(director.soloView(q,tq.launchAt-60,3000).launch.y<1.2,'the second blow keeps it low, not thrown away');
+ // pose: the attacker lands close to the lens and roars, the victim off screen
+ const p=mk('bear','S'),tp=director.duration(p,3000),P=director.POSE_MS;
+ assert.equal(tp.returnAt,tp.launchAt+P.hold);
+ const vp=ms=>director.soloView(p,tp.launchAt+ms,3000);
+ assert.ok(vp(20).pose.aY>1&&vp(P.land+10).pose.aY===0);
+ assert.equal(vp(500).showDefender,false);assert.ok(vp(900).roar>.5);
+ assert.equal(director.shot(p,tp.launchAt+500,3000).shot,'pose');
+ // a knockout goes from the ending's last shot straight to the win
+ const k=director.duration(mk('bear','S',{knockout:true,finished:true}),3000);
+ assert.equal(k.victoryStart,k.returnAt-300);
+});

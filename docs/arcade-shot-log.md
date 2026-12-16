@@ -99,3 +99,12 @@ the second blow. Its Power is now the single strike that lands in the arena (Bat
   over the fire-void gather and a high shot looking down at the victim falling (1.1 s).
 - Grammars we now use: launcher (Nadare), rush (Tiger Lv.1), passes (Dunkleosteus Lv.3);
   single strikes stay single (Batting Bear).
+
+## Endings, as built (2026-12-16)
+| Ending | Arcade reference | Ours |
+|---|---|---|
+| Far crash into rocks | Nadare Breaker 96-99.5 s | Bear G, Moose T/P, Shark G |
+| Ground quake + over-the-shoulder watch | 408-422 s, 474-485 s | Bear T, Moose G |
+| Attacker lands near the lens and poses, damage over it | Archaeopteryx 136-139 s | Bear S, Shark T |
+| Red-sky fall + landing | Dunkleosteus 279.5 s on | passes (Moose S, Shark S), singles |
+| Carried into the sky, HUD returns | 371 s | not built |

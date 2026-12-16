@@ -811,6 +811,27 @@ the dirt plume (`sequence.thumpAt`). Shot names: 'combo'+Beat. Rendered on the
 rigs: Bear T/S, Moose G/T/S; the Shark's combos are untested on the rig (the
 review harness only stages Bear vs Moose).
 
+## Endings per move (2026-12-16; Brown Bear y36Y_Ue2Pr0, see docs/arcade-shot-log.md)
+The arcade ends its combos differently; ours, per move (`SOLO.*.ending`):
+- FAR CRASH into rocks (`crash`): Bear G, Moose T (and Moose P single), Shark G.
+- QUAKE (`ending:'quake'`, arcade 408-422 s / 474-485 s): the second blow drives
+  the victim straight down (`comboView` 'down'), it hits the ground at its own
+  spot after `QUAKE_MS.drop` 220 and the ground erupts there (`makeCrashFx` with
+  `rocks:false`: fireball + smoke, no outcrop) for `boom` 1500, then the
+  over-the-shoulder watch (`watch` 1700) while a survivor climbs out. Bear T,
+  Moose G. Shots 'quake' then 'watch'.
+- POSE (`ending:'pose'`, Archaeopteryx 136-139 s): after the last blow the
+  attacker drops onto its mark close to the lens (`POSE_MS` land 300) and
+  roars while the damage pops over it (`getPopAnchor`); the victim stays off
+  screen; `hold` 2000. Bear S, Shark T. Shot 'pose'. The runtime drops any
+  procedural strike state at the pose start (Moose/Shark) and plays `roar`
+  (or idle).
+- Passes and single strikes keep the red-sky fall + landing. A Resurrection
+  always lands and gets up in the arena (no ending). A KO goes from the
+  ending's last shot to the win (`victoryStart = returnAt-300`).
+- The runtime's landing gate is `sequence.landed` (combo slams set `thumpAt`
+  too, which used to skip the KO/ground-hit at the landing).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
