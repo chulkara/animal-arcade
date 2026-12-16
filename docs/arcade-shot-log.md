@@ -82,3 +82,9 @@ up under speed lines, hit numbers) → `comboGather` 1300 (fire void, the attack
 → `comboSmash` 900 (arena, the victim drops in onto the second blow at 560) → far crash → watch.
 The Bear plays its own Claw_Swipe (T) for the knock-up and High Paw Strike (P) for the gather and
 the second blow. Its Power is now the single strike that lands in the arena (Batting Bear).
+
+## Victim shots and more combos (ours, 2026-12-16)
+- G and T films cut to the victim alone (450 ms, low, from the attacker's side) just before
+  the blow; the attacker's clip waits off screen. P and S (fire strikes) go straight on.
+- Combos: Bear Guts (swipe up, High Paw Strike down), Bear Technique (pounce up, Twin Maul
+  down), Moose Guts (antler sweep up, rear stomp down), Shark Guts (tail lash up, breach down).

@@ -516,7 +516,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     };
     actor.native=(key,fadeSeconds=.15)=>{
       if(key!=='victory'&&key!=='roar')actor.resetHowlFace?.();
-      resetApplied(actor);actor.proc=null;actor.procElapsed=0;actor.sproc=null;actor.procClip=null;
+      resetApplied(actor);actor.proc=null;actor.procElapsed=0;actor.procRate=1;actor.sproc=null;actor.procClip=null;
       const name=asset.clips[key]?key:'idle',clip=asset.clips[name];
       if(!clip)return;
       if(actor.currentKey===name&&actor.current?.isRunning())return;
@@ -982,7 +982,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         actor.current.timeScale=actor.staged.speedAt(actor.current.time*1000);
       if(swim&&actor.sproc&&actor.current){
         // scrub the move's clip to the authored beat (frozen in hit-stop)
-        actor.procElapsed+=reduced()?0:delta*1000;
+        actor.procElapsed+=reduced()?0:delta*1000*(actor.procRate??1);
         actor.sharkSample=window.NoahsSharkActionCore.sampleMove(actor.sproc,actor.procElapsed,{reducedMotion:reduced()});
         const d=actor.current.getClip().duration,ct=actor.sharkSample.pose.clipTime;
         actor.current.time=actor.currentKey==='swimFast'?((ct%d)+d)%d:Math.max(0,Math.min(d-.001,ct));
@@ -1074,7 +1074,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // Hind-foot correction runs AFTER victoryGesture and applyBlocking
       // so the animated roar's weight shift does not overwrite grounding.
       if(actor.proc){
-        actor.procElapsed+=reduced()?0:delta*1000;
+        actor.procElapsed+=reduced()?0:delta*1000*(actor.procRate??1);
         const clipMs=actor.procStaging?actor.procStaging.clipAt(actor.procElapsed):actor.procElapsed;
         const sample=window.NoahsMooseActionCore.sampleMove(actor.proc,
           clipMs,{reducedMotion:reduced()});
@@ -2457,24 +2457,35 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // victim up, it gathers itself rearing in the fire void, then its second
     // blow as the victim drops back in. The Bear plays its own T then P clips.
     const cph=sequence.solo&&timing?.combo?cinematics.comboPhase?.(sequence.elapsed,timing):null;
-    if(cph){
-      const C=cinematics.COMBO_MS,bear=attacker?.id==='bear'&&attacker.asset?.clips;
-      const contactOf=move=>{const c=cinematics.measuredContact?.('bear',move);
-        return (Number.isFinite(c)&&c>0?c:(bear?.[move]?.duration||1)*450)/1000;};
+    if(cph&&attacker){
+      const C=cinematics.COMBO_MS,kind=attacker.id==='bear'?'bear':attacker.swim?'shark':'moose';
+      // each animal strikes again with its own moves: T for the knock-up, P
+      // for the gather and the second blow (contact ms in the move's clock)
+      const contactOf=move=>{
+        if(kind==='bear'){const c=cinematics.measuredContact?.('bear',move);
+          return Number.isFinite(c)&&c>0?c:(attacker.asset?.clips?.[move]?.duration||1)*450;}
+        return (kind==='shark'?cinematics.SHARK_CONTACT:cinematics.MOOSE_CONTACT)?.[move]||700;
+      };
+      const strike=(move,atMs,rate)=>{
+        if(kind==='bear'){
+          if(!attacker.asset?.clips?.[move])return;
+          attacker.native(move,.06);
+          if(attacker.current){attacker.current.time=Math.max(0,atMs/1000);attacker.current.timeScale=rate;}
+        }else{attacker.move(move);attacker.procElapsed=Math.max(0,atMs);attacker.procRate=rate;}
+      };
+      const rate=r=>{if(kind==='bear'){if(attacker.current)attacker.current.timeScale=r;}else attacker.procRate=r;};
       if(cph.name!==sequence.comboPhase){
         sequence.comboPhase=cph.name;
-        if(cph.name==='up'&&bear?.T){
-          attacker.native('T',.06);
-          if(attacker.current)attacker.current.time=Math.max(0,contactOf('T')-C.hit/1000);
-        }else if(cph.name==='sky'){
-          if(!reduced())window.NoahsAudio?.cue('cinemaRush');
-        }else if(cph.name==='gather'&&bear?.P){
-          // rear up slowly through the wind-up while the fire burns
-          attacker.native('P',.12);
-          if(attacker.current)attacker.current.timeScale=contactOf('P')*.62/(C.gather/1000);
-        }else if(cph.name==='smash'&&bear?.P&&attacker.currentKey==='P'&&attacker.current){
-          attacker.current.time=contactOf('P')*.62;
-          attacker.current.timeScale=contactOf('P')*.38/(C.strike/1000);
+        const M=timing.comboMoves||{up:'T',blow:'P'};
+        if(cph.name==='up')strike(M.up,contactOf(M.up)-C.hit,1);
+        else if(cph.name==='sky'){rate(1);if(!reduced())window.NoahsAudio?.cue('cinemaRush');}
+        // rear up slowly through the wind-up while the fire burns...
+        else if(cph.name==='gather')strike(M.blow,0,contactOf(M.blow)*.62/C.gather);
+        // ...then the rest of the swing lands on the strike beat
+        else if(cph.name==='smash'){
+          if(kind==='bear'&&attacker.current&&attacker.currentKey===M.blow)attacker.current.time=contactOf(M.blow)*.62/1000;
+          else if(kind!=='bear')attacker.procElapsed=contactOf(M.blow)*.62;
+          rate(contactOf(M.blow)*.38/C.strike);
         }
       }
       const hitAt=cph.name==='up'?C.hit:cph.name==='smash'?C.strike:null;
@@ -2484,9 +2495,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         if(!reduced())window.NoahsAudio?.cue('impact');
         defender?.hitReact?.(cph.name==='up'?'T':'P',cph.name==='up'?.9:1.2);
         if(defender?.asset?.clips?.tumble&&!sequence.tumbled){sequence.tumbled=true;defender.native('tumble',.06);}
-        if(cph.name==='smash'&&attacker?.currentKey==='P'&&attacker.current)attacker.current.timeScale=.45;
+        if(cph.name==='smash')rate(.45);
       }
-    }
+    }else if(attacker&&sequence.comboPhase){sequence.comboPhase=null;attacker.procRate=1;}
     // The knockout lands when the loser's pelvis actually reaches the
     // ground in the native death clip — read from the live skeleton, so the
     // thud/dust/shake match whatever clip and rig are loaded.
@@ -3052,7 +3063,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     advanceBearReview(dt);
     const stopped=Boolean(sequence&&!reduced()&&cinematics.hitStop(
       sequence.event,sequence.elapsed,nativeLength(sequence.event)));
-    for(const actor of actors)actor?.tick(stopped?0:dt);
+    // the victim-alone shot: the attacker's own clip waits off screen
+    const ht=sequence&&!sequence.finished&&sequence.solo?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
+    const held=Boolean(ht?.victim)&&sequence.elapsed>=ht.actionLead+ht.pauseAt&&sequence.elapsed<ht.actionLead+ht.contact;
+    for(const actor of actors)actor?.tick(stopped||(held&&actor===actors[sequence.event.attacker])?0:dt);
     if(sequence?.attackStarted&&!sequence.finished){
       const {event}=sequence;
       const guide=cinematics.blocking(event,sequence.elapsed,nativeLength(event));

@@ -108,8 +108,11 @@ function miraclePhase(ms){
 // 'skid' (low hit, lands on its side and skids), 'roll' (barrel-rolls away).
 // hitStop ms and Dutch tilt (rad) on the impact frame differ per move.
 const SOLO_STYLE=Object.freeze({
-  G:Object.freeze({rank:'LV.1 GUTS',strike:'charge',launch:'skid',hitStop:100,tilt:0,distance:4.6}),
-  T:Object.freeze({rank:'LV.1 TECHNIQUE',strike:'slash',launch:'roll',hitStop:110,tilt:.21,distance:5.2}),
+  // victim: ms of the victim alone in a low close shot, braced, just before
+  // the blow lands (arcade: Nadare Breaker 89.0-89.47 s, Bengal Tiger Lv.1
+  // TiedAKanimation 22.1-22.6 s); the attacker's own clip waits off screen
+  G:Object.freeze({rank:'LV.1 GUTS',strike:'charge',launch:'skid',hitStop:100,tilt:0,distance:4.6,victim:450}),
+  T:Object.freeze({rank:'LV.1 TECHNIQUE',strike:'slash',launch:'roll',hitStop:110,tilt:.21,distance:5.2,victim:450}),
   // crash: the Lv.2 move ends far away (arcade Brown Bear y36Y_Ue2Pr0
   // 90.6-99.5 s, 485 s): the victim, still tumbling, streaks into a distant
   // rock outcrop that blows apart, then an over-the-shoulder shot of the
@@ -131,22 +134,27 @@ const SOLO=Object.freeze({
   bear:Object.freeze({
     // Guts is the Bear's combo (the arcade Bear's Nadare Breaker charges the
     // lens on all fours, then the combo and the far crash) ...
-    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.3,spin:.8,combo:true,crash:true,rank:'LV.1 GUTS · COMBO'}),
-    T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.4,spin:.9}),
+    // combo: the move that knocks the victim up and the move of the second
+    // blow, each the animal's own clip
+    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.3,spin:.8,combo:{up:'T',blow:'P'},crash:true,rank:'LV.1 GUTS · COMBO'}),
+    // Technique: the claw swipe, a pounce knocks it up, the twin maul finishes
+    T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.4,spin:.9,combo:{up:'G',blow:'S'},crash:true,rank:'LV.1 TECHNIQUE · COMBO'}),
     // ... and Power its single strike that drops the victim in the arena
     // (the arcade Bear's Batting Bear: red sky, then the landing wide)
     P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.6,spin:1,crash:false}),
     S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2})
   }),
   moose:Object.freeze({
-    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.2,spin:.8}),
+    // Guts: the antler charge, the sweep tosses it up, the rear stomp lands
+    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.2,spin:.8,combo:{up:'T',blow:'P'},crash:true,rank:'LV.1 GUTS · COMBO'}),
     T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.3,spin:.9}),
     P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.5,spin:1}),
     S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.8,spin:1.2})
   }),
   // Ramming Bite charges the lens; Breach Strike / Frenzy burn in the fire void.
   shark:Object.freeze({
-    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.3,spin:.8}),
+    // Guts: the ramming bite, the tail lash flips it up, the breach lands
+    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.3,spin:.8,combo:{up:'T',blow:'P'},crash:true,rank:'LV.1 GUTS · COMBO'}),
     T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.4,spin:.9}),
     // Breach Strike: after the blow, a barrage of sharks streaks across a
     // speed-streak band (the arcade shark's normal attack, reference
@@ -422,6 +430,12 @@ function timeline(event,attack,contact,windup){
     const fireStart=sp.strike==='fire'?
       clamp(lungeAt-700,400,lungeAt-80):lungeAt;
     const cutAt=clamp(Math.min(windup*.6,fireStart-240),80,lungeAt-60);
+    // The victim-alone shot: the film cuts to the victim just before the blow
+    // while the attacker's clip holds still off screen (`pauseAt`, ms after
+    // actionLead), so every beat from the contact on moves later by `victim`.
+    const victim=sp.victim&&event.victimShot!==false?sp.victim:0;
+    const pauseAt=victim?Math.max(lungeAt+20,contact-40):null;
+    contact+=victim;
     const barrageAt=actionLead+contact+Math.max(SOLO_MS.launchDelay,sp.hitStop+40);
     const barrage=sp.barrage||0;
     // the combo (see COMBO_MS) plays where a barrage would; its second blow
@@ -443,8 +457,9 @@ function timeline(event,attack,contact,windup){
     const victoryStart=event.finished?(crash?returnAt-300:landAt+SOLO_MS.koHold):Infinity;
     return Object.freeze({solo:true,strike:sp.strike,launch:sp.launch,hitStop:sp.hitStop,attack,contact,windup,
       // the arcade plays a Miracle card's splash AFTER the clash (miracleAt)
-      cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,
-      barrageAt:barrage?barrageAt:null,barrage,comboAt:combo?barrageAt:null,combo:comboLen,crashAt,watchAt,
+      cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,victim,pauseAt,
+      barrageAt:barrage?barrageAt:null,barrage,comboAt:combo?barrageAt:null,combo:comboLen,
+      comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P'}):null,crashAt,watchAt,
       launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
@@ -496,7 +511,8 @@ function shot(event,elapsed,nativeMs){
       at<timing.cutAt?['ATTACK','soloRise']:
       at<timing.fireStart?['ATTACK','soloRear']:
       at<timing.lungeAt?['ATTACK','soloFire']:
-      at<timing.contact?['ATTACK','lunge']:
+      at<(timing.pauseAt??timing.contact)?['ATTACK','lunge']:
+      at<timing.contact?['ATTACK','victim']:
       timing.barrage&&t>=timing.barrageAt&&t<timing.launchAt?['BARRAGE','barrage']:
       comboPhase(t,timing)?['COMBO','combo'+comboPhase(t,timing).name[0].toUpperCase()+comboPhase(t,timing).name.slice(1)]:
       t<timing.launchAt?['CONTACT','contact']:
@@ -553,6 +569,12 @@ function soloView(event,elapsed,nativeMs){
   }
   const cph=comboPhase(t,timing);
   if(cph)return comboView(event,t,timing,sp,cph,none);
+  if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<timing.actionLead+timing.contact){
+    // the victim alone, braced for what is coming; the attacker waits off screen
+    const L=t-timing.actionLead-timing.pauseAt;
+    return Object.freeze({...none,active:true,showAttacker:false,showDefender:true,strike:sp.strike,
+      victimShot:clamp(L/timing.victim,0,1),flash:L<40?.5*(1-L/40):0,skyKind:'red'});
+  }
   if(timing.miracle&&t>=timing.launchAt+MIRACLE_BLAST_MS&&t<timing.landAt){
     // the aftermath, seen from far away: the flash spreads, then white
     const L=t-timing.launchAt-MIRACLE_BLAST_MS,len=timing.landAt-timing.launchAt-MIRACLE_BLAST_MS,k=L/len;
@@ -948,6 +970,15 @@ function camera(event,elapsed,nativeMs){
       // attacker, both bodies in frame (runtime refits to the live bones).
       const away=event.attacker===0?1:-1,mid=defenderX-away*1.1*Hd;
       x=mid-away*2.2;y=1.3*Hd;z=5.4*Math.max(H,Hd);targetX=mid+away*.3;targetY=1.0*Hd;zoom=1.0;
+    }else if(beat.shot==='victim'){
+      // the victim alone, low and close from the attacker's side, a slow
+      // push-in (arcade Nadare Breaker 89.0-89.47 s)
+      // (aimed at its head: the Moose's stands high, its rack higher still)
+      const away=event.attacker===0?1:-1,p=ease(view.victimShot||0);
+      const head={moose:1.6,shark:.85}[event.defenderId]??1.15,far={moose:1.65,shark:1.3}[event.defenderId]??1.5;
+      x=defenderX-away*(3.2-.4*p)*far*Hd;y=.6*Hd;z=(2.9-.3*p)*far*Hd;targetX=defenderX-away*.3*Hd;targetY=head*Hd;
+      return Object.freeze({x,y,z,targetX,targetY,targetZ:0,zoom:1,shake:0,slam:0,angle:0,
+        beat:beat.beat,shot:beat.shot,cut:true,lunge:0,snap:true});
     }else if(beat.beat==='COMBO'){
       const away=event.attacker===0?1:-1,mid=defenderX-away*1.1*Hd,c=view.combo||{},l=view.launch;
       const vx=defenderX+(l?.drift||0),vy=l?.y||1;

@@ -769,6 +769,24 @@ keeps a normal launch + landing. A combo's crash belongs to its combo. Tally:
 7 chips over three windows. Arcade Lv.1 films (TiedAKanimation) are combos too,
 with victim-alone shots between the blows (docs/arcade-shot-log.md).
 
+## Victim shot + combos for every animal (2026-12-16; user: "yes do so")
+- VICTIM SHOT (arcade Nadare Breaker 89.0-89.47 s, Bengal Tiger Lv.1
+  TiedAKanimation 22.1-22.6 s): `SOLO_STYLE.G/T.victim` 450 ms. At `pauseAt`
+  (= clip contact − 40, ms after actionLead) the film cuts to the victim alone,
+  low and close from the attacker's side, aimed at its head (Moose higher and
+  further back); the ATTACKER'S CLIP HOLDS STILL off screen (runtime ticks it
+  with dt 0 while `held`), so `timing.contact` = clip contact + `victim` and
+  every beat after it moves later. Shot 'victim', `soloView().victimShot`.
+  `event.victimShot===false` turns it off. Fire strikes (P/S) have none
+  (Batting Bear goes lunge → sky).
+- COMBOS: `combo:{up,blow}` names the animal's own moves for the knock-up and
+  the second blow (`timing.comboMoves`): Bear G {T,P}, Bear T {G,S}, Moose G
+  {T,P}, Shark G {T,P}; all end in the far crash. Runtime: bear clips via the
+  mixer (`native`, time, timeScale); Moose/Shark via their procedural clocks
+  (`move()`, `procElapsed`, new `actor.procRate`). Gather = the blow's wind-up
+  (0.62 of its contact) slowed over 1300 ms; smash = the rest of the swing onto
+  the strike beat, then ×.45.
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

@@ -258,7 +258,7 @@ test('impact hit stop holds the native animals for less than 100ms, not the batt
  }
  const runtime=readFileSync('src/arena3d-runtime.js','utf8');
  assert.ok(runtime.includes('cinematics.hitStop('));
- assert.ok(runtime.includes('actor?.tick(stopped?0:dt)'));
+ assert.ok(runtime.includes('actor?.tick(stopped||'));
  assert.ok(runtime.includes('new THREE.PerspectiveCamera'));
  assert.ok(runtime.includes('ground.receiveShadow=true'));
  assert.ok(runtime.includes('new THREE.InstancedMesh'));
@@ -633,7 +633,7 @@ test('iteration 5: Super Miracle has its own cosmic sequence; Resurrection holds
   assert.ok(director.soloView(sup,contactAt+20,3000).xslash>.9,'X-slash on the blow');
   const plain=director.soloView({...sup,goldChange:false,superMiracle:false,key:'p'},t.actionLead+t.fireStart+100,3000);
   assert.equal(plain.fireKind,'fire');assert.equal(plain.star,0);
-  const rev={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'T',damage:60,key:'rv',mode:'SOLO',resurrected:true};
+  const rev={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'T',damage:60,key:'rv',mode:'SOLO',resurrected:true,combo:false};
   const normal=director.duration({...rev,resurrected:false,key:'nr'},3000),r=director.duration(rev,3000);
   assert.equal(normal.reviveAt,null);
   assert.equal(r.reviveAt,r.landAt+director.SOLO_MS.downHold+director.SOLO_MS.reviveHold);
@@ -674,4 +674,32 @@ test('the Bear Guts combo (arcade Nadare Breaker): knock-up, sky, gather, second
   const rv=director.duration({...evt,resurrected:true},3000);
   assert.equal(rv.crashAt,null);assert.ok(rv.landAt>rv.launchAt);
  }
+});
+
+test('victim-alone shot before the blow (G and T): the attacker clip waits, the contact moves later',()=>{
+ for(const [id,move] of [['bear','G'],['bear','T'],['moose','G'],['shark','T']]){
+  const evt={...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30};
+  const t=director.duration(evt,3000),off=director.duration({...evt,victimShot:false},3000);
+  assert.equal(t.victim,450);
+  assert.equal(t.contact-off.contact,450,'the blow lands after the victim shot');
+  assert.ok(t.pauseAt>=t.lungeAt&&t.pauseAt<off.contact);
+  assert.equal(director.shot(evt,t.actionLead+t.pauseAt-5,3000).shot,'lunge');
+  assert.equal(director.shot(evt,t.actionLead+t.pauseAt+200,3000).shot,'victim');
+  assert.equal(director.shot(evt,t.actionLead+t.contact+5,3000).shot,'contact');
+  const v=director.soloView(evt,t.actionLead+t.pauseAt+200,3000);
+  assert.equal(v.showAttacker,false);assert.equal(v.showDefender,true);
+  assert.equal(director.camera(evt,t.actionLead+t.pauseAt+200,3000).snap,true);
+ }
+ // a fire strike has none (arcade Batting Bear goes straight from the lunge to the sky)
+ const p=director.duration({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30},3000);
+ assert.equal(p.victim,0);assert.equal(p.pauseAt,null);
+});
+
+test('every animal has a combo of its own moves',()=>{
+ const mv=(id,move)=>director.duration({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30},3000).comboMoves;
+ assert.deepEqual({...mv('bear','G')},{up:'T',blow:'P'});
+ assert.deepEqual({...mv('bear','T')},{up:'G',blow:'S'});
+ assert.deepEqual({...mv('moose','G')},{up:'T',blow:'P'});
+ assert.deepEqual({...mv('shark','G')},{up:'T',blow:'P'});
+ assert.equal(mv('bear','P'),null);
 });
