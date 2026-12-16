@@ -144,3 +144,54 @@ the second blow. Its Power is now the single strike that lands in the arena (Bat
 - Flung victims are limp, limbs bent and out to the sides (270.75, 272.0, 279.75); ours were
   straight-legged planks. Carried victims are belly-up.
 - Landed victims lie on their side, not on their belly.
+
+## Victim reactions, measured (2026-12-16, pass 3: every hit in the Brown Bear video)
+Method: the whole video decoded at 30 fps, 192x108 (`/home/claude/study`): cuts from
+16-bin RGB histogram jumps (`shots.py`), per-shot metrics (`metrics.py`): median
+frame difference of the real frames (the cabinet renders 20 fps, so every third
+decoded frame is a duplicate and is dropped), the longest FREEZE (consecutive real
+frames with difference < 1.5), camera pan and jitter (phase correlation), white
+and black frames. Then every victim shot read by eye at 10-15 fps.
+Same metrics on ours: `ourshots.mjs` walks our own shot/victimReaction timeline.
+
+| Hit (s) | move → victim | before the blow | the blow | after |
+|---|---|---|---|---|
+| 28.3 / 451.2 | Batting Bear → Hornbill / Dunk | no victim shot | fire void → 1 white frame → red sky | flies OVER the lens, recedes, lands far in the same shot; red fades to day in place; lies still 2.2-2.6 s |
+| 89.10 | Nadare → Hornbill | 0.47 s alone, low 3/4 front, close (fills ~3/4 of the frame); crouched, WINGS SPREAD up and out, head turned to the threat | attacker enters THE SAME SHOT from the lens side; rakes it 0.67 s, victim DRIVEN BACK ~1 body length, wings thrash; uppercut = white starburst + number on it; lens tilts up after it out of the top | one 2.03 s shot; dark frame; sky shot |
+| 160.97 | Nadare → Archaeopteryx | 0.37 s alone, low side, crouched, looking at the threat | as above | as above |
+| 304.47 / 475.7 | Nadare → Dunkleosteus | 0.47 s alone, it fills the frame | as above, dust between them | as above |
+| 130.63 | Archaeopteryx Lv3 → Bear | 3.0 s from BEHIND, low 3/4 rear: TURTLE CROUCH, head tucked, feet wide, barely moving while the storm closes in | storm envelops it 0.6 s, numbers stack on the cloud | top-down: thrown balled, bounces with a white burst, slides |
+| 334.47-334.97 | Dunkleosteus (passes) → Bear | top-down dive 0.5 s: small, turns, LOOKS UP; ground rear 3/4 0.33 s: turtle crouch | dust explosion hides it 0.5 s, number inside | belly up, limbs bent and splayed; head hangs back, mouth open |
+| 412.67 | Dunkleosteus quake → Bear | 3.3 s head-on low wide: crouched, HEAD SCANNING left and right, weight shifting; slow pull-back | ground cracks, slab erupts under it | thrown |
+| 368.5 | Dunkleosteus → Bear (Resurrection) | | | lies on its side between passes; the get-up is NOT shown (banner over the attacker) |
+
+Measured across all of them:
+- FREEZE at the blow: no contact shot holds 2 real frames still (max freeze 0-1).
+  Ours had 100-135 ms of frozen rigs -> now 45-50 ms (under one arcade frame).
+- WHITE at the first touch: 0 white frames in the Nadare shots; the white is a local
+  starburst at the finishing blow. Ours flashed the screen at contact -> removed
+  after a victim shot.
+- BURN on a hit: never. Animals that burn in a film burned before it (their trait
+  aura; the Hornbill, with none, never does). Ours flared every blow -> off.
+- Victim alone before the blow: 0.37-0.47 s (ours 0.49 s, kept); Lv3/quake
+  build-ups 3.0-3.3 s.
+- Entry → throw: 0.67 s (89.57→90.23, 304.93→305.60). Ours 0.57 s -> 0.67 s
+  (`SOLO_MS.pressure` 430 + the knock-up's 240).
+- Cuts from the victim shot to the throw: 0 (one 2.03 s shot). Ours had 2 (victim |
+  contact two-shot | knock-up) -> 0: the contact and the launcher's knock-up keep
+  the victim camera (shot key 'victim'), easing back ~25% as the attacker comes in
+  (max 5.6 cm per 10 ms: a dolly, never a jump; test).
+- Push-back: about a body length, steady. Ours: a 0.22 snap -> 0.22 + `PUSH_BACK` 0.55
+  eased over the beat; the attacker keeps on it; the knock-up starts from there.
+- Framing: the victim fills ~2/3-3/4 of the width (ours ~40%) -> the victim shot
+  is 26% closer.
+- Bear brace: the arcade bear never swats when braced; it turtles. `Brace.FBX`
+  (bear) re-keyed: belly down, feet wide, head tucked, quick breaths, head darting,
+  a look up.
+- Colour: the Bear's coat in our contact shot measures RGB ~(92-106, 56-65, 18-21),
+  the arcade's (111, 62, 24): within ~10%. The Moose in its victim shot measured
+  grey: the cool fill light (1.4, from x+5 z-4) falls on the FRONT of the
+  right-hand animal (probe: fill off = its own dark brown; front/back faces and
+  normals are fine). That was the "translucent moose". The plains "toned down"
+  light of Dec 10 never ran (it sat in the no-forest branch); every arena now
+  carries its own light with a warm, low fill (plains .45, city/ruins .5).

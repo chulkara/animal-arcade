@@ -450,6 +450,11 @@
     // root/sky names match the forest's: the runtime's stage tint (red launch
     // sky, Miracle skies) finds them the same way
     const root=new THREE.Group();root.name='forest-arena';root.userData.stage='plains';
+    // The fill (from x+5, z-4) falls on the FRONT of the right-hand animal as
+    // the victim shots see it: at 1.4 cool-white it bleached the Moose to a grey,
+    // see-through look (2026-12-16 probe: fill off = its own dark brown). A
+    // warm, low fill; the key (sun) and sky do the modelling, as in the arcade.
+    root.userData.light={hemi:[0xdcecff,0x4a5a32,1.7],sun:[0xffdeb0,3.1],fill:[0xe0c8a8,.45]};
     const r=rng(0xb17e);
     const sky=new THREE.Mesh(new THREE.SphereGeometry(80,48,24),
       new THREE.MeshBasicMaterial({map:texture(THREE,plainsSkyCanvas()),side:THREE.BackSide,fog:false,depthWrite:false}));
@@ -601,7 +606,7 @@
   }
   function buildCityArena(THREE,scene,{shadows=true}={}){
     const root=new THREE.Group();root.name='forest-arena';root.userData.stage='city';
-    root.userData.light={hemi:[0xe4edff,0x585a60,1.9],sun:[0xfff0d8,3.2],fill:[0xc4d4e4,1.3]};
+    root.userData.light={hemi:[0xe4edff,0x585a60,1.8],sun:[0xfff0d8,3.2],fill:[0xd8cfc4,.5]};
     const r=rng(0xc1);
     const sky=new THREE.Mesh(new THREE.SphereGeometry(80,48,24),
       new THREE.MeshBasicMaterial({map:texture(THREE,plainsSkyCanvas()),side:THREE.BackSide,fog:false,depthWrite:false}));
@@ -720,7 +725,7 @@
   }
   function buildRuinsArena(THREE,scene,{shadows=true}={}){
     const root=new THREE.Group();root.name='forest-arena';root.userData.stage='ruins';
-    root.userData.light={hemi:[0xeadcc6,0x4a4038,1.6],sun:[0xffdcb4,2.9],fill:[0xb0a698,1.1]};
+    root.userData.light={hemi:[0xeadcc6,0x4a4038,1.6],sun:[0xffdcb4,2.9],fill:[0xb0a698,.5]};
     const r=rng(0x2ee);
     const sky=new THREE.Mesh(new THREE.SphereGeometry(80,48,24),
       new THREE.MeshBasicMaterial({map:texture(THREE,ruinsSkyCanvas()),side:THREE.BackSide,fog:false,depthWrite:false}));

@@ -510,9 +510,9 @@ test('solo attack (Bear High Paw Strike) follows the arcade reference film gramm
   assert.equal(v(t.actionLead+t.contact+120).flash,0,'impact flash is crisp (a couple of frames)');
   assert.equal(v(t.titleIn+1).burst,0,'no ray burst across the animal');
   assert.ok(v(t.launchAt+10).impact>.9,'the blow lands on the victim as the launch begins');
-  assert.equal(director.hitStop(evt,t.actionLead+t.contact+60,3000),true);
+  assert.equal(director.hitStop(evt,t.actionLead+t.contact+30,3000),true);
   assert.equal(director.hitStop(evt,t.actionLead+t.contact+t.hitStop,3000),false);
-  assert.equal(t.hitStop,135,'the signature move holds its impact longest');
+  assert.ok(t.hitStop<=50,'at most one arcade frame (20 fps) of freeze: the arcade never holds two');
   // the stage never changes: only the launch is re-lit red
   assert.equal(v(t.titleIn+300).stage,null);
   assert.equal(v(t.launchAt+100).stage,'red');
@@ -553,7 +553,7 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
  const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,combo:false,...extra});
  const T=Object.fromEntries(['G','T','P'].map(m=>[m,director.duration(mk(m),3000)]));
  assert.deepEqual(['G','T','P'].map(m=>T[m].launch),['skid','roll','blast']);
- assert.deepEqual(['G','T','P'].map(m=>T[m].hitStop),[100,110,135]);
+ assert.deepEqual(['G','T','P'].map(m=>T[m].hitStop),[45,45,50]);
  const mid=m=>director.soloView(mk(m),(T[m].launchAt+(T[m].crashAt??T[m].fallAt??T[m].landAt))/2,3000).launch;
  assert.ok(mid('P').y>mid('G').y,'Power flies higher than Guts');
  // every launch rolls about the body's length and is ON ITS SIDE before it lands
@@ -765,7 +765,7 @@ test('combo endings: far rocks, the ground erupting, the attacker posing, the re
  assert.equal(k.victoryStart,k.returnAt-300);
 });
 
-test('victim reactions: brace before the blow, stagger, splay in the air, lie on landing, burn at every blow',()=>{
+test('victim reactions: brace before the blow, stagger, splay in the air, lie on landing, never set alight by a hit',()=>{
  const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
  const seq=e=>{const t=director.duration(e,3000),out=[];let last;for(let ms=0;ms<t.total;ms+=20){const p=director.victimReaction(e,ms,3000).pose;if(p!==last){out.push(p);last=p;}}return out.filter(Boolean);};
  // Bear Technique (launcher + quake): braced alone, flung up, flung again
@@ -776,12 +776,10 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  assert.deepEqual(seq(mk('bear','P')),['splay','down']);
  // Moose Special (passes): braced under the dive, flung, lies
  assert.deepEqual(seq(mk('moose','S')),['brace','splay','down']);
- // every blow flares, then dies back; it smoulders while it flies
+ // measured: a hit never sets the victim alight (the fire is the trait aura)
  const e=mk('bear','P'),t=director.duration(e,3000),blows=director.victimBlows(t);
  assert.equal(blows[0],t.actionLead+t.contact);
- assert.ok(director.victimReaction(e,blows[0]+5,3000).burn>.95);
- assert.ok(director.victimReaction(e,blows[0]-30,3000).burn<.01);
- assert.ok(director.victimReaction(e,t.returnAt-30,3000).burn<.05);
+ for(const ms of [blows[0]+5,blows[0]+100,(t.launchAt+t.landAt)/2])assert.equal(director.victimReaction(e,ms,3000).burn,0);
  const c=director.duration(mk('bear','S'),3000);
  assert.equal(director.victimBlows(c).length,3,'the rush lands three blows');
  // nothing after the film
@@ -807,4 +805,35 @@ test('the landing shot opens with the victim dropping in from the top of the fra
  if(G.gold){let a=G.titleIn,at={};for(const [n,d] of director.GOLD_FILM){at[n]=a;a+=d;}
   assert.equal(director.victimReaction(g,at.hit+50,3000).pose,'brace');
   assert.equal(director.victimReaction(g,at.hit+600,3000).pose,'stagger');}
+});
+
+test('the victim shot runs on into the blow: the attacker enters it and drives the victim back (arcade 89.10-91.13 s)',()=>{
+ const e={...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'G',damage:30};
+ const t=director.duration(e,3000),A=t.actionLead,c=A+t.contact;
+ assert.equal(t.comboAt-c,director.SOLO_MS.pressure,'0.43 s of raking before the knock-up');
+ // one camera key from the victim alone through the knock-up: no cut
+ const shots=new Set();for(let ms=A+t.pauseAt+5;ms<t.comboAt+700;ms+=10)shots.add(director.camera(e,ms,3000).shot);
+ assert.deepEqual([...shots],['victim']);
+ // the attacker comes into the shot over its last SOLO_MS.enter ms
+ assert.equal(director.soloView(e,c-director.SOLO_MS.enter-20,3000).showAttacker,false);
+ const v=director.soloView(e,c-40,3000);assert.equal(v.showAttacker,true);assert.ok(v.enter>.6&&v.enter<1);
+ // pushed back steadily, not snapped
+ const p=ms=>director.soloView(e,ms,3000).push;
+ assert.ok(p(c+20)<.1&&p(c+200)>.3&&p(t.comboAt-10)>.95);
+ // the lens tilts up after the thrown victim
+ const up=director.COMBO_KINDS.launcher[0].hit;
+ assert.ok(director.camera(e,t.comboAt+690,3000).targetY>director.camera(e,t.comboAt+up-10,3000).targetY+.5);
+ // no white flash on the first touch (measured: no white frame in that shot)
+ assert.ok(director.soloView(e,c+12,3000).flash<.05);
+});
+
+test('the victim shot never jumps as the attacker enters and the blow lands (one continuous camera)',()=>{
+ for(const [a,d,m] of [['bear','moose','G'],['moose','bear','G'],['bear','moose','T']]){
+  const e={...base,film:true,attacker:0,defender:1,attackerId:a,defenderId:d,move:m,damage:30};
+  const t=director.duration(e,3000);let prev=null;
+  for(let ms=t.actionLead+t.pauseAt+20;ms<t.comboAt+200;ms+=10){
+   const c=director.camera(e,ms,3000);
+   if(prev)assert.ok(Math.hypot(c.x-prev.x,c.y-prev.y,c.z-prev.z)<.06,`${a} ${m}: camera jumped at ${ms-t.actionLead-t.contact} ms from contact`);
+   prev=c;}
+ }
 });

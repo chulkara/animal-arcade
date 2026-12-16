@@ -4,9 +4,9 @@
 #
 #            MOOSE (a deer: long legs, high shoulders,       BEAR (plantigrade, heavy, front-
 #            antlers, strikes with its front hooves)          heavy, swats, sits on its haunches)
-# Brace    head DOWN, antlers aimed at the threat, ears     low crouch, head low and swinging
-#          pinned, weight back, a forehoof stamping          side to side, jaw huffing, a forepaw
-#                                                            lifted ready to swat
+# Brace    head DOWN, antlers aimed at the threat, ears     low TURTLE CROUCH (arcade): belly
+#          pinned, weight back, a forehoof stamping          down, feet wide, head tucked, quick
+#                                                            breaths, head darting, a look UP
 # Recoil   head and rack thrown up, rears off its           shoved back onto its haunches,
 #          forehooves (moose rear and box)                   forepaws up guarding its face
 # Stagger  front knees BUCKLE (it drops onto its knees,     sits back on its haunches, shakes its
@@ -88,14 +88,20 @@ def brace_moose(arm,R,g,f,n):
     goals['RF']=V((g['RF'].x-5,g['RF'].y+16*stamp,g['RF'].z+3+5*stamp))
     plant(arm,R,goals)
 def brace_bear(arm,R,g,f,n):
-    br=math.sin(TAU*n); sway=math.sin(TAU*2*n)                             # two slow head swings a loop
-    huff=env(f,[(1,0),(18,0),(20,1),(22,0),(24,.8),(26,0),(48,0),(50,1),(52,0),(54,.8),(56,0),(61,0)])
-    move_arm(arm,'RigPelvis',(1.5*sway,-13-1.2*br,-4))
-    rot_arm(arm,'RigSpine1',X,-5); rot_arm(arm,'RigChest',X,9+1.5*br)
-    rot_arm(arm,'RigChest',Y,4*sway)
-    head(arm,R,22+2*br,yaw=16*sway,roll=4*sway)
-    jaw(arm,R,.65*huff); ears(arm,R,-38)
-    goals=dict(g); goals['RF']=V((g['RF'].x,g['RF'].y+9,g['RF'].z+6))   # a forepaw raised, ready to swat
+    # the arcade's bear under attack (Brown Bear y36Y_Ue2Pr0 130.6-132.9 s, 334.97 s,
+    # 412.7-416.0 s): a low TURTLE CROUCH - belly down, all four legs bent and set wide,
+    # head tucked low - quick shallow breaths, the head darting: a glance one way, a hold,
+    # a glance the other way, then a look UP at what is coming
+    br=math.sin(TAU*4*n)                                                    # four quick breaths a loop
+    yaw=env(f,[(1,0),(6,0),(9,-15),(20,-15),(23,11),(35,11),(38,0),(61,0)])  # darts, not a smooth sweep
+    look=env(f,[(1,0),(40,0),(44,1),(55,1),(59,0),(61,0)])                  # ...and up at the threat
+    move_arm(arm,'RigPelvis',(0,-21-.8*br,-3))
+    rot_arm(arm,'RigSpine1',X,-4); rot_arm(arm,'RigChest',X,12+1.2*br)
+    head(arm,R,30-34*look+1.5*br,yaw=yaw,roll=-.25*yaw)
+    jaw(arm,R,.18*look); ears(arm,R,-44)
+    goals=dict(g)
+    for k,dx,dz in (('LF',8,3),('RF',-8,3),('LB',6,-2),('RB',-6,-2)):        # feet set wide
+        goals[k]=V((g[k].x+dx,g[k].y,g[k].z+dz))
     plant(arm,R,goals)
 def brace(id,R,D,idle):
     arm=begin(D,'Brace'); apply_pose(arm,idle); g=feet(arm,R); END=61

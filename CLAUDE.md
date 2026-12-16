@@ -883,6 +883,26 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
 - Chrome finish (the solo boss) reads as solid steel now: darker coat, reflectivity .38 (at .66
   the studio sky made the boss Moose look translucent).
 
+- PASS 3, MEASURED (2026-12-16, user: "analyze frame by frame ... every single detail"; every
+  hit in Brown Bear y36Y_Ue2Pr0 cut-detected and measured at 30 fps, table in
+  docs/arcade-shot-log.md "Victim reactions, measured"):
+  - ONE SHOT from the victim alone to the throw (arcade 89.10-91.13 s): for moves with a victim
+    shot, the contact and the launcher's knock-up keep the victim camera (camera() returns
+    shot 'victim', so the runtime never cuts), 26% closer than before (the victim fills most
+    of the frame), easing back as the attacker comes in. The attacker ENTERS that shot over
+    its last `SOLO_MS.enter` 140 ms (soloView `enter`; runtime slides it in from the lens
+    side), rakes for `SOLO_MS.pressure` 430 ms, and drives the victim back `PUSH_BACK` 0.55
+    × its scale, eased (soloView `push`; the attacker keeps on it; the combo starts there).
+  - Hit-stop 45-50 ms (the arcade never holds two still frames at a blow); shake decay
+    no longer tied to it. No white flash on the first touch after a victim shot.
+  - No burn on a hit (`REACT_MS.burn` 0): the fire on struck arcade animals is their trait aura.
+  - Bear `Brace.FBX` = the arcade's turtle crouch (belly down, feet wide, head tucked, quick
+    breaths, head darting, a look up); it no longer swats.
+  - LIGHT: the cool fill (x+5, z-4) lands on the FRONT of the right-hand animal and bleached
+    the Moose grey ("translucent"). The Dec 10 plains toning never ran (it was in the
+    no-forest branch). Each arena root now carries its own `userData.light` with a warm, low
+    fill (plains .45, city/ruins .5).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

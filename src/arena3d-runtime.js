@@ -2799,6 +2799,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const near=extent(defender,direction,'min')-direction*REACH_D[defender.id]*sd;
       attacker.pivot.position.x+=near-front;
       // the victim snaps into a flinch: nose-up about its hind feet, shoved back
+      // entering the victim shot: it closes the last stretch from the lens side
+      if(view.enter!=null&&view.enter<1){const u=1-view.enter;attacker.pivot.position.x-=direction*(1.4*sa)*u*u;}
       const fl=view.flinch||0;defender.flinchLevel=fl;
       if(fl>0){
         const facingD=-direction,hind=new THREE.Vector3(-facingD*bodyHalf(defender)*.8,0,0);
@@ -2806,6 +2808,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         defender.pivot.rotateOnAxis(new THREE.Vector3(0,0,1),facingD*.2*fl);
         defender.pivot.updateMatrixWorld(true);const b1=defender.pivot.localToWorld(hind.clone());
         defender.pivot.position.add(b0.sub(b1));defender.pivot.position.x+=direction*.22*sd*fl;
+        // raked back across the ground through the beat; the attacker keeps on it
+        const pb=(view.push||0)*(cinematics.PUSH_BACK||0)*sd;
+        defender.pivot.position.x+=direction*pb;attacker.pivot.position.x+=direction*pb;
       }
       // where the blow lands: between the leading bone and the victim's nearest bone, chest high
       const ca=leadPoint(attacker,direction,'max'),cd=leadPoint(defender,direction,'min');
@@ -2955,8 +2960,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const heroFactor=Math.min(1.75,1/fit);
       filmCamera.zoom=Math.min(2.2,(wants?.zoom??1)*heroFactor);
       filmCamera.updateProjectionMatrix();
-      if(wants?.shot==='contact'){
-        applyContact(event);
+      if(wants?.shot==='contact'||wants?.contactShake){
+        if(wants.shot==='contact')applyContact(event);
         const k=wants.shake||0,sc=cinematics.SOLO_SCALE?.[actors[event.defender]?.id]||1;
         if(k){const right=new THREE.Vector3(1,0,0).applyQuaternion(filmCamera.quaternion);
           filmCamera.position.addScaledVector(right,.11*k*sc);filmCamera.position.y+=.07*k*sc*(wants.slam?3:1);}
