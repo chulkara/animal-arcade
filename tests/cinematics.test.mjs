@@ -554,7 +554,7 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
  const T=Object.fromEntries(['G','T','P'].map(m=>[m,director.duration(mk(m),3000)]));
  assert.deepEqual(['G','T','P'].map(m=>T[m].launch),['skid','roll','blast']);
  assert.deepEqual(['G','T','P'].map(m=>T[m].hitStop),[100,110,135]);
- const mid=m=>director.soloView(mk(m),(T[m].launchAt+(T[m].crashAt??T[m].landAt))/2,3000).launch;
+ const mid=m=>director.soloView(mk(m),(T[m].launchAt+(T[m].crashAt??T[m].fallAt??T[m].landAt))/2,3000).launch;
  assert.ok(mid('P').y>mid('G').y,'Power flies higher than Guts');
  // every launch rolls about the body's length and is ON ITS SIDE before it lands
  for(const m of ['G','T','P']){
@@ -751,7 +751,7 @@ test('combo endings: far rocks, the ground erupting, the attacker posing, the re
  assert.equal(director.shot(q,tq.watchAt+100,3000).shot,'watch');
  const vq=director.soloView(q,tq.landAt+200,3000);
  assert.equal(vq.crash.rocks,false);assert.equal(vq.showDefender,true);assert.equal(vq.launch.landed,true);
- assert.ok(director.soloView(q,tq.returnAt-20,3000).launch.rising>.5,'it gets up during the watch');
+ assert.equal(director.soloView(q,tq.returnAt-20,3000).launch.rising,0,'it stays down through the watch');
  assert.ok(director.soloView(q,tq.launchAt-60,3000).launch.y<1.2,'the second blow keeps it low, not thrown away');
  // pose: the attacker lands close to the lens and roars, the victim off screen
  const p=mk('bear','S'),tp=director.duration(p,3000),P=director.POSE_MS;
@@ -769,7 +769,7 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
  const seq=e=>{const t=director.duration(e,3000),out=[];let last;for(let ms=0;ms<t.total;ms+=20){const p=director.victimReaction(e,ms,3000).pose;if(p!==last){out.push(p);last=p;}}return out.filter(Boolean);};
  // Bear Technique (launcher + quake): braced alone, flung up, flung again
- assert.deepEqual(seq(mk('bear','T')),['brace','splay','splay']);
+ assert.deepEqual(seq(mk('bear','T')),['brace','stagger','splay','splay']);
  // Bear Special (rush + pose ending): staggers, then flung
  assert.deepEqual(seq(mk('bear','S')),['stagger','splay']);
  // Bear Power (single strike): flung, then lies on the landing
@@ -781,10 +781,30 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  assert.equal(blows[0],t.actionLead+t.contact);
  assert.ok(director.victimReaction(e,blows[0]+5,3000).burn>.95);
  assert.ok(director.victimReaction(e,blows[0]-30,3000).burn<.01);
- assert.ok(director.victimReaction(e,t.launchAt+600,3000).burn>=director.REACT_MS.smoulder);
  assert.ok(director.victimReaction(e,t.returnAt-30,3000).burn<.05);
  const c=director.duration(mk('bear','S'),3000);
  assert.equal(director.victimBlows(c).length,3,'the rush lands three blows');
  // nothing after the film
  assert.equal(director.victimReaction(e,t.returnAt+50,3000).pose,null);
+});
+
+test('the landing shot opens with the victim dropping in from the top of the frame',()=>{
+ const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,...extra});
+ const P=mk('P'),t=director.duration(P,3000);
+ assert.equal(t.landAt-t.fallAt,director.SOLO_MS.fall);
+ assert.equal(director.shot(P,t.fallAt-10,3000).shot,'launch');
+ assert.equal(director.shot(P,t.fallAt+10,3000).shot,'landing');
+ const y=ms=>director.soloView(P,ms,3000).launch.y;
+ assert.ok(y(t.fallAt+5)>2.3,'starts high, at the top of the frame');
+ assert.ok(y(t.fallAt+200)<y(t.fallAt+5)&&y(t.landAt-10)<.3,'accelerates down onto the ground');
+ assert.equal(director.victimReaction(P,t.fallAt+100,3000).pose,'splay');
+ assert.equal(director.victimReaction(P,t.landAt+100,3000).pose,'down');
+ // a Guts skid stays low (no drop); crashes and endings have their own
+ assert.equal(director.duration(mk('G',{combo:false}),3000).fallAt,null);
+ assert.equal(director.duration(mk('G'),3000).fallAt,null,'the Guts combo ends in the far crash');
+ // the Gold art braces, then reels under each volley
+ const g={...mk('P'),special:true,goldChange:true},G=director.duration(g,3000);
+ if(G.gold){let a=G.titleIn,at={};for(const [n,d] of director.GOLD_FILM){at[n]=a;a+=d;}
+  assert.equal(director.victimReaction(g,at.hit+50,3000).pose,'brace');
+  assert.equal(director.victimReaction(g,at.hit+600,3000).pose,'stagger');}
 });

@@ -538,7 +538,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(name==='knockout'&&actor.knockoutLead)next.time=actor.knockoutLead;
       const oneShot=!['idle','run','walk','breathing','jump','victory','angry','swimFast','tumble','brace','splay'].includes(name);
       next.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);
-      next.clampWhenFinished=['knockout','roar','groundHit','getup','stagger','recoil'].includes(name);
+      next.clampWhenFinished=['knockout','roar','groundHit','getup','stagger','recoil','down'].includes(name);
       next.fadeIn(fadeSeconds).play();
       actor.current=next;actor.currentKey=name;
     };
@@ -1892,8 +1892,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // body), smouldering while it is flung (cinematics victimReaction)
       const burn=actor===defender&&view?.active&&!view.phenomenon?(victimBurn||0):0;
       if(burn>.01)actor?.setHalo?.(Math.max(streak,.26*burn*(window.__arkBurnK??1)),1,time||0);
-      const glow=Math.max(streak,fire*.8,burn*.7);
-      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):glow,time||0,gold,burn>.01?0:glow>0?.7:gold);
+      // (flames only: the orange rim on the Moose's pale legs read as bare pink bones)
+      const glow=Math.max(streak,fire*.8);
+      actor?.setAura?.(actor===attacker&&(view?.active||victor)?(victor?1:Math.max(view.aura,gold*.6)):glow,time||0,gold,glow>0?.7:gold);
       if(actor){actor.roarLevel=actor===attacker&&view?view.roar:0;actor.spinRoar=false;}
     }
     // the animal in the spin close-up growls (head up, jaw parted / antler toss)
@@ -2565,7 +2566,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         // Body-first: a survivor lands lying and flinches on the ground (the
         // pack's own Hit_Lying), a knockout straight into the death pose.
         defender.currentKey=null;
-        if(!event.knockout&&defender.asset?.clips?.groundHit&&defender.asset?.clips?.getup){
+        // (our Down clip: on its side like the knockout, the slam settling,
+        // breathing, a kick, the head lifting once - not the pack's belly flop)
+        if(!event.knockout&&defender.asset?.clips?.down){
+          defender.native('down',0);
+        }else if(!event.knockout&&defender.asset?.clips?.groundHit&&defender.asset?.clips?.getup){
           defender.native('groundHit',0);
         }else{
           defender.native('knockout',0);
@@ -2589,6 +2594,12 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       sequence.gotUp=true;
       // Get up by playing the knockout fall backwards (a crossfade from the
       // lying pose to idle squashed the body flat), then settle into idle.
+      // from our Down pose (the knockout's last frame) it rises by playing the
+      // knockout fall backwards
+      if(defender?.currentKey==='down'&&defender.asset?.clips?.knockout){
+        defender.currentKey=null;defender.native('knockout',0);
+        if(defender.current){defender.current.time=Math.max(0,defender.current.getClip().duration-.04);}
+      }
       const ko=defender?.currentKey==='knockout'?defender.current:null;
       if(defender?.currentKey==='groundHit'&&defender.asset?.clips?.getup){
         // the pack's real get-up (lying on its side → on all fours), its

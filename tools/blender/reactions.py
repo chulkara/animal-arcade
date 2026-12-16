@@ -4,6 +4,8 @@
 #                 ears flat, forelegs bent, a fast tremble over slow heavy breaths (2 s loop)
 #   Stagger.FBX - after a blow it stays up: shoved back, head whipped aside, stumbles two steps
 #                 back, sways, shakes its head dazed, ends low (1.2 s, held)
+#   Down.FBX    - landed: on its side (the knockout's last frame), the slam settling, breathing,
+#                 a leg kick, the head lifting once (2 s, held)
 #   Splay.FBX   - flung through the air: back arched, head thrown back, jaw open, forelegs flung
 #                 forward and out, hind legs back and out, limbs flailing (1 s loop; the launch
 #                 spins the body, the limbs make it a rag doll, not the pack's tucked ball)
@@ -79,28 +81,63 @@ def stagger(id,R,D,idle):
         key_all(arm,f)
     export(arm,D+'Stagger.FBX',1,END); print(id,'stagger',END)
 def splay(id,R,D,idle):
+    # limp, not stiff: every joint bent, each limb its own angle and its own lagging flail
+    # (the arcade bear flung belly-up, 270-280 s: legs wide but folded at the joints)
     arm=setup(None,D+'Stand_Idle_01.FBX'); arm.animation_data.action=None; start_action(arm,'Splay')
     END=31
     for f in range(1,END+1):
         n=(f-1)/(END-1)
-        w=lambda ph: math.sin(TAU*(2*n+ph))     # two flails a loop, each limb its own phase
+        w=lambda ph,k=2: math.sin(TAU*(k*n+ph))
         apply_pose(arm,idle)
-        rot_arm(arm,'RigSpine1',X,-10+2*w(.1)); rot_arm(arm,'RigChest',X,-14+2*w(.3))
-        head(arm,R,-40+5*w(.6),yaw=8*w(.2),roll=10*w(.45))
-        if has(arm,R['jaw']): rot_arm(arm,R['jaw'],X,R['jawdeg']*(.8+.2*w(.15)))
+        rot_arm(arm,'RigSpine1',X,-10+2*w(.1)); rot_arm(arm,'RigChest',X,-12+2*w(.3))
+        rot_arm(arm,'RigChest',Z,6*w(.2,1))
+        head(arm,R,-26+6*w(.6),yaw=10*w(.2,1),roll=12*w(.45,1))
+        if has(arm,R['jaw']): rot_arm(arm,R['jaw'],X,R['jawdeg']*(.7+.3*w(.15)))
         for e in R['ears']:
-            if has(arm,e): rot_arm(arm,e,X,-40)
-        if has(arm,'RigTail1'): rot_arm(arm,'RigTail1',X,-35+10*w(.7))
+            if has(arm,e): rot_arm(arm,e,X,-35)
+        if has(arm,'RigTail1'): rot_arm(arm,'RigTail1',X,-25+12*w(.7))
+        # forelegs: thrown forward and out, elbows folded back, left and right out of step
         for i,(s,b) in enumerate(zip((1,-1),R['front'])):
-            rot_arm(arm,b,X,-55+12*w(.25*i)); rot_arm(arm,b,Z,s*(26+8*w(.5+.25*i)))
-        for i,(s,b) in enumerate(zip((1,-1),R['elbow'])): rot_arm(arm,b,X,-15+10*w(.1+.3*i))
+            rot_arm(arm,b,X,(-22 if i==0 else -8)+12*w(.25+.4*i)); rot_arm(arm,b,Z,s*((42 if i==0 else 34)+9*w(.5+.3*i)))
+        for i,(s,b) in enumerate(zip((1,-1),R['elbow'])): rot_arm(arm,b,X,(38 if i==0 else 54)+14*w(.45+.35*i))
+        # hind legs: kicked back and out, knees and hocks bent
         for i,(s,b) in enumerate(zip((1,-1),R['back'])):
-            rot_arm(arm,b,X,48+12*w(.6+.25*i)); rot_arm(arm,b,Z,s*(24+8*w(.9+.25*i)))
-        for i,(s,b) in enumerate(zip((1,-1),R['knee'])): rot_arm(arm,b,X,-12+10*w(.35+.3*i))
+            rot_arm(arm,b,X,(18 if i==0 else 32)+10*w(.6+.3*i)); rot_arm(arm,b,Z,s*((38 if i==0 else 30)+9*w(.9+.3*i)))
+        for i,(s,b) in enumerate(zip((1,-1),R['knee'])): rot_arm(arm,b,X,(-30 if i==0 else -16)+12*w(.35+.4*i))
         key_all(arm,f)
     export(arm,D+'Splay.FBX',1,END); print(id,'splay',END)
+def lrot(arm,bone,axis,deg):
+    """rotate a pose bone about its OWN local axis (for poses that are not upright)"""
+    pb=arm.pose.bones[bone]; pb.rotation_quaternion=pb.rotation_quaternion@Q(V(axis),math.radians(deg))
+    bpy.context.view_layer.update()
+def down(id,R,D):
+    # it lies where it landed (the arcade's Hornbill lies through the whole landing, 194.3-196.4 s):
+    # the knockout's last frame on its side, the slam settling through the body, heavy breaths,
+    # a hind leg kicking, the head lifting once and dropping back (2 s, held)
+    src=setup(None,D+'Death_Stand_R01.FBX'); fe=int(src.animation_data.action.frame_range[1]); lie=sample_base(src,fe)
+    arm=setup(None,D+'Death_Stand_R01.FBX'); arm.animation_data.action=None; start_action(arm,'Down')
+    END=61; neck=R['neck']
+    for f in range(1,END+1):
+        apply_pose(arm,lie)
+        slam=env(f,[(1,1),(3,.6),(6,-.25),(10,.1),(14,0),(END,0)])     # the impact running through the spine
+        br=math.sin(TAU*(f-1)/26)*env(f,[(1,0),(10,1),(END,.8)])
+        kick=env(f,[(1,0),(16,0),(20,1),(24,-.4),(28,.3),(32,0),(END,0)])
+        lift=env(f,[(1,0),(34,0),(42,1),(46,1),(54,0),(END,0)])
+        for b in ('RigSpine1','RigSpine2','RigChest'):
+            if has(arm,b): lrot(arm,b,X,9*slam+1.6*br)
+        for b in neck: lrot(arm,b,X,-6*slam-9*lift)
+        lrot(arm,'RigHead',X,-8*slam-8*lift)
+        if has(arm,R['jaw']): lrot(arm,R['jaw'],X,R['jawdeg']*(.4*abs(slam)+.3*lift))
+        lrot(arm,R['back'][0],X,22*kick); lrot(arm,R['knee'][0],X,-16*kick)
+        lrot(arm,R['front'][1],X,-8*slam+6*kick)
+        key_all(arm,f)
+    export(arm,D+'Down.FBX',1,END); print(id,'down',END)
 def make(id):
     R=RIG[id]; D=REPO+'/assets/models/%s/clips/'%id
     src=setup(None,D+'Stand_Idle_01.FBX'); idle=sample_base(src,1)
-    brace(id,R,D,idle); stagger(id,R,D,idle); splay(id,R,D,idle)
+    only=os.environ.get('ONLY','brace,stagger,splay,down').split(',')
+    if 'brace' in only: brace(id,R,D,idle)
+    if 'stagger' in only: stagger(id,R,D,idle)
+    if 'splay' in only: splay(id,R,D,idle)
+    if 'down' in only: down(id,R,D)
 for id in (sys.argv[1:] or ['bear','moose']): make(id)

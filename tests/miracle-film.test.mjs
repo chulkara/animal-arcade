@@ -80,7 +80,7 @@ test('a later ✦ in the bout is the Gold Change art, not the phenomenon again',
   const T=director.duration(later);
   assert.ok(T.gold&&!T.miracle&&T.miracleLead===0);
   assert.equal(T.launchAt,T.titleIn+director.GOLD_FILM_MS);
-  assert.equal(T.landAt-T.launchAt,director.LAUNCH_MS.gold);
+  assert.equal(T.fallAt-T.launchAt,director.LAUNCH_MS.gold);assert.equal(T.landAt-T.fallAt,director.SOLO_MS.fall);
   const seen=[];
   for(let t=T.titleIn;t<T.launchAt;t+=50){const s=director.shot(later,t);assert.equal(s.beat,'GOLDART');if(seen.at(-1)!==s.shot)seen.push(s.shot);}
   assert.deepEqual(seen,['goldSplash','goldGold','goldPower','goldWave','goldHit','goldRoar','goldCross']);

@@ -137,3 +137,10 @@ the second blow. Its Power is now the single strike that lands in the arena (Bat
 | Flung (launches, combo knock-ups and slams) | splayed rag doll: back arched, head back, limbs wide | Splay.FBX |
 | Landing | lies through the landing shot; back on its mark at the return cut | pack Hit_Lying |
 | Resurrection | gets up on screen (unchanged) | pack Trans_Lying_to_Stand |
+
+## Reactions pass 2 (2026-12-16, from the user's 1:45 / 1:46 PM recordings)
+- Batting Bear's red-sky shot is a DROP: the victim enters from the top of the frame near the
+  camera, its shadow growing, and lands (193.575-194.075); ours: `fallAt` → `landAt`.
+- Flung victims are limp, limbs bent and out to the sides (270.75, 272.0, 279.75); ours were
+  straight-legged planks. Carried victims are belly-up.
+- Landed victims lie on their side, not on their belly.

@@ -844,7 +844,21 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
 - Burn: each blow sets the victim burning (fire halo shells + orange rim, `exp(-a/REACT_MS.burn)`
   340 ms), smouldering at .3 while flung. Dev: `__arkBurnK`.
 - Landing: survivors LIE through the landing shot (arcade Hornbill 194.3-196.4 s) and are back
-  on their mark at the return cut (`idle(0)`, no crossfade); only a Resurrection gets up on screen.
+  on their mark at the return cut (`idle(0)`, no crossfade); only a Resurrection gets up on screen
+  (and a quake survivor stays in its crater too).
+- Pass 2 (2026-12-16, user's 1:45/1:46 PM recordings: "the skeleton, landing and reactions are
+  poor"): the Splay was a stiff plank (legs straight out, read as bare bones) → limp: every joint
+  bent, legs out to the SIDES (belly-up it reads like the arcade bear), each limb its own flail.
+  Burn = fire shells only (the orange RIM on the Moose's pale legs read as pink bones); no
+  smoulder in flight. A high flight now ends with the victim DROPPING INTO the landing shot from
+  the top of the frame (`timing.fallAt`, `SOLO_MS.fall` 420, from 2.5·H; arcade 193.5-194.1 s;
+  not after a Guts skid, crash or ending), then lands ON ITS SIDE into our `Down.FBX` (the
+  knockout's last frame + the slam settling, breaths, a kick, the head lifting once) instead of
+  the pack's belly-down Hit_Lying (read as lying down to rest). A Resurrection rises from Down by
+  the knockout played backwards. The launch camera is pulled back (6.4 behind, was 4.4: the first
+  frames were one huge upside-down head). The Gold art's victim braces, then staggers under each
+  volley; the Miracle's victim braces under the sky; the launcher's knock-up opens on a stagger;
+  the passes' carry holds the victim belly-up (upright, a splayed body reads as standing).
 - The film's focus light (a point light by the ATTACKER, coloured per move; Technique mint)
   is off while the attacker is off screen and in CONTACT/COMBO beats: it washed the victim
   standing next to it a pale mint-white.

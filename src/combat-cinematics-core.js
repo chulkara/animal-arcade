@@ -261,7 +261,7 @@ function powerClash(u,{tie=false}={}){
 // starts (arcade 1.87 s head-on in all, with the clip's own wind-up). A fire
 // strike burns ~0.7 s before the lunge (arcade 0.9 s with the glint).
 const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:CLASH_MS.hit+2900,coil:1300,lunge:170,
-  hitStop:110,launchDelay:330,launch:800,land:2000,ret:300,pop:950,koHold:1250,downHold:450,getUp:1000,whiteOut:600,impact:240,redFade:400,
+  hitStop:110,launchDelay:330,launch:800,fall:420,land:2000,ret:300,pop:950,koHold:1250,downHold:450,getUp:1000,whiteOut:600,impact:240,redFade:400,
   // Resurrection: HP drains to 0 on the landing, holds there, then the victim
   // rises as RESURRECTION! erupts and the bar refills (reviveAt).
   reviveHold:600});
@@ -459,7 +459,9 @@ function timeline(event,attack,contact,windup){
   const gf=goldFilm(event);
   if(gf){
     const titleIn=SOLO_MS.titleIn,actionLead=titleIn+GOLD_FILM_MS;
-    const launchAt=actionLead,landAt=launchAt+LAUNCH_MS.gold;
+    // the landing shot opens with the victim dropping in from the top of the
+    // frame (arcade Batting Bear 193.5-194.1 s): `fallAt` → landAt
+    const launchAt=actionLead,fallAt=launchAt+LAUNCH_MS.gold,landAt=fallAt+SOLO_MS.fall;
     const revive=event.resurrected?SOLO_MS.reviveHold:0;
     const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
     const returnAt=landAt+SOLO_MS.land+revive,finish=returnAt+SOLO_MS.ret;
@@ -467,7 +469,7 @@ function timeline(event,attack,contact,windup){
     return Object.freeze({solo:true,gold:true,goldWave:gf.wave,goldName:gf.name,strike:'gold',launch:'blast',
       hitStop:130,attack,contact:0,windup:0,cutAt:0,fireStart:0,lungeAt:0,
       miracleLead:0,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
-      launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
+      launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
   if(soloSpec(event)){
@@ -500,8 +502,11 @@ function timeline(event,attack,contact,windup){
     const ending=combo&&!event.resurrected&&(sp.ending==='quake'||sp.ending==='pose')?sp.ending:null;
     const crash=!ending&&Boolean((sp.crash||sp.ending==='crash')&&!event.resurrected&&(combo||!sp.combo));
     const crashAt=crash?launchAt+(combo?0:(LAUNCH_MS[sp.launch]||SOLO_MS.launch)):null;
+    // a high flight ends with the victim dropping into the landing shot from
+    // the top of the frame (arcade 193.5-194.1 s); a Guts skid stays low
+    const fallAt=!crash&&!ending&&(combo||sp.launch!=='skid')?launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch):null;
     const landAt=crash?crashAt+CRASH_MS.fly:ending==='quake'?launchAt+QUAKE_MS.drop:
-      ending==='pose'?launchAt+POSE_MS.pop:launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch);
+      ending==='pose'?launchAt+POSE_MS.pop:fallAt!=null?fallAt+SOLO_MS.fall:launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch);
     const watchAt=crash?landAt+CRASH_MS.boom:ending==='quake'?landAt+QUAKE_MS.boom:null;
     const revive=event.resurrected?SOLO_MS.reviveHold:0;
     const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
@@ -515,7 +520,7 @@ function timeline(event,attack,contact,windup){
       cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,victim,pauseAt,
       barrageAt:barrage?barrageAt:null,barrage,comboAt:combo?barrageAt:null,combo:comboLen,
       ending,comboKind,comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P',pass:sp.combo.pass||'S'}):null,crashAt,watchAt,
-      launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
+      launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
   // The reference takes time to prepare a signature move. Our previous
@@ -552,7 +557,7 @@ function comboPhase(t,timing){
 // - it lands and LIES there through the landing shot; the next shot has it
 //   back on its mark (the Hornbill 194.3-196.4). Only a Resurrection gets up
 //   on screen.
-const REACT_MS=Object.freeze({burn:340,smoulder:.22});
+const REACT_MS=Object.freeze({burn:340,smoulder:0});
 function victimBlows(timing){
   if(!timing?.solo)return [];
   const out=[];
@@ -576,11 +581,21 @@ function victimReaction(event,elapsed,nativeMs){
   if(cph){
     const hit=cph.hit!=null&&cph.local>=cph.hit;
     const P={
-      'launcher:up':hit?'splay':null,'launcher:sky':'splay','launcher:smash':'splay',
+      'launcher:up':hit?'splay':'stagger','launcher:sky':'splay','launcher:smash':'splay',
       'rush:stagger':'stagger','rush:hit2':null,'rush:look':null,'rush:final':hit?'splay':null,'rush:burst':'splay',
       'passes:dive':'brace','passes:brace':'brace','passes:slam1':hit?'splay':'brace','passes:toss':'splay',
       'passes:slam2':'splay','passes:carry':'splay'}[cph.kind+':'+cph.name]??null;
     pose=P;air=P==='splay';
+  }else if(timing.gold&&t<timing.launchAt){
+    // the Gold art: braced as the art comes at it, reeling under each volley
+    let a=timing.titleIn;
+    for(const [nm,d] of GOLD_FILM){
+      if(t<a+d){if(nm==='hit'||nm==='cross')pose=t<a+d*.25?'brace':'stagger';break;}
+      a+=d;}
+  }else if(timing.miracle&&t<timing.launchAt){
+    // under the phenomenon's sky it braces, looking up at what is coming
+    let a=timing.titleIn;
+    for(const [nm,d] of MIRACLE_FILM){if(t<a+d){if(nm==='victim'||nm==='strike')pose='brace';break;}a+=d;}
   }else if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<contactAt)pose='brace';
   else if(t>=timing.launchAt&&t<timing.landAt){pose='splay';air=true;}
   else if(t>=timing.landAt&&!timing.ending&&!timing.crashAt)pose='down';
@@ -628,7 +643,7 @@ function shot(event,elapsed,nativeMs){
       t<timing.launchAt?['CONTACT','contact']:
       timing.ending==='quake'?(t<timing.watchAt?['IMPACT','quake']:t<timing.returnAt?['IMPACT','watch']:['REACTION','returnWide']):
       timing.ending==='pose'?(t<timing.returnAt?['IMPACT','pose']:['REACTION','returnWide']):
-      t<(timing.crashAt??timing.landAt)?['LAUNCH','launch']:
+      t<(timing.crashAt??timing.fallAt??timing.landAt)?['LAUNCH','launch']:
       timing.crashAt!=null&&t<timing.watchAt?['IMPACT','crash']:
       timing.crashAt!=null&&t<timing.returnAt?['IMPACT','watch']:
       t<timing.returnAt?['IMPACT','landing']:['REACTION','returnWide'];
@@ -760,8 +775,15 @@ function soloView(event,elapsed,nativeMs){
     }
   }else if(t>=timing.launchAt&&t<timing.returnAt){
     const L=sp.distance;
-    if(t<timing.landAt){
-      const u=clamp((t-timing.launchAt)/((timing.crashAt??timing.landAt)-timing.launchAt),0,1);
+    if(timing.fallAt!=null&&t>=timing.fallAt&&t<timing.landAt){
+      // the drop into the landing shot: in from above the top of the frame,
+      // on its side, accelerating onto the ground (arcade 193.575-194.075 s)
+      const v=clamp((t-timing.fallAt)/Math.max(1,timing.landAt-timing.fallAt),0,1),Hd=SOLO_SCALE[event.defenderId]||1;
+      const yawEnd=(event.attacker===0?1:-1)*(sp.launch==='roll'?2.4:sp.launch==='blast'?1.2:0);
+      launch=Object.freeze({u:1,landed:false,falling:v,y:2.5*Hd*(1-v*v),drift:(event.attacker===0?1:-1)*L,
+        spin:-Math.PI/2,axis:'x',yaw:yawEnd*(1-.4*v)});
+    }else if(t<timing.landAt){
+      const u=clamp((t-timing.launchAt)/((timing.crashAt??timing.fallAt??timing.landAt)-timing.launchAt),0,1);
       // Every launch is a roll about the body's own length that ENDS lying on
       // its side (-90°), so the cut to the landing matches its pose; never an
       // end-over-end flip that balances it on its antlers.
@@ -839,7 +861,9 @@ function endingView(event,t,timing,sp,none){
     if(t<timing.landAt){const u=clamp(L/QUAKE_MS.drop,0,1);
       launch=Object.freeze({u,landed:false,y:.9*Hd*(1-u*u),drift:away*spot,spin:side*(.6+.4*u),axis:'x',yaw:away*.4});}
     else{
-      const riseAt=timing.watchAt+500,rising=!event.knockout&&t>riseAt?clamp((t-riseAt)/SOLO_MS.getUp,0,1):0;
+      // it lies in the crater through the watch, like every landing (only a
+      // Resurrection gets up on screen, and a Resurrection never takes an ending)
+      const rising=0;
       launch=Object.freeze({u:1,landed:true,y:0,drift:away*spot,spin:0,axis:'x',yaw:0,down:event.knockout?1:1-rising,rising});}
     const a=age;
     return Object.freeze({...none,active:true,strike:sp.strike,ending:'quake',crash,launch,
@@ -948,7 +972,9 @@ function comboView(event,t,timing,sp,ph,none){
   }else if(name==='passes:carry'){
     // wide and low: the attacker rises again with the victim pinned above it
     const e=Math.pow(ease(k),1.3);aAt='under';aY=6.5*e;streak=k>.5?(k-.5)/.5:0;
-    launch=L8(1.6+6.5*e,base+.5,3.6+.5*k,2.8+.4*k,'carry');
+    // carried up belly-up, limbs hanging (the arcade bear at 279.75 s): upside
+    // down, so the splayed limbs read as flung (upright they read as standing)
+    launch=L8(1.6+6.5*e,base+.5,2.0+.25*k,2.8+.4*k,'carry');
   }
   return Object.freeze({...none,active:true,stage:fire>0?'fire':null,strike:sp.strike,
     combo:Object.freeze({kind:ph.kind,phase:ph.name,k,local:L,lift,strike:strikeK,aY,aAt,burst,
@@ -1236,7 +1262,8 @@ function camera(event,elapsed,nativeMs){
       // Fixed camera behind the victim's start, looking along its flight:
       // it drops in from the top of the frame and recedes (reference 19.9–20.5).
       const away=event.attacker===0?1:-1;
-      x=defenderX-away*4.4;y=1.9*Hd;z=1.1;
+      // (pulled back: at 4.4 the first frames were one huge upside-down head)
+      x=defenderX-away*6.4;y=1.75*Hd;z=1.7;
       targetX=defenderX+away*4.2;targetY=.85*Hd;zoom=1.0;
     }else if(beat.shot==='crash'||beat.shot==='watch'){
       // far crash: a long lens on the outcrop past the victim's mark; then
