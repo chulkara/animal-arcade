@@ -28,7 +28,9 @@
      damage:0,remainingHp:animals[defender].hp,
      // Display-only numbers so the review shows the damage pops; HP is untouched.
      previewDamage:{G:30,T:24,P:46,S:60}[move],
-     finished:index===list.length-1,knockout:index===list.length-1,perfect:true
+     finished:index===list.length-1,knockout:index===list.length-1,perfect:true,
+     // dev: window.__arkReviewRevive=true makes every non-final film a Resurrection
+     resurrected:index<list.length-1&&typeof window!=='undefined'&&Boolean(window.__arkReviewRevive)
    })));
  }
  function label(index){

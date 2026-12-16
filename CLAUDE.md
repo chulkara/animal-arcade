@@ -827,7 +827,7 @@ The arcade ends its combos differently; ours, per move (`SOLO.*.ending`):
   procedural strike state at the pose start (Moose/Shark) and plays `roar`
   (or idle).
 - Passes and single strikes keep the red-sky fall + landing. A Resurrection
-  always lands and gets up in the arena (no ending). A KO goes from the
+  keeps its move's ending (since 2026-12-16: see "Resurrection, as the arcade"). A KO goes from the
   ending's last shot to the win (`victoryStart = returnAt-300`).
 - The runtime's landing gate is `sequence.landed` (combo slams set `thumpAt`
   too, which used to skip the KO/ground-hit at the landing).
@@ -902,6 +902,27 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
     the Moose grey ("translucent"). The Dec 10 plains toning never ran (it was in the
     no-forest branch). Each arena root now carries its own `userData.light` with a warm, low
     fill (plains .45, city/ruins .5).
+
+- PASS 4 (2026-12-16, user said yes to the three gaps left by the measured pass):
+  - DUST EXPLOSION: the heaviest combo blows (rush final, passes slam1/slam2;
+    `ENGULF_BLOWS`) bury the victim in a dense tan cloud for `ENGULF_MS` 650 (comboView
+    `engulf` = ms since the blow; runtime `applyEngulf`: 34 puffs round its chest, biased
+    toward the lens so it hides the body) while the tally chips burst on it (arcade
+    335.27-335.73 s, the storm 132.4-133.5 s).
+  - QUAKE DREAD: the quake ending = drive down (`QUAKE_MS.drop` 220) → `dread` 2200: the
+    victim ALONE on its feet in its brace (turtle crouch, darting looks), head-on and low,
+    slow pull-back (shot 'dread'); fissures open under it in the second half (`dread.crack`,
+    runtime `paintCracks`, a rumble cue) → the eruption throws it up (`throw` 750) → it lies
+    in the crater; boom + watch as before. `timing.dreadAt`; landAt = the eruption (the
+    damage). Arcade 412.67-416.0 s.
+  - RESURRECTION, AS THE ARCADE (388.6-393.8 s): the victim is never seen getting up.
+    `revivePlan()`: after the hit's last shot, `poseAt` cuts to the attacker roaring at the
+    lens (shot 'pose', `REVIVE_MS.pose` 2400; a pose ending just holds `poseExtra` 900 more);
+    RESURRECTION! lands `banner` 700 in (`timing.bannerAt`) and fades on the cut back; the
+    victim is on its mark at the return and its bar refills there (`reviveAt` = returnAt).
+    Every ending (crash/quake/pose) is kept. The runtime's on-screen get-up only runs if a
+    timing ever sets `reviveRise`. Dev: `window.__arkReviewRevive=true` makes every
+    non-final review film a Resurrection.
 
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip

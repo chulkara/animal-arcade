@@ -2527,12 +2527,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }
     }else if(attacker&&sequence.comboPhase){sequence.comboPhase=null;attacker.procRate=1;}
     // the pose ending: the attacker drops onto its mark and roars (its own roar clip if it has one)
-    if(sequence.solo&&timing?.ending==='pose'&&attacker&&sequence.elapsed>=timing.launchAt&&sequence.elapsed<timing.returnAt){
-      const L=sequence.elapsed-timing.launchAt,P=cinematics.POSE_MS;
+    // (and a Resurrection's cut-away: the attacker roars at the lens, no drop)
+    if(sequence.solo&&timing?.poseAt!=null&&attacker&&sequence.elapsed>=timing.poseAt&&sequence.elapsed<timing.returnAt){
+      const L=sequence.elapsed-timing.poseAt,P=cinematics.POSE_MS;
       if(!sequence.poseStarted){sequence.poseStarted=true;attacker.procRate=1;
         if(attacker.proc||attacker.sproc||attacker.procClip){resetApplied(attacker);attacker.proc=null;attacker.procElapsed=0;attacker.sproc=null;attacker.procClip=null;}
         attacker.currentKey=null;attacker.native(attacker.asset?.clips?.roar?'roar':'idle',.1);}
-      if(L>=P.land&&!sequence.poseThumped){sequence.poseThumped=true;
+      if(timing.ending==='pose'&&L>=P.land&&!sequence.poseThumped){sequence.poseThumped=true;
         sequence.thumpAt=sequence.elapsed;sequence.thumpX=attacker.pivot.position.x;sequence.noDirt=false;
         if(!reduced())window.NoahsAudio?.cue('impact');}
     }
@@ -2589,7 +2590,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }
     }
     // A survivor holds the downed pose, then scrambles back up.
-    if(sequence.solo&&timing?.solo&&!event.knockout&&event.resurrected&&!sequence.gotUp&&
+    // (only if a film ever asks for an on-screen get-up again: the arcade never shows one)
+    if(sequence.solo&&timing?.solo&&timing.reviveRise&&!event.knockout&&event.resurrected&&!sequence.gotUp&&
        sequence.elapsed>=timing.landAt+cinematics.SOLO_MS.downHold+(sequence.event.resurrected?cinematics.SOLO_MS.reviveHold:0)){
       sequence.gotUp=true;
       // Get up by playing the knockout fall backwards (a crossfade from the
@@ -2834,6 +2836,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }
     // Gold Change art: the victim jolts under each wave of the art
     if(view?.gold&&defender)defender.flinchLevel=view.flinch||0;
+    paintCracks(view,defender);
     if(defender&&view?.launch){
       const l=view.launch;
       if(!l.landed){
@@ -2975,6 +2978,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(wants?.angle&&!reduced())filmCamera.rotateZ(wants.angle);
       if(wants?.beat==='VICTORY')fitVictoryInFrame(event,wants);
       applyThump(sequence?.elapsed??0);
+      applyEngulf(event,time);
     }
   }
   // Short, decaying camera shake plus a ground dust ring when a knocked-out
@@ -2995,6 +2999,75 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }
     g.putImageData(img,0,0);const t=new THREE.CanvasTexture(c);
     if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;
+  }
+  // The dust explosion that swallows the victim on the heaviest combo blows
+  // (cinematics comboView().engulf = ms since the blow): dense tan puffs all
+  // round its body, in front of it too, so it is hidden while the numbers burst
+  // on the cloud, then thinning out (arcade 335.27-335.73 s).
+  // The quake's warning: dark fissures spreading over the ground under the
+  // victim in the second half of its dread beat (cinematics quake `dread.crack`),
+  // a low rumble once they start (arcade 415-416 s).
+  let cracks=null;
+  function crackTexture(){
+    const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+    let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    g.lineCap='round';g.strokeStyle='rgba(28,18,10,1)';
+    const branch=(x,y,a,len,w,depth)=>{
+      let px=x,py=y;
+      for(let i=0;i<len;i++){a+=(rnd()-.5)*.7;const nx=px+Math.cos(a)*7,ny=py+Math.sin(a)*7;
+        g.lineWidth=w*(1-i/len)+.6;g.beginPath();g.moveTo(px,py);g.lineTo(nx,ny);g.stroke();px=nx;py=ny;
+        if(depth<2&&rnd()<.12)branch(px,py,a+(rnd()<.5?-1:1)*(.5+rnd()*.6),len*.5|0,w*.6,depth+1);}
+    };
+    // (bold: at 4.5 px the first render's fissures read as faint scratches)
+    g.strokeStyle='rgba(60,44,30,.55)';for(let k=0;k<7;k++){seed=11+k*97;branch(S/2,S/2,k/7*Math.PI*2+.2,16,16,1);}
+    g.strokeStyle='rgba(22,14,8,1)';for(let k=0;k<7;k++){seed=11+k*97;branch(S/2,S/2,k/7*Math.PI*2+.2,16,9,1);}
+    const t=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;
+  }
+  function paintCracks(view,defender){
+    if(!THREE||!scene)return;
+    const k=view?.dread?.crack||0;
+    if(!k||!defender||reduced()){if(cracks)cracks.visible=false;if(sequence&&!view?.dread)sequence.rumbled=false;return;}
+    if(!cracks){
+      cracks=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:crackTexture(),transparent:true,depthWrite:false,
+        polygonOffset:true,polygonOffsetFactor:-2}));
+      cracks.rotation.x=-Math.PI/2;cracks.renderOrder=3;scene.add(cracks);
+    }
+    const sc=cinematics.SOLO_SCALE?.[defender.id]||1;
+    cracks.position.set(defender.pivot.position.x,.02,0);
+    cracks.scale.setScalar((1.2+3.2*k)*sc);cracks.material.opacity=Math.min(1,k*1.6);cracks.visible=true;
+    if(sequence&&!sequence.rumbled){sequence.rumbled=true;window.NoahsAudio?.cue('miracleRumble');}
+  }
+  let engulfPuffs=null;
+  function applyEngulf(event,time){
+    if(!THREE||!scene)return;
+    const view=event&&sequence?.solo&&sequence.event===event?cinematics.soloView?.(event,time,nativeLength(event)):null;
+    const age=view?.engulf,live=age!=null&&!reduced();
+    if(!live){if(engulfPuffs)for(const sp of engulfPuffs)sp.visible=false;return;}
+    if(!engulfPuffs){
+      const tex=puffTexture();engulfPuffs=[];
+      for(let i=0;i<34;i++){
+        const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,
+          color:[0xb9a588,0xa8957a,0xc8b89c,0x9c8a70][i%4]}));
+        const u=(i+.5)/34,phi=Math.acos(1-2*u),th=i*2.399963;
+        sp.userData={dx:Math.sin(phi)*Math.cos(th),dy:Math.cos(phi),dz:Math.sin(phi)*Math.sin(th),s:.7+((i*41)%9)/9,rot:i*1.7};
+        sp.visible=false;sp.renderOrder=7;scene.add(sp);engulfPuffs.push(sp);
+      }
+    }
+    const d=actors[event.defender];if(!d?.model)return;
+    const sc=cinematics.SOLO_SCALE?.[d.id]||1;
+    // the cloud stays where the blow landed: the victim is thrown out of it
+    const key=event.key+':'+Math.round(time-age);
+    if(engulfPuffs.key!==key){engulfPuffs.key=key;
+      engulfPuffs.at=(d.joint?.get('RigChest')||d.joint?.get('RigPelvis')||d.pivot).getWorldPosition(new THREE.Vector3());}
+    const c=engulfPuffs.at;
+    const t=age/1000,grow=1-Math.exp(-t*7),fade=age<40?age/40:age<360?1:Math.max(0,1-(age-360)/290);
+    for(const sp of engulfPuffs){
+      const u=sp.userData,R=(.45+1.05*grow)*sc*u.s;
+      // biased toward the lens (+z) so the cloud covers the body, not just rings it
+      sp.position.set(c.x+u.dx*R,c.y+u.dy*R*.7+.35*sc*t,c.z+(u.dz*.8+.55)*R);
+      sp.scale.setScalar((.9+.9*grow)*sc*u.s);
+      sp.material.opacity=.97*fade;sp.material.rotation=u.rot+t*.6;sp.visible=true;
+    }
   }
   function applyThump(time){
     const at=sequence?.thumpAt;

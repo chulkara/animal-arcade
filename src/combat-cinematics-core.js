@@ -174,7 +174,11 @@ const COMBO_KINDS=Object.freeze({
 // 'pose' = cut to the attacker landing close to the lens and roaring while
 // the damage pops over it (Archaeopteryx 136-139 s); none = the red-sky fall
 // and the landing (Batting Bear, the passes).
-const QUAKE_MS=Object.freeze({drop:220,boom:1500,watch:1700});
+// drop: the blow drives it down; dread: it is back on its feet ALONE, crouched,
+// head darting left and right while the ground cracks under it (arcade
+// 412.67-416.0 s: 3.3 s head-on, low, a slow pull-back); then the ground erupts
+// and throws it (`throw`), the boom and the over-the-shoulder watch
+const QUAKE_MS=Object.freeze({drop:220,dread:2200,throw:750,boom:1500,watch:1700});
 const POSE_MS=Object.freeze({land:300,pop:420,hold:2000});
 const SOLO=Object.freeze({
   bear:Object.freeze({
@@ -265,9 +269,15 @@ function powerClash(u,{tie=false}={}){
 // strike burns ~0.7 s before the lunge (arcade 0.9 s with the glint).
 const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:CLASH_MS.hit+2900,coil:1300,lunge:170,
   hitStop:45,launchDelay:330,pressure:430,enter:140,launch:800,fall:420,land:2000,ret:300,pop:950,koHold:1250,downHold:450,getUp:1300,whiteOut:600,impact:240,redFade:400,
-  // Resurrection: HP drains to 0 on the landing, holds there, then the victim
-  // rises as RESURRECTION! erupts and the bar refills (reviveAt).
+  // (reviveHold: the old on-screen get-up; no longer used, see REVIVE_MS)
   reviveHold:600});
+// Resurrection, as the arcade plays it (Brown Bear y36Y_Ue2Pr0 388.6-393.8 s):
+// the victim is NOT seen getting up. After the hit's last shot the film cuts to
+// the attacker roaring at the lens (`pose` ms); RESURRECTION! lands over it
+// `banner` ms in; then the cut back to the two-shot finds the victim on its
+// mark and its bar refills there (reviveAt = returnAt). A pose ending already
+// has the attacker at the lens: it just holds `poseExtra` longer for the banner.
+const REVIVE_MS=Object.freeze({pose:2400,banner:700,poseExtra:900});
 const reducedShake=v=>Number.isFinite(v)?v:0;
 // event.film===false forces the older shared-frame grammar (the fallback for
 // animals without a film entry; also how the tests keep covering it).
@@ -440,6 +450,13 @@ function duration(event,nativeMs){
       180,Math.min(attack+180,2400));
   return timeline(event,attack,contact,Math.round(contact*.6));
 }
+function revivePlan(event,baseReturn,poseEnding){
+  if(!event.resurrected||event.knockout)return {returnAt:baseReturn,reviveAt:null,poseAt:poseEnding,bannerAt:null};
+  if(poseEnding!=null){const returnAt=baseReturn+REVIVE_MS.poseExtra;
+    return {returnAt,reviveAt:returnAt,poseAt:poseEnding,bannerAt:poseEnding+POSE_MS.land+REVIVE_MS.banner};}
+  const returnAt=baseReturn+REVIVE_MS.pose;
+  return {returnAt,reviveAt:returnAt,poseAt:baseReturn,bannerAt:baseReturn+REVIVE_MS.banner};
+}
 function timeline(event,attack,contact,windup){
   const mf=miracleFilm(event);
   // (a Miracle film is its own splash: no separate card banner)
@@ -449,14 +466,13 @@ function timeline(event,attack,contact,windup){
     // clash; the blast is the launch (contact at actionLead, no two-shot).
     const titleIn=SOLO_MS.titleIn,actionLead=titleIn+MIRACLE_FILM_MS;
     const launchAt=actionLead,landAt=launchAt+LAUNCH_MS.miracle;
-    const revive=event.resurrected?SOLO_MS.reviveHold:0;
-    const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
-    const returnAt=landAt+SOLO_MS.land+revive,finish=returnAt+SOLO_MS.ret;
+    const R=revivePlan(event,landAt+SOLO_MS.land,null);
+    const returnAt=R.returnAt,reviveAt=R.reviveAt,poseAt=R.poseAt,bannerAt=R.bannerAt,finish=returnAt+SOLO_MS.ret;
     const victoryStart=event.finished?landAt+SOLO_MS.koHold:Infinity;
     return Object.freeze({solo:true,miracle:true,miracleType:mf.type,strike:'miracle',launch:'blast',
       hitStop:120,attack,contact:0,windup:0,cutAt:0,fireStart:0,lungeAt:0,
       miracleLead:0,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
-      launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
+      launchAt,landAt,returnAt,finish,victoryStart,reviveAt,poseAt,bannerAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
   const gf=goldFilm(event);
@@ -465,14 +481,13 @@ function timeline(event,attack,contact,windup){
     // the landing shot opens with the victim dropping in from the top of the
     // frame (arcade Batting Bear 193.5-194.1 s): `fallAt` → landAt
     const launchAt=actionLead,fallAt=launchAt+LAUNCH_MS.gold,landAt=fallAt+SOLO_MS.fall;
-    const revive=event.resurrected?SOLO_MS.reviveHold:0;
-    const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
-    const returnAt=landAt+SOLO_MS.land+revive,finish=returnAt+SOLO_MS.ret;
+    const R=revivePlan(event,landAt+SOLO_MS.land,null);
+    const returnAt=R.returnAt,reviveAt=R.reviveAt,poseAt=R.poseAt,bannerAt=R.bannerAt,finish=returnAt+SOLO_MS.ret;
     const victoryStart=event.finished?landAt+SOLO_MS.koHold:Infinity;
     return Object.freeze({solo:true,gold:true,goldWave:gf.wave,goldName:gf.name,strike:'gold',launch:'blast',
       hitStop:130,attack,contact:0,windup:0,cutAt:0,fireStart:0,lungeAt:0,
       miracleLead:0,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
-      launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,
+      launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,poseAt,bannerAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
   if(soloSpec(event)){
@@ -500,21 +515,22 @@ function timeline(event,attack,contact,windup){
     const comboKind=combo?(COMBO_KINDS[sp.combo.kind]?sp.combo.kind:'launcher'):null;
     const comboLen=combo?COMBO_KINDS[comboKind].reduce((a,b)=>a+b.ms,0):0;
     const launchAt=barrageAt+barrage+comboLen;
-    // a Resurrection needs the victim seen getting up: it keeps the landing
-    // (a combo move's crash belongs to its combo)
-    const ending=combo&&!event.resurrected&&(sp.ending==='quake'||sp.ending==='pose')?sp.ending:null;
-    const crash=!ending&&Boolean((sp.crash||sp.ending==='crash')&&!event.resurrected&&(combo||!sp.combo));
+    // (a Resurrection is not seen getting up in the arcade, so it keeps every
+    // ending; a combo move's crash belongs to its combo)
+    const ending=combo&&(sp.ending==='quake'||sp.ending==='pose')?sp.ending:null;
+    const crash=!ending&&Boolean((sp.crash||sp.ending==='crash')&&(combo||!sp.combo));
     const crashAt=crash?launchAt+(combo?0:(LAUNCH_MS[sp.launch]||SOLO_MS.launch)):null;
     // a high flight ends with the victim dropping into the landing shot from
     // the top of the frame (arcade 193.5-194.1 s); a Guts skid stays low
     const fallAt=!crash&&!ending&&(combo||sp.launch!=='skid')?launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch):null;
-    const landAt=crash?crashAt+CRASH_MS.fly:ending==='quake'?launchAt+QUAKE_MS.drop:
+    const dreadAt=ending==='quake'?launchAt+QUAKE_MS.drop:null;
+    const landAt=crash?crashAt+CRASH_MS.fly:ending==='quake'?dreadAt+QUAKE_MS.dread:
       ending==='pose'?launchAt+POSE_MS.pop:fallAt!=null?fallAt+SOLO_MS.fall:launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch);
     const watchAt=crash?landAt+CRASH_MS.boom:ending==='quake'?landAt+QUAKE_MS.boom:null;
-    const revive=event.resurrected?SOLO_MS.reviveHold:0;
-    const reviveAt=event.resurrected?landAt+SOLO_MS.downHold+revive:null;
-    const returnAt=crash?watchAt+CRASH_MS.watch:ending==='quake'?watchAt+QUAKE_MS.watch:
-      ending==='pose'?launchAt+POSE_MS.hold:landAt+SOLO_MS.land+revive;
+    const baseReturn=crash?watchAt+CRASH_MS.watch:ending==='quake'?watchAt+QUAKE_MS.watch:
+      ending==='pose'?launchAt+POSE_MS.hold:landAt+SOLO_MS.land;
+    const R=revivePlan(event,baseReturn,ending==='pose'?launchAt:null);
+    const returnAt=R.returnAt,reviveAt=R.reviveAt,poseAt=R.poseAt,bannerAt=R.bannerAt;
     const finish=returnAt+SOLO_MS.ret;
     // a knockout by crash, quake or pose: its last shot, then straight to the win
     const victoryStart=event.finished?(crash||ending?returnAt-300:landAt+SOLO_MS.koHold):Infinity;
@@ -522,8 +538,8 @@ function timeline(event,attack,contact,windup){
       // the arcade plays a Miracle card's splash AFTER the clash (miracleAt)
       cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,victim,pauseAt,
       barrageAt:barrage?barrageAt:null,barrage,comboAt:combo?barrageAt:null,combo:comboLen,
-      ending,comboKind,comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P',pass:sp.combo.pass||'S'}):null,crashAt,watchAt,
-      launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,
+      ending,dreadAt,comboKind,comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P',pass:sp.combo.pass||'S'}):null,crashAt,watchAt,
+      launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,poseAt,bannerAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
   // The reference takes time to prepare a signature move. Our previous
@@ -562,6 +578,8 @@ function comboPhase(t,timing){
 //   back on its mark (the Hornbill 194.3-196.4). Only a Resurrection gets up
 //   on screen.
 const REACT_MS=Object.freeze({burn:0,smoulder:0});
+// the dust explosion over the victim on the heaviest combo blows (ms of cloud)
+const ENGULF_MS=650,ENGULF_BLOWS=Object.freeze(['rush:final','passes:slam1','passes:slam2']);
 // how far (× the victim's scale) it is driven back across the contact beat
 const PUSH_BACK=.55;
 function victimBlows(timing){
@@ -603,6 +621,7 @@ function victimReaction(event,elapsed,nativeMs){
     let a=timing.titleIn;
     for(const [nm,d] of MIRACLE_FILM){if(t<a+d){if(nm==='victim'||nm==='strike')pose='brace';break;}a+=d;}
   }else if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<contactAt)pose='brace';
+  else if(timing.ending==='quake'&&t>=timing.dreadAt&&t<timing.landAt)pose='brace';
   else if(t>=timing.launchAt&&t<timing.landAt){pose='splay';air=true;}
   else if(t>=timing.landAt&&!timing.ending&&!timing.crashAt)pose='down';
   // the flare: each blow sets it burning, dying back over REACT_MS.burn
@@ -649,7 +668,8 @@ function shot(event,elapsed,nativeMs){
       timing.barrage&&t>=timing.barrageAt&&t<timing.launchAt?['BARRAGE','barrage']:
       comboPhase(t,timing)?['COMBO','combo'+comboPhase(t,timing).name[0].toUpperCase()+comboPhase(t,timing).name.slice(1)]:
       t<timing.launchAt?['CONTACT','contact']:
-      timing.ending==='quake'?(t<timing.watchAt?['IMPACT','quake']:t<timing.returnAt?['IMPACT','watch']:['REACTION','returnWide']):
+      timing.poseAt!=null&&t>=timing.poseAt&&t<timing.returnAt?['IMPACT','pose']:
+      timing.ending==='quake'?(t<timing.dreadAt?['IMPACT','quake']:t<timing.landAt?['IMPACT','dread']:t<timing.watchAt?['IMPACT','quake']:t<timing.returnAt?['IMPACT','watch']:['REACTION','returnWide']):
       timing.ending==='pose'?(t<timing.returnAt?['IMPACT','pose']:['REACTION','returnWide']):
       t<(timing.crashAt??timing.fallAt??timing.landAt)?['LAUNCH','launch']:
       timing.crashAt!=null&&t<timing.watchAt?['IMPACT','crash']:
@@ -705,6 +725,14 @@ function soloView(event,elapsed,nativeMs){
   const cph=comboPhase(t,timing);
   if(cph)return comboView(event,t,timing,sp,cph,none);
   if(timing.ending&&t>=timing.launchAt&&t<timing.returnAt)return endingView(event,t,timing,sp,none);
+  if(timing.poseAt!=null&&t>=timing.poseAt&&t<timing.returnAt){
+    // Resurrection: the attacker roars at the lens; the victim is off screen
+    const L=t-timing.poseAt,len=timing.returnAt-timing.poseAt;
+    const roar=ease((L-150)/240)*(1-ease((L-(len-420))/300));
+    return Object.freeze({...none,active:true,strike:sp.strike,ending:'revive',
+      pose:Object.freeze({k:L/len,aY:0,landed:true}),roar,showAttacker:true,showDefender:false,
+      flash:L<40?.5*(1-L/40):0,aura:1,skyKind:'red',redSky:0});
+  }
   if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<timing.actionLead+timing.contact){
     // the victim alone, braced for what is coming; the attacker waits off screen
     // ...and over its last SOLO_MS.enter the attacker comes INTO this shot from
@@ -837,7 +865,8 @@ function soloView(event,elapsed,nativeMs){
         sp.launch==='roll'&&age<220?.14*Math.sin(Math.PI*age/220):
         sp.launch==='skid'&&age<180?.12*Math.sin(Math.PI*age/180):0;
       const downFor=SOLO_MS.downHold+(event.resurrected?SOLO_MS.reviveHold:0),getUp=SOLO_MS.getUp;
-      const rising=!event.knockout&&event.resurrected&&age>downFor?clamp((age-downFor)/getUp,0,1):0;
+      // (the arcade never shows the get-up: a Resurrection cuts away to the attacker)
+      const rising=0;void downFor;void getUp;
       launch=Object.freeze({u:1,landed:true,y:bounce,drift:away*L,spin:0,axis:'x',yaw:0,
         down:event.knockout?1:1-rising,rising});
     }
@@ -871,27 +900,37 @@ function endingView(event,t,timing,sp,none){
     // watched over the attacker's shoulder; a survivor climbs out
     const spot=.6*Hd,watch=t>=timing.watchAt?(t-timing.watchAt)/QUAKE_MS.watch:0;
     const crash=Object.freeze({age,far:spot,side:0,rocks:false,watch});
-    let launch;
-    if(t<timing.landAt){const u=clamp(L/QUAKE_MS.drop,0,1);
+    let launch,dread=null;
+    if(t<timing.dreadAt){const u=clamp(L/QUAKE_MS.drop,0,1);
       launch=Object.freeze({u,landed:false,y:.9*Hd*(1-u*u),drift:away*spot,spin:side*(.6+.4*u),axis:'x',yaw:away*.4});}
+    else if(t<timing.landAt){
+      // on its feet where it was driven down, braced and looking about; the
+      // ground cracks open under it in the second half
+      const k=(t-timing.dreadAt)/QUAKE_MS.dread;
+      dread=Object.freeze({k,crack:ease(clamp((k-.45)/.5,0,1)),rumble:ease(clamp((k-.55)/.45,0,1))});
+      launch=Object.freeze({u:1,landed:true,y:0,drift:away*spot,spin:0,axis:'x',yaw:0,down:0,rising:0});}
+    else if(age<QUAKE_MS.throw){
+      // the ground erupts under it and throws it up, rolling onto its side
+      const u=age/QUAKE_MS.throw;
+      launch=Object.freeze({u,landed:false,y:2.3*Hd*Math.sin(Math.PI*u),drift:away*(spot+.5*Hd*u),spin:side*ease(u),axis:'x',yaw:away*.5*u});}
     else{
-      // it lies in the crater through the watch, like every landing (only a
-      // Resurrection gets up on screen, and a Resurrection never takes an ending)
-      const rising=0;
-      launch=Object.freeze({u:1,landed:true,y:0,drift:away*spot,spin:0,axis:'x',yaw:0,down:event.knockout?1:1-rising,rising});}
+      // it lies in the crater through the watch, like every landing (the
+      // arcade never shows a survivor getting up)
+      launch=Object.freeze({u:1,landed:true,y:0,drift:away*(spot+.5*Hd),spin:0,axis:'x',yaw:0,down:1,rising:0});}
     const a=age;
-    return Object.freeze({...none,active:true,strike:sp.strike,ending:'quake',crash,launch,
+    return Object.freeze({...none,active:true,strike:sp.strike,ending:'quake',crash,launch,dread,
       showAttacker:t>=timing.watchAt,showDefender:true,
       flash:a>=0&&a<120?.9*(1-a/120):L<40?.5:0,
-      shake:a>=0&&a<520?1.6*Math.sin(a*.17)*Math.exp(-a/190):0,impact:0,ring:0,
+      shake:a>=0&&a<520?1.6*Math.sin(a*.17)*Math.exp(-a/190):dread?.25*dread.rumble*Math.sin(t*.9):0,impact:0,ring:0,
       aura:1,skyKind:'red',redSky:0,pops:age>=0&&age<SOLO_MS.pop?1:0});
   }
   // pose: the attacker drops onto its mark close to the lens and roars; the
   // damage pops over it (the victim is off in the distance)
+  const hold=timing.returnAt-timing.launchAt;
   const land=clamp(L/POSE_MS.land,0,1),roar=L<POSE_MS.land+60?0:
-    ease((L-POSE_MS.land-60)/220)*(1-ease((L-(POSE_MS.hold-420))/300));
+    ease((L-POSE_MS.land-60)/220)*(1-ease((L-(hold-420))/300));
   return Object.freeze({...none,active:true,strike:sp.strike,ending:'pose',
-    pose:Object.freeze({k:L/POSE_MS.hold,aY:1.4*Math.pow(1-land,2),landed:land>=1}),roar,
+    pose:Object.freeze({k:L/hold,aY:1.4*Math.pow(1-land,2),landed:land>=1}),roar,
     showAttacker:true,showDefender:false,
     flash:L<40?.6*(1-L/40):0,shake:L>=POSE_MS.land&&L<POSE_MS.land+300?.8*Math.sin((L-POSE_MS.land)*.2)*Math.exp(-(L-POSE_MS.land)/120):0,
     aura:1,skyKind:'red',redSky:0,pops:age>=0&&age<SOLO_MS.pop?1:0});
@@ -991,7 +1030,10 @@ function comboView(event,t,timing,sp,ph,none){
     // down, so the splayed limbs read as flung (upright they read as standing)
     launch=L8(1.6+6.5*e,base+.5,2.0+.25*k,2.8+.4*k,'carry');
   }
-  return Object.freeze({...none,active:true,stage:fire>0?'fire':null,strike:sp.strike,
+  // the heaviest blows bury the victim in a dust explosion that hides it while
+  // the numbers burst on the cloud (arcade 335.27-335.73 s, the storm 132.4-133.5 s)
+  const engulf=ENGULF_BLOWS.includes(name)&&ph.hit!=null&&L>=ph.hit&&L-ph.hit<ENGULF_MS?L-ph.hit:null;
+  return Object.freeze({...none,active:true,stage:fire>0?'fire':null,strike:sp.strike,engulf,
     combo:Object.freeze({kind:ph.kind,phase:ph.name,k,local:L,lift,strike:strikeK,aY,aAt,burst,
       hitAt:ph.hit}),
     showAttacker,showDefender,flash,fire,fireKind,glint,streak,shake,impact,ring,flinch,launch,
@@ -1309,6 +1351,13 @@ function camera(event,elapsed,nativeMs){
         const p=ease(clamp(view.crash?.watch||0,0,1));
         x=attackerX-away*(4.6-.3*p)*H;y=2.1*H;z=1.5*H;targetX=ox;targetY=1.1+.3*p;targetZ=oz;zoom=1.15;
       }
+    }else if(beat.shot==='dread'){
+      // head-on and low on the victim alone, pulling back slowly as it looks
+      // about (arcade 412.67-416.0 s)
+      const away=event.attacker===0?1:-1,vx=defenderX+away*(view.crash?.far||0),p=ease(clamp(view.dread?.k||0,0,1));
+      const head={moose:1.45,shark:.85}[event.defenderId]??.95;
+      // (aimed low enough to keep the ground round its feet in frame: the cracks)
+      x=vx-away*(5.4+1.2*p)*Hd;y=.75*Hd;z=(1.5+.3*p)*Hd;targetX=vx;targetY=.62*head*Hd;zoom=1.0;
     }else if(beat.shot==='quake'){
       // wide and low from the attacker's side: the ground erupts at the
       // victim's spot (arcade 408-422 s)
@@ -1327,7 +1376,7 @@ function camera(event,elapsed,nativeMs){
     return Object.freeze({x:x+.11*k,y:y+.06*k*(view.slam?3:1),z,targetX,targetY,targetZ,zoom,shake:k,slam:view.slam||0,
       angle:(event.attacker===0?1:-1)*(beat.shot==='lunge'?(view.tilt||0):beat.shot==='contact'?(view.slam?.31:.26):0),
       beat:beat.beat,shot:beat.shot,cut:true,lunge:view.lunge,
-      snap:beat.shot==='launch'||beat.shot==='lunge'||beat.shot==='contact'||beat.shot==='quake'||beat.shot==='pose'});
+      snap:beat.shot==='launch'||beat.shot==='lunge'||beat.shot==='contact'||beat.shot==='quake'||beat.shot==='dread'||beat.shot==='pose'});
   }else if(beat.beat==='VICTORY'){
     // Reference win (2026-11-24 footage): the winner stays on all fours in
     // its fire aura and walks at the lens roaring, cut as side → front
@@ -1574,5 +1623,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,ENGULF_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows});
 });

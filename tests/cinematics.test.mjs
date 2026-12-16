@@ -604,12 +604,13 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
  const live=director.soloView(mk('S'),S.landAt+10,3000).launch;
  assert.equal(live.landed,true);assert.equal(live.down,1);
  assert.equal(director.soloView(mk('S'),S.returnAt-20,3000).launch.rising,0,'a survivor stays down');
+ // (a Resurrection is never seen getting up either: see the Resurrection test)
  const rv=mk('S',{resurrected:true}),RV=director.duration(rv,3000);
- assert.ok(director.soloView(rv,RV.reviveAt+director.SOLO_MS.getUp+10,3000).launch.rising>=.99,'a Resurrection gets up');
+ assert.equal(director.soloView(rv,RV.landAt+1500,3000).launch.rising,0);
  const ko=mk('S',{knockout:true});
  assert.equal(director.soloView(ko,S.landAt+director.SOLO_MS.downHold+300,3000).launch.rising,0);
- // a Resurrection keeps the landing (it must be seen getting up)
- assert.equal(director.duration(mk('P',{resurrected:true}),3000).crashAt??null,null);
+ // a Resurrection keeps its ending (it is not seen getting up)
+ assert.equal(director.duration(mk('P',{resurrected:true}),3000).landAt,T.P.landAt);
  // a knockout by crash goes from the watch straight to the win
  const kc=director.duration(mk('P',{knockout:true,finished:true}),3000);
  assert.ok(kc.victoryStart>kc.watchAt&&kc.victoryStart<=kc.returnAt);
@@ -627,7 +628,7 @@ test('iteration 5: contact beat reads (≥300 ms), victim flinches, burst + ring
   assert.equal(director.soloView(ev,contactAt-5,3000).flinch,0);
 });
 
-test('iteration 5: Super Miracle has its own cosmic sequence; Resurrection holds at 0 before reviving',()=>{
+test('iteration 5: Super Miracle has its own cosmic sequence; Resurrection cuts to the attacker, the bar refills on the return',()=>{
   const sup={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'S',damage:90,key:'sm',mode:'SOLO',
     goldChange:true,superMiracle:true,finished:true,knockout:true};
   const t=director.duration(sup,3000),contactAt=t.actionLead+t.contact;
@@ -639,11 +640,20 @@ test('iteration 5: Super Miracle has its own cosmic sequence; Resurrection holds
   assert.equal(plain.fireKind,'fire');assert.equal(plain.star,0);
   const rev={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'T',damage:60,key:'rv',mode:'SOLO',resurrected:true,combo:false};
   const normal=director.duration({...rev,resurrected:false,key:'nr'},3000),r=director.duration(rev,3000);
-  assert.equal(normal.reviveAt,null);
-  assert.equal(r.reviveAt,r.landAt+director.SOLO_MS.downHold+director.SOLO_MS.reviveHold);
-  assert.equal(r.returnAt-normal.returnAt,director.SOLO_MS.reviveHold,'landing beat grows by the 0-HP hold');
-  assert.equal(director.soloView(rev,r.reviveAt-10,3000).launch.rising,0,'stays down until the revive');
-  assert.ok(director.soloView(rev,r.reviveAt+300,3000).launch.rising>0,'rises with RESURRECTION!');
+  assert.equal(normal.reviveAt,null);assert.equal(normal.poseAt,null);
+  // arcade 388.6-393.8 s: after the landing, the attacker roars at the lens with
+  // RESURRECTION! over it; the victim is never seen getting up; the bar refills
+  // on the cut back to the two-shot
+  const R=director.REVIVE_MS;
+  assert.equal(r.poseAt,normal.returnAt);assert.equal(r.returnAt,normal.returnAt+R.pose);
+  assert.equal(r.reviveAt,r.returnAt);assert.equal(r.bannerAt,r.poseAt+R.banner);
+  assert.equal(director.shot(rev,r.poseAt+100,3000).shot,'pose');
+  const v=director.soloView(rev,r.poseAt+800,3000);
+  assert.equal(v.showAttacker,true);assert.equal(v.showDefender,false);assert.ok(v.roar>.5);
+  assert.equal(director.soloView(rev,r.poseAt-10,3000).launch.rising,0,'it lies there; it never rises on screen');
+  // a pose ending already has the attacker at the lens: it only holds longer
+  const pz={...rev,attackerId:'bear',move:'S',combo:true,key:'pz'},P0=director.duration({...pz,resurrected:false},3000),P1=director.duration(pz,3000);
+  assert.equal(P1.ending,'pose');assert.equal(P1.poseAt,P1.launchAt);assert.equal(P1.returnAt-P0.returnAt,R.poseExtra);
 });
 
 test('the Bear Guts combo (arcade Nadare Breaker): knock-up, sky, gather, second blow, far crash',()=>{
@@ -674,9 +684,9 @@ test('the Bear Guts combo (arcade Nadare Breaker): knock-up, sky, gather, second
   for(const ph of ['up','sky','gather','smash'])assert.equal(director.camera(evt,at(ph,50),3000).snap,true);
   // the chips burst on both blows
   const tl=director.tally(evt,t);assert.ok(tl.chips.some(c=>c.at>at('smash',0)));
-  // a Resurrection still needs the landing: no crash, the flight comes back
+  // a Resurrection keeps the far crash (the arcade cuts away instead of a get-up)
   const rv=director.duration({...evt,resurrected:true},3000);
-  assert.equal(rv.crashAt,null);assert.ok(rv.landAt>rv.launchAt);
+  assert.ok(rv.crashAt!=null&&rv.poseAt>rv.watchAt);
  }
 });
 
@@ -742,14 +752,23 @@ test('combo endings: far rocks, the ground erupting, the attacker posing, the re
  assert.deepEqual(['G','T','P','S'].map(m=>endOf('bear',m)),['crash','quake','land','pose']);
  assert.deepEqual(['G','T','P','S'].map(m=>endOf('moose',m)),['quake','crash','crash','land']);
  assert.deepEqual(['G','T','P','S'].map(m=>endOf('shark',m)),['crash','pose','crash','land']);
- // a Resurrection still lands and gets up in the arena
- assert.equal(endOf('bear','T',{resurrected:true}),'land');
- // quake: driven down at its own spot, the eruption, then the watch; a survivor climbs out
+ // a Resurrection keeps the move's own ending
+ assert.equal(endOf('bear','T',{resurrected:true}),'quake');
+ // quake: driven down at its own spot; then ALONE, braced and looking about while
+ // the ground cracks (arcade 412.67-416.0 s); the eruption throws it; the watch
  const q=mk('bear','T'),tq=director.duration(q,3000),Q=director.QUAKE_MS;
- assert.equal(tq.landAt,tq.launchAt+Q.drop);assert.equal(tq.watchAt,tq.landAt+Q.boom);
+ assert.equal(tq.dreadAt,tq.launchAt+Q.drop);assert.equal(tq.landAt,tq.dreadAt+Q.dread);assert.equal(tq.watchAt,tq.landAt+Q.boom);
+ assert.equal(director.shot(q,tq.dreadAt+100,3000).shot,'dread');
+ const dv=ms=>director.soloView(q,tq.dreadAt+ms,3000);
+ assert.equal(dv(300).launch.down,0);assert.equal(dv(300).launch.landed,true);assert.equal(dv(300).showAttacker,false);
+ assert.equal(dv(300).dread.crack,0);assert.ok(dv(Q.dread-50).dread.crack>.9,'the ground cracks open late in the beat');
+ assert.equal(director.victimReaction(q,tq.dreadAt+500,3000).pose,'brace');
+ const d0=director.camera(q,tq.dreadAt+50,3000),d1=director.camera(q,tq.landAt-50,3000);
+ assert.ok(Math.abs(d1.x-d1.targetX)>Math.abs(d0.x-d0.targetX),'a slow pull-back');
+ assert.ok(director.soloView(q,tq.landAt+Q.throw/2,3000).launch.y>1.5,'the eruption throws it up');
  assert.equal(director.shot(q,tq.landAt+100,3000).shot,'quake');
  assert.equal(director.shot(q,tq.watchAt+100,3000).shot,'watch');
- const vq=director.soloView(q,tq.landAt+200,3000);
+ const vq=director.soloView(q,tq.landAt+Q.throw+100,3000);
  assert.equal(vq.crash.rocks,false);assert.equal(vq.showDefender,true);assert.equal(vq.launch.landed,true);
  assert.equal(director.soloView(q,tq.returnAt-20,3000).launch.rising,0,'it stays down through the watch');
  assert.ok(director.soloView(q,tq.launchAt-60,3000).launch.y<1.2,'the second blow keeps it low, not thrown away');
@@ -769,7 +788,7 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
  const seq=e=>{const t=director.duration(e,3000),out=[];let last;for(let ms=0;ms<t.total;ms+=20){const p=director.victimReaction(e,ms,3000).pose;if(p!==last){out.push(p);last=p;}}return out.filter(Boolean);};
  // Bear Technique (launcher + quake): braced alone, flung up, flung again
- assert.deepEqual(seq(mk('bear','T')),['brace','stagger','splay','splay']);
+ assert.deepEqual(seq(mk('bear','T')),['brace','stagger','splay','splay','brace']);
  // Bear Special (rush + pose ending): staggers, then flung
  assert.deepEqual(seq(mk('bear','S')),['stagger','splay']);
  // Bear Power (single strike): flung, then lies on the landing
@@ -836,4 +855,13 @@ test('the victim shot never jumps as the attacker enters and the blow lands (one
    if(prev)assert.ok(Math.hypot(c.x-prev.x,c.y-prev.y,c.z-prev.z)<.06,`${a} ${m}: camera jumped at ${ms-t.actionLead-t.contact} ms from contact`);
    prev=c;}
  }
+});
+
+test('the heaviest combo blows bury the victim in a dust explosion (arcade 335.27-335.73 s)',()=>{
+ const e={...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'S',damage:30};
+ const t=director.duration(e,3000);let a=t.comboAt,final=null;
+ for(const b of director.COMBO_KINDS.rush){if(b.name==='final')final=a+b.hit;a+=b.ms;}
+ assert.equal(director.soloView(e,final-20,3000).engulf,null);
+ assert.equal(director.soloView(e,final+100,3000).engulf,100);
+ assert.equal(director.soloView(e,final+director.ENGULF_MS+10,3000).engulf??null,null);
 });

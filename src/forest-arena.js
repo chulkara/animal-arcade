@@ -454,7 +454,9 @@
     // the victim shots see it: at 1.4 cool-white it bleached the Moose to a grey,
     // see-through look (2026-12-16 probe: fill off = its own dark brown). A
     // warm, low fill; the key (sun) and sky do the modelling, as in the arcade.
-    root.userData.light={hemi:[0xdcecff,0x4a5a32,1.7],sun:[0xffdeb0,3.1],fill:[0xe0c8a8,.45]};
+    // (sun/hemi at the Dec 10 values that were meant for the plains: the Bear's
+    // lit flank read cream in the wide two-shot at 3.1/1.7)
+    root.userData.light={hemi:[0xdcecff,0x4a5a32,1.6],sun:[0xffdeb0,2.7],fill:[0xe0c8a8,.45]};
     const r=rng(0xb17e);
     const sky=new THREE.Mesh(new THREE.SphereGeometry(80,48,24),
       new THREE.MeshBasicMaterial({map:texture(THREE,plainsSkyCanvas()),side:THREE.BackSide,fog:false,depthWrite:false}));

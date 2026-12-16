@@ -195,3 +195,12 @@ Measured across all of them:
   normals are fine). That was the "translucent moose". The plains "toned down"
   light of Dec 10 never ran (it sat in the no-forest branch); every arena now
   carries its own light with a warm, low fill (plains .45, city/ruins .5).
+
+### Built from the remaining gaps (2026-12-16, pass 4)
+- Dust explosion over the victim on the heaviest combo blows (650 ms, the chips burst on it).
+- The quake's dread beat: 2.2 s alone, braced and looking about, head-on and low with a slow
+  pull-back, fissures opening under it, then the eruption throws it (arcade 3.3 s; ours is
+  shorter so the film does not drag).
+- Resurrection: no on-screen get-up. A cut to the attacker roaring at the lens with
+  RESURRECTION! over it (arcade: banner 0.75 s into a 2.9 s shot, ~1.5 s on screen), then the
+  two-shot with the victim back on its mark and its bar refilling (arcade 393.0-393.8 s).

@@ -322,7 +322,7 @@ function draw(time){
      cue('goldChange',event.goldChange&&elapsed>=timing.titleIn+(timing.gold?900:200)&&elapsed<timing.actionLead);
      cue('focus',event.focusGuard&&elapsed>=contactAt-520&&elapsed<contactAt);
      cue('focusGuard',event.focusGuard&&elapsed>=timing.landAt+120&&elapsed<timing.returnAt);
-     cue('resurrect',event.resurrected&&elapsed>=timing.reviveAt&&elapsed<timing.returnAt);
+     cue('resurrect',event.resurrected&&timing.bannerAt!=null&&elapsed>=timing.bannerAt&&elapsed<timing.returnAt);
    }
    // Card effects that fired, each called out on its owner's side when it
    // happens: a tie won, Focus Guard pierced, a hit cut by a guard card.
@@ -392,7 +392,8 @@ function draw(time){
      overlay.style.setProperty('--callin-card',call?win(call.from,call.to,90).toFixed(3):'0');
      if(call&&!rehearsal&&!sequence['cue_card'+call.name]){sequence['cue_card'+call.name]=true;window.NoahsAudio?.cue('focusGuard');}
    }
-   overlay.style.setProperty('--callin-revive',event.resurrected?win(timing.reviveAt,Math.min(timing.returnAt,timing.reviveAt+1300)).toFixed(3):'0');
+   // over the attacker's roar, fading on the cut back to the two-shot (arcade 391.3-393.1 s)
+   overlay.style.setProperty('--callin-revive',event.resurrected&&timing.bannerAt!=null?win(timing.bannerAt,timing.returnAt+280,160).toFixed(3):'0');
    // where the victim lands: the guard / revive tags sit under it
    const anchor=age>=0&&age<api.SOLO_MS.pop?window.NoahsArena3D?.getPopAnchor?.():null;
    if(anchor&&Number.isFinite(anchor.x)&&Number.isFinite(anchor.y)){
