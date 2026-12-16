@@ -130,6 +130,40 @@ const SOLO_STYLE=Object.freeze({
 // when the second blow lands inside `smash`.
 const COMBO_MS=Object.freeze({up:700,sky:1800,gather:1300,smash:900,hit:240,strike:560});
 const COMBO_BEATS=Object.freeze(['up','sky','gather','smash']);
+// Three combo grammars, each measured on real arcade footage
+// (docs/arcade-shot-log.md). A beat: ms long; `hit` = when its blow lands;
+// `act` = what the attacker's own clips do (runtime): 'up' plays the knock-up
+// move onto the hit, 'windup' slowly plays the blow's wind-up, 'swing' the
+// rest of the blow onto the hit, 'blowHit' the whole blow onto the hit,
+// 'pass' the pass move from its start, 'passHit' the pass move onto the hit;
+// `react` = the victim's clip at the hit.
+const COMBO_KINDS=Object.freeze({
+  // Nadare Breaker (Brown Bear 87.5-99 s): knock-up, sky, gather, second blow
+  launcher:Object.freeze([
+    Object.freeze({name:'up',ms:700,hit:240,act:'up',react:'tumble'}),
+    Object.freeze({name:'sky',ms:1800}),
+    Object.freeze({name:'gather',ms:1300,act:'windup'}),
+    Object.freeze({name:'smash',ms:900,hit:560,act:'swing',react:'tumble'})]),
+  // Bengal Tiger Lv.1 (TiedAKanimation 22.1-26.1 s): blow after blow from
+  // alternating angles with the victim alone between them, the last one
+  // bursting white around it
+  rush:Object.freeze([
+    Object.freeze({name:'stagger',ms:450}),
+    Object.freeze({name:'hit2',ms:750,hit:300,act:'up',react:'recoil'}),
+    Object.freeze({name:'look',ms:350}),
+    Object.freeze({name:'final',ms:900,hit:380,act:'blowHit',react:'tumble'}),
+    Object.freeze({name:'burst',ms:700})]),
+  // Dunkleosteus Lv.3 Great (Brown Bear 266.7-279.5 s): up into the sky, the
+  // dive seen from above, slam, toss, slam again, then carried up
+  passes:Object.freeze([
+    Object.freeze({name:'rise',ms:1300,act:'pass'}),
+    Object.freeze({name:'dive',ms:550}),
+    Object.freeze({name:'brace',ms:320}),
+    Object.freeze({name:'slam1',ms:900,hit:300,act:'passHit',react:'tumble'}),
+    Object.freeze({name:'toss',ms:650}),
+    Object.freeze({name:'slam2',ms:900,hit:520,act:'blowHit',react:'tumble'}),
+    Object.freeze({name:'carry',ms:1500})])
+});
 const SOLO=Object.freeze({
   bear:Object.freeze({
     // Guts is the Bear's combo (the arcade Bear's Nadare Breaker charges the
@@ -142,25 +176,33 @@ const SOLO=Object.freeze({
     // ... and Power its single strike that drops the victim in the arena
     // (the arcade Bear's Batting Bear: red sky, then the landing wide)
     P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.6,spin:1,crash:false}),
-    S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2})
+    // Special: the twin maul, then claw after claw from both sides, the high
+    // paw strike bursting white, the far rocks (arcade Lv.1 rush grammar)
+    S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2,combo:{kind:'rush',up:'T',blow:'P'},crash:true})
   }),
   moose:Object.freeze({
     // Guts: the antler charge, the sweep tosses it up, the rear stomp lands
     G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.2,spin:.8,combo:{up:'T',blow:'P'},crash:true,rank:'LV.1 GUTS · COMBO'}),
-    T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.3,spin:.9}),
+    // Technique: the sweep, a charge from the other side, the rear stomp
+    T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.3,spin:.9,combo:{kind:'rush',up:'G',blow:'P'},crash:true,rank:'LV.1 TECHNIQUE · COMBO'}),
     P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.5,spin:1}),
-    S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.8,spin:1.2})
+    // Special: leaps into the sky, dives antlers-first, slams, tosses, stomps,
+    // and carries it up (arcade Lv.3 passes grammar); it falls back in the red sky
+    S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.8,spin:1.2,combo:{kind:'passes',pass:'S',blow:'P'},crash:false})
   }),
   // Ramming Bite charges the lens; Breach Strike / Frenzy burn in the fire void.
   shark:Object.freeze({
     // Guts: the ramming bite, the tail lash flips it up, the breach lands
     G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.3,spin:.8,combo:{up:'T',blow:'P'},crash:true,rank:'LV.1 GUTS · COMBO'}),
-    T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.4,spin:.9}),
+    // Technique: the tail lash, a ramming bite from the other side, the breach
+    T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.4,spin:.9,combo:{kind:'rush',up:'G',blow:'P'},crash:true,rank:'LV.1 TECHNIQUE · COMBO'}),
     // Breach Strike: after the blow, a barrage of sharks streaks across a
     // speed-streak band (the arcade shark's normal attack, reference
     // 5S3E5EYvZt4 43.1–45.4 s), then the victim is blown away
     P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.6,spin:1,barrage:1300}),
-    S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2})
+    // Special: up out of the water into the sky, the dive, slam, toss, the
+    // breach, carried up (the arcade Dunkleosteus' Lv.3 is this very grammar)
+    S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2,combo:{kind:'passes',pass:'S',blow:'P'},crash:false})
   })
 });
 // Shot lengths measured frame by frame (1/15 s) on the real arcade, Brown
@@ -441,7 +483,8 @@ function timeline(event,attack,contact,windup){
     // the combo (see COMBO_MS) plays where a barrage would; its second blow
     // knocks the victim straight into the crash (no red-sky flight)
     const combo=Boolean(sp.combo&&event.combo!==false);
-    const comboLen=combo?COMBO_BEATS.reduce((a,k)=>a+COMBO_MS[k],0):0;
+    const comboKind=combo?(COMBO_KINDS[sp.combo.kind]?sp.combo.kind:'launcher'):null;
+    const comboLen=combo?COMBO_KINDS[comboKind].reduce((a,b)=>a+b.ms,0):0;
     const launchAt=barrageAt+barrage+comboLen;
     // a Resurrection needs the victim seen getting up: it keeps the landing
     // (a combo move's crash belongs to its combo)
@@ -459,7 +502,7 @@ function timeline(event,attack,contact,windup){
       // the arcade plays a Miracle card's splash AFTER the clash (miracleAt)
       cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,victim,pauseAt,
       barrageAt:barrage?barrageAt:null,barrage,comboAt:combo?barrageAt:null,combo:comboLen,
-      comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P'}):null,crashAt,watchAt,
+      comboKind,comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P',pass:sp.combo.pass||'S'}):null,crashAt,watchAt,
       launchAt,landAt,returnAt,finish,victoryStart,reviveAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
@@ -476,8 +519,10 @@ function timeline(event,attack,contact,windup){
 function comboPhase(t,timing){
   if(!timing?.combo||timing.comboAt==null||t<timing.comboAt||t>=timing.comboAt+timing.combo)return null;
   let a=timing.comboAt;
-  for(const name of COMBO_BEATS){const d=COMBO_MS[name];
-    if(t<a+d)return {name,local:t-a,k:(t-a)/d,start:a};a+=d;}
+  for(const b of COMBO_KINDS[timing.comboKind||'launcher']){
+    if(t<a+b.ms)return {name:b.name,kind:timing.comboKind||'launcher',local:t-a,k:(t-a)/b.ms,start:a,
+      ms:b.ms,hit:b.hit??null,act:b.act||null,react:b.react||null};
+    a+=b.ms;}
   return null;
 }
 function shot(event,elapsed,nativeMs){
@@ -712,56 +757,99 @@ function soloView(event,elapsed,nativeMs){
     flash,aura,fire,glint,burst,streak,slash,impact,redSky,lunge,shake,launch,tilt:lunge>0?sp.tilt:0,
     pops:t>=timing.landAt&&t<timing.landAt+SOLO_MS.pop?1:0});
 }
-// Per-frame staging of the combo's four beats (see COMBO_MS). The victim's
+// Per-frame staging of a combo's beats (see COMBO_KINDS). The victim's
 // body rides the same `launch` record the flight uses (roll about its own
-// length, Euler 'YXZ' in the runtime), so one renderer draws both.
+// length, Euler 'YXZ' in the runtime), so one renderer draws both. The
+// attacker's height `aY` (× its size) and where it stands (`aAt`: 'contact'
+// = where the first blow landed, 'mark' = its own mark, 'under' = under the
+// victim) go to the runtime in `combo`.
 function comboView(event,t,timing,sp,ph,none){
   const away=event.attacker===0?1:-1,Hd=SOLO_SCALE[event.defenderId]||1;
   const L=ph.local,k=ph.k,cut=L<40?1-L/40:0;
   const spike=(at,rise,fall)=>L<at?clamp(1-(at-L)/rise,0,1):clamp(1-(L-at)/fall,0,1);
-  // where the first blow left it (the contact shove), then the knock-up arc
   const base=.22*Hd,side=-Math.PI/2;
-  let launch=null,showAttacker=true,showDefender=true,fire=0,glint=0,streak=0,flash=cut*.6,shake=0,impact=0,ring=0,flinch=0,lift=0,strikeK=0;
-  if(ph.name==='up'){
+  const blowFx=(at,size)=>{const a=L-at;return {
+    flash:Math.max(cut*.6,spike(at+8,8,40+30*size)),
+    shake:a>=0&&a<260+80*size?size*Math.sin(a*.19)*Math.exp(-a/(110+30*size)):0,
+    impact:a>=0&&a<220+40*size?1-a/(220+40*size):0}};
+  const L8=(y,drift,spin,yaw,tag,u=k)=>Object.freeze({u,landed:false,combo:tag,y:y*Hd,drift:away*drift,spin:side*spin,axis:'x',yaw:away*yaw});
+  let launch=null,showAttacker=true,showDefender=true,fire=0,glint=0,streak=0,flash=cut*.6,shake=0,impact=0,ring=0,flinch=0,lift=0,strikeK=0,aY=0,aAt='contact',burst=0,fireKind='fire';
+  const hitFx=size=>{const f=blowFx(ph.hit,size);flash=f.flash;shake=f.shake;impact=f.impact;ring=f.impact;};
+  const after=ph.hit!=null?clamp((L-ph.hit)/Math.max(1,ph.ms-ph.hit),0,1):0;
+  const name=ph.kind+':'+ph.name;
+  if(name==='launcher:up'){
     // a wider two-shot: the attacker's second swipe lands at `hit` and
     // throws the victim up out of the top of the frame
-    const u=clamp((L-COMBO_MS.hit)/(COMBO_MS.up-COMBO_MS.hit),0,1);
-    if(L<COMBO_MS.hit)flinch=1;
-    launch=Object.freeze({u,landed:false,combo:'up',y:2.6*Hd*Math.pow(u,.8),drift:away*(base+.35*u),
-      spin:side*.55*ease(u),axis:'x',yaw:away*.6*ease(u)});
-    flash=Math.max(flash,spike(COMBO_MS.hit+8,8,40));
-    const a=L-COMBO_MS.hit;shake=a>=0&&a<260?Math.sin(a*.19)*Math.exp(-a/110):0;
-    impact=a>=0&&a<220?1-a/220:0;ring=impact;
-  }else if(ph.name==='sky'){
+    if(L<ph.hit)flinch=1;
+    launch=L8(2.6*Math.pow(after,.8),base+.35*after,.55*ease(after),.6*ease(after),'up',after);
+    hitFx(1);
+  }else if(name==='launcher:sky'||name==='passes:toss'){
     // the victim alone, tumbling up into the sky, the camera low under it
-    const e=1-Math.pow(1-k,2);
+    const e=1-Math.pow(1-k,2),toss=ph.kind==='passes';
     showAttacker=false;streak=k<.85?1:1-(k-.85)/.15;
-    launch=Object.freeze({u:k,landed:false,combo:'sky',y:(2.6+4.4*e)*Hd,drift:away*(base+.35+.5*k),
-      spin:side*(.55+1.6*k),axis:'x',yaw:away*(.6+1.4*k)});
-  }else if(ph.name==='gather'){
+    launch=toss?L8(2.4+3.2*e,base+.4+.3*k,.8+1.4*k,.8+1.1*k,'sky'):L8(2.6+4.4*e,base+.35+.5*k,.55+1.6*k,.6+1.4*k,'sky');
+  }else if(name==='launcher:gather'){
     // the attacker alone in the fire void, rearing up as it gathers itself;
     // the glint flares on its paw at the top
-    showDefender=false;fire=ease(L/220);glint=spike(COMBO_MS.gather-120,260,80);
-    lift=ease(k);
-  }else{
+    showDefender=false;fire=ease(L/220);glint=spike(ph.ms-120,260,80);lift=ease(k);aAt='mark';
+  }else if(name==='launcher:smash'){
     // back in the arena: the victim drops in from the top of the frame onto
     // the attacker's second blow, which sends it off to the rocks (heights
     // are the pivot's: the roll about the body centre lifts it ~0.9 m more)
-    const S=COMBO_MS.strike;strikeK=clamp(L/S,0,1);
-    if(L<S){const u=L/S;
-      launch=Object.freeze({u,landed:false,combo:'fall',y:(6.0-5.6*u*u)*Hd,drift:away*(base+.2),
-        spin:side*(2.15+.9*u),axis:'x',yaw:away*(2+.6*u)});
-    }else{const u=clamp((L-S)/(COMBO_MS.smash-S),0,1);
-      launch=Object.freeze({u,landed:false,combo:'away',y:(.4+1.6*u)*Hd,drift:away*(base+.2+5.5*ease(u)),
-        spin:side*(3.05+1.2*u),axis:'x',yaw:away*(2.6+1.4*u)});}
-    flash=Math.max(flash,spike(S+8,8,50));
-    const a=L-S;shake=a>=0&&a<320?1.3*Math.sin(a*.19)*Math.exp(-a/135):0;
-    impact=a>=0&&a<240?1-a/240:0;ring=impact;
+    const S=ph.hit;strikeK=clamp(L/S,0,1);
+    if(L<S){const u=L/S;launch=L8(6.0-5.6*u*u,base+.2,2.15+.9*u,2+.6*u,'fall',u);}
+    else launch=L8(.4+1.6*after,base+.2+5.5*ease(after),3.05+1.2*after,2.6+1.4*after,'away',after);
+    hitFx(1.3);
+  }else if(name==='rush:stagger'){
+    // the victim alone, reeling back from the first blow
+    showAttacker=false;flinch=.7*(1-ease(k));
+    launch=L8(0,base+.18*ease(k),0,0,'stagger');
+  }else if(name==='rush:hit2'){
+    // the reverse angle: the attacker comes in again; the victim is driven back
+    if(L<ph.hit)flinch=.4;
+    launch=L8(0,base+.18+.32*ease(after),0,.15*ease(after),'reel',after);
+    hitFx(1);
+  }else if(name==='rush:look'){
+    // from low behind the victim, looking up past it at what is coming
+    showAttacker=false;launch=L8(0,base+.5,0,.15,'brace');flinch=.25;
+  }else if(name==='rush:final'){
+    // the last blow bursts white around the victim and throws it up and away
+    if(L<ph.hit)flinch=.5;
+    launch=L8(1.9*Math.pow(after,.7),base+.5+2.6*ease(after),.7*ease(after),.15+.8*ease(after),'away',after);
+    hitFx(1.5);burst=after>0?Math.min(1,after*4):0;
+  }else if(name==='rush:burst'){
+    // wide: a white cloud blooms where it was hit, the victim flung out of it
+    burst=1-ease(k)*.85;flash=Math.max(flash,.55*(1-k));streak=0;
+    launch=L8(1.9+1.6*k,base+3.1+4*ease(k),.7+1.4*k,.95+.8*k,'away');
+  }else if(name==='passes:rise'){
+    // the attacker launches itself up out of the arena into the sky
+    showDefender=false;aAt='mark';aY=7*Math.pow(ease(clamp((k-.15)/.85,0,1)),1.5);streak=k>.6?(k-.6)/.4:0;
+  }else if(name==='passes:dive'){
+    // seen from high above: the victim small on the ground, rushing closer
+    showAttacker=false;streak=1;launch=L8(0,base,0,0,'below');
+  }else if(name==='passes:brace'){
+    showAttacker=false;flinch=.2;launch=L8(0,base,0,0,'brace');
+  }else if(name==='passes:slam1'){
+    // it comes down out of the sky onto the victim, which is thrown up
+    aY=L<ph.hit?6*Math.pow(1-L/ph.hit,1.6):0;
+    if(L<ph.hit)flinch=.3;
+    launch=L8(2.6*Math.pow(after,.8),base+.3*after,.6*ease(after),.6*ease(after),'up',after);
+    hitFx(1.3);
+  }else if(name==='passes:slam2'){
+    // the victim drops back onto the attacker's blow
+    const S=ph.hit;
+    if(L<S){const u=L/S;launch=L8(5.0-4.6*u*u,base+.5,2.2+.8*u,1.9+.5*u,'fall',u);}
+    else launch=L8(.4+.6*after,base+.5+.4*after,3+.6*after,2.4+.4*after,'away',after);
+    hitFx(1.4);
+  }else if(name==='passes:carry'){
+    // wide and low: the attacker rises again with the victim pinned above it
+    const e=Math.pow(ease(k),1.3);aAt='under';aY=6.5*e;streak=k>.5?(k-.5)/.5:0;
+    launch=L8(1.6+6.5*e,base+.5,3.6+.5*k,2.8+.4*k,'carry');
   }
   return Object.freeze({...none,active:true,stage:fire>0?'fire':null,strike:sp.strike,
-    combo:Object.freeze({phase:ph.name,k,local:L,lift,strike:strikeK,
-      hitAt:ph.name==='up'?COMBO_MS.hit:ph.name==='smash'?COMBO_MS.strike:null}),
-    showAttacker,showDefender,flash,fire,fireKind:'fire',glint,streak,shake,impact,ring,flinch,launch,
+    combo:Object.freeze({kind:ph.kind,phase:ph.name,k,local:L,lift,strike:strikeK,aY,aAt,burst,
+      hitAt:ph.hit}),
+    showAttacker,showDefender,flash,fire,fireKind,glint,streak,shake,impact,ring,flinch,launch,
     aura:1,skyKind:'red',redSky:0,slash:0,contact:0,tilt:0,pops:0});
 }
 // The arcade's damage tally (2026-11-30, from the user's Shark reference
@@ -807,10 +895,13 @@ function tally(event,timing){
   }else if(timing?.miracle)windows=[[timing.launchAt+80,timing.launchAt+MIRACLE_BLAST_MS-100]];
   else if(timing?.barrage)windows=[[contactAt,timing.barrageAt-40],[timing.launchAt+20,land]];
   else if(timing?.combo){
-    // the first blow, the knock-up and the flight up into the sky, then the
-    // second blow as the victim drops in
-    const c=timing.comboAt,smash=c+COMBO_MS.up+COMBO_MS.sky+COMBO_MS.gather;
-    windows=[[contactAt,c-40],[c+COMBO_MS.hit,c+COMBO_MS.up+COMBO_MS.sky-300],[smash+COMBO_MS.strike,smash+COMBO_MS.smash-60]];
+    // the first blow, then each of the combo's blows, and its flights up
+    // into the sky (the victim is on screen, the numbers keep coming)
+    windows=[[contactAt,timing.comboAt-40]];let a=timing.comboAt;
+    for(const b of COMBO_KINDS[timing.comboKind||'launcher']){
+      if(b.hit!=null)windows.push([a+b.hit,a+b.ms-60]);
+      else if(b.name==='sky'||b.name==='toss')windows.push([a,a+b.ms-300]);
+      a+=b.ms;}
   }
   else windows=[[contactAt,Math.max(contactAt+TALLY_MS.gap,land)]];
   // each window gets its share of the chips as a rapid burst (≤ 95 ms apart)
@@ -994,13 +1085,47 @@ function camera(event,elapsed,nativeMs){
         // as the strike's fire shot, pushing in slowly
         const p=ease(c.k||0);
         x=attackerX+facing*(7.6-.8*p)*Hc;y=1.1*H;z=(2.6-.3*p)*Hc;targetX=attackerX;targetY=(1.7+.3*p)*H;
-      }else{
+      }else if(beat.shot==='comboSmash'||beat.shot==='comboSlam2'){
         // low and wide in the arena, room above for the victim dropping in
         x=mid+away*1.2;y=.7*H;z=8.2*Math.max(H,Hd);targetX=mid-away*.4;targetY=1.75*Math.max(H,Hd);
+      }else if(beat.shot==='comboStagger'||beat.shot==='comboBrace'){
+        // the victim alone, low and close, facing the way the blows come
+        // from: wider round to its side than the victim shot before them
+        const far={moose:1.65,shark:1.3}[event.defenderId]??1.5,head={moose:1.6,shark:.85}[event.defenderId]??1.15;
+        const p=ease(c.k||0);
+        x=vx-away*(2.1-.2*p)*far*Hd;y=.45*Hd;z=(3.5-.3*p)*far*Hd;targetX=vx-away*.1*Hd;targetY=head*Hd;
+      }else if(beat.shot==='comboHit2'){
+        // the reverse angle of the two-shot: from the victim's side
+        x=mid+away*3.0;y=.8*Hd;z=6.0*Math.max(H,Hd);targetX=mid-away*.2;targetY=1.05*Math.max(H,Hd);
+      }else if(beat.shot==='comboLook'){
+        // low behind the victim, looking up past it toward the attacker
+        x=vx+away*2.7*Hd;y=.35*Hd;z=2.6*Hd;targetX=vx-away*2.2;targetY=2.5*Hd;
+      }else if(beat.shot==='comboFinal'){
+        // a wide two-shot, a little high, for the last and biggest blow
+        x=mid-away*1.4;y=1.35*Math.max(H,Hd);z=8.4*Math.max(H,Hd);targetX=mid+away*.4;targetY=1.2*Math.max(H,Hd);
+      }else if(beat.shot==='comboBurst'){
+        // wider still: the white cloud blooms, the victim flies out of it
+        x=mid-away*.6;y=1.0*Hd;z=11.5*Math.max(H,Hd);targetX=mid+away*2.4;targetY=2.0*Hd;
+      }else if(beat.shot==='comboRise'){
+        // low on the attacker, tilting up after it as it goes up into the sky
+        const ay=(c.aY||0)*H;
+        x=attackerX-facing*1.6*Hc;y=.45*H;z=6.8*Hc;targetX=attackerX;targetY=Math.max(1.3*H,ay+1.1*H);
+      }else if(beat.shot==='comboDive'){
+        // straight down from high above the victim, pushing in as it dives
+        const p=ease(c.k||0);
+        x=vx-away*1.2;y=(15-6*p)*Hd;z=2.4*Hd;targetX=vx;targetY=0;
+      }else if(beat.shot==='comboSlam1'){
+        // wide and low, room above for the attacker coming down
+        x=mid-away*1.8;y=.6*Hd;z=8.0*Math.max(H,Hd);targetX=mid+away*.2;targetY=1.9*Math.max(H,Hd);
+      }else if(beat.shot==='comboToss'){
+        x=vx-away*2.2*Hd;y=.7*Hd;z=4.6*Hd;targetX=vx+away*.2;targetY=vy;
+      }else{
+        // comboCarry: very wide and low, both rising into the sky
+        x=mid;y=.45*Hd;z=12*Math.max(H,Hd);targetX=mid+away*.6;targetY=Math.max(2,.6*vy+1.2);
       }
       const k=reducedShake(view.shake);
       return Object.freeze({x:x+.11*k,y:y+.06*k,z,targetX,targetY,targetZ:0,zoom:1,shake:k,slam:0,
-        angle:beat.shot==='comboUp'?away*.12:beat.shot==='comboSmash'?-away*.1:0,
+        angle:beat.shot==='comboUp'?away*.12:beat.shot==='comboSmash'||beat.shot==='comboSlam2'?-away*.1:beat.shot==='comboHit2'?-away*.14:beat.shot==='comboFinal'?away*.08:0,
         beat:beat.beat,shot:beat.shot,cut:true,lunge:0,snap:true});
     }else if(beat.shot==='launch'){
       // The victim alone, tumbling; horizon low so the red sky fills the frame.
@@ -1276,5 +1401,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,comboPhase});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase});
 });

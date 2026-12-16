@@ -2474,28 +2474,39 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         }else{attacker.move(move);attacker.procElapsed=Math.max(0,atMs);attacker.procRate=rate;}
       };
       const rate=r=>{if(kind==='bear'){if(attacker.current)attacker.current.timeScale=r;}else attacker.procRate=r;};
+      const M=timing.comboMoves||{up:'T',blow:'P',pass:'S'};
       if(cph.name!==sequence.comboPhase){
         sequence.comboPhase=cph.name;
-        const M=timing.comboMoves||{up:'T',blow:'P'};
-        if(cph.name==='up')strike(M.up,contactOf(M.up)-C.hit,1);
-        else if(cph.name==='sky'){rate(1);if(!reduced())window.NoahsAudio?.cue('cinemaRush');}
+        if(cph.act==='up')strike(M.up,contactOf(M.up)-cph.hit,1);
         // rear up slowly through the wind-up while the fire burns...
-        else if(cph.name==='gather')strike(M.blow,0,contactOf(M.blow)*.62/C.gather);
+        else if(cph.act==='windup')strike(M.blow,0,contactOf(M.blow)*.62/cph.ms);
         // ...then the rest of the swing lands on the strike beat
-        else if(cph.name==='smash'){
+        else if(cph.act==='swing'){
           if(kind==='bear'&&attacker.current&&attacker.currentKey===M.blow)attacker.current.time=contactOf(M.blow)*.62/1000;
           else if(kind!=='bear')attacker.procElapsed=contactOf(M.blow)*.62;
-          rate(contactOf(M.blow)*.38/C.strike);
+          rate(contactOf(M.blow)*.38/cph.hit);
         }
+        else if(cph.act==='blowHit')strike(M.blow,contactOf(M.blow)-cph.hit,1);
+        else if(cph.act==='pass')strike(M.pass,0,1);
+        else if(cph.act==='passHit')strike(M.pass,Math.max(0,contactOf(M.pass)-cph.hit),1);
+        else rate(1);
+        if((cph.name==='sky'||cph.name==='toss'||cph.name==='rise')&&!reduced())window.NoahsAudio?.cue('cinemaRush');
       }
-      const hitAt=cph.name==='up'?C.hit:cph.name==='smash'?C.strike:null;
       const key='comboHit_'+cph.name;
-      if(hitAt!=null&&cph.local>=hitAt&&!sequence[key]){
+      if(cph.hit!=null&&cph.local>=cph.hit&&!sequence[key]){
         sequence[key]=true;
         if(!reduced())window.NoahsAudio?.cue('impact');
-        defender?.hitReact?.(cph.name==='up'?'T':'P',cph.name==='up'?.9:1.2);
-        if(defender?.asset?.clips?.tumble&&!sequence.tumbled){sequence.tumbled=true;defender.native('tumble',.06);}
-        if(cph.name==='smash')rate(.45);
+        defender?.hitReact?.(cph.name==='hit2'?'T':'P',cph.react==='recoil'?.9:1.2);
+        if(cph.react==='recoil'&&defender?.asset?.clips?.recoil&&!sequence.tumbled){
+          defender.native('recoil',0);if(defender.current)defender.current.time=0;
+        }else if(cph.react==='tumble'&&defender?.asset?.clips?.tumble&&!sequence.tumbled){
+          sequence.tumbled=true;defender.native('tumble',.06);
+        }
+        if(cph.act==='swing')rate(.45);
+        // the rush's last blow and the passes' slams throw up the dust
+        if(cph.name==='final'||cph.name==='slam1'||cph.name==='slam2'){
+          sequence.thumpAt=sequence.elapsed;sequence.thumpX=defender?.pivot?.position?.x??0;
+        }
       }
     }else if(attacker&&sequence.comboPhase){sequence.comboPhase=null;attacker.procRate=1;}
     // The knockout lands when the loser's pelvis actually reaches the
@@ -2746,8 +2757,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // the combo: the attacker strikes again from where the first blow
     // landed; it gathers itself on its own mark in the fire void
     if(view?.combo&&attacker){
-      const ph=view.combo.phase;
-      attacker.pivot.position.set(ph==='gather'||sequence.contactX==null?attacker.baseX:sequence.contactX,0,0);
+      const c=view.combo,sc=(cinematics.SOLO_SCALE?.[attacker.id]||1);
+      let ax=c.aAt==='mark'||sequence.contactX==null?attacker.baseX:sequence.contactX;
+      // carried up: directly under the victim, which rides on top of it
+      if(c.aAt==='under'&&defender&&view.launch)ax=defender.baseX+(view.launch.drift||0)-direction*.15;
+      attacker.pivot.position.set(ax,(c.aY||0)*sc,0);
       attacker.orientation.rotation.z=0;
     }
     // Gold Change art: the victim jolts under each wave of the art

@@ -88,3 +88,14 @@ the second blow. Its Power is now the single strike that lands in the arena (Bat
   the blow; the attacker's clip waits off screen. P and S (fire strikes) go straight on.
 - Combos: Bear Guts (swipe up, High Paw Strike down), Bear Technique (pounce up, Twin Maul
   down), Moose Guts (antler sweep up, rear stomp down), Shark Guts (tail lash up, breach down).
+
+## Opponent films studied (2026-12-16, 30 fps)
+- Dunkleosteus Lv.3 Great (266.7-279.5 and 331.1-344.4, identical): swims at the lens 0.7 s,
+  dives into the ground, rises small into a dark sky 1.4 s, the dive seen from above onto the
+  victim 0.5 s, the victim alone 0.25 s, slam (dust, 440), the victim thrown up close, slam,
+  thrown, slam (4-5 passes, 220/440 chips), a wide on the empty ruins with its shadow, a dust
+  pillar (660), the victim falls onto it, carried up into the sky; the HUD returns while it rises.
+- Nadare Breaker 3rd instance (302.8-315.6): the same as before, plus a FOCUS!! comic panel
+  over the fire-void gather and a high shot looking down at the victim falling (1.1 s).
+- Grammars we now use: launcher (Nadare), rush (Tiger Lv.1), passes (Dunkleosteus Lv.3);
+  single strikes stay single (Batting Bear).

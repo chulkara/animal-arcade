@@ -697,9 +697,37 @@ test('victim-alone shot before the blow (G and T): the attacker clip waits, the 
 
 test('every animal has a combo of its own moves',()=>{
  const mv=(id,move)=>director.duration({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30},3000).comboMoves;
- assert.deepEqual({...mv('bear','G')},{up:'T',blow:'P'});
- assert.deepEqual({...mv('bear','T')},{up:'G',blow:'S'});
- assert.deepEqual({...mv('moose','G')},{up:'T',blow:'P'});
- assert.deepEqual({...mv('shark','G')},{up:'T',blow:'P'});
- assert.equal(mv('bear','P'),null);
+ const pick=m=>({up:m.up,blow:m.blow});
+ assert.deepEqual(pick(mv('bear','G')),{up:'T',blow:'P'});
+ assert.deepEqual(pick(mv('bear','T')),{up:'G',blow:'S'});
+ assert.deepEqual(pick(mv('moose','G')),{up:'T',blow:'P'});
+ assert.deepEqual(pick(mv('shark','G')),{up:'T',blow:'P'});
+ assert.equal(mv('bear','P'),null,'Power stays the single strike (arcade Batting Bear)');
+});
+
+test('three combo grammars from the arcade: launcher, rush, passes',()=>{
+ const run=(id,move)=>{
+  const evt={...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30};
+  const t=director.duration(evt,3000),shots=[];
+  for(let ms=t.actionLead;ms<t.returnAt;ms+=10){const n=director.shot(evt,ms,3000).shot;if(shots.at(-1)!==n)shots.push(n);}
+  return {t,evt,shots:shots.slice(shots.indexOf('contact'))};
+ };
+ const kinds={bear:{G:'launcher',T:'launcher',P:null,S:'rush'},moose:{G:'launcher',T:'rush',P:null,S:'passes'},shark:{G:'launcher',T:'rush',P:null,S:'passes'}};
+ for(const [id,mv] of Object.entries(kinds))for(const [m,k] of Object.entries(mv))
+  assert.equal(run(id,m).t.comboKind,k,id+' '+m);
+ // rush (Bengal Tiger Lv.1): blow after blow with the victim alone between, a burst, the far rocks
+ assert.deepEqual(run('moose','T').shots,['contact','comboStagger','comboHit2','comboLook','comboFinal','comboBurst','crash','watch']);
+ // passes (Dunkleosteus Lv.3): up into the sky, the dive from above, slam, toss, slam, carried up, falls back
+ assert.deepEqual(run('moose','S').shots,['contact','comboRise','comboDive','comboBrace','comboSlam1','comboToss','comboSlam2','comboCarry','launch','landing']);
+ const {t,evt}=run('moose','S'),K=director.COMBO_KINDS.passes,at=n=>t.comboAt+K.slice(0,K.findIndex(b=>b.name===n)).reduce((a,b)=>a+b.ms,0);
+ const v=ms=>director.soloView(evt,ms,3000);
+ assert.ok(v(at('rise')+1200).combo.aY>4,'the attacker goes up into the sky');
+ assert.equal(v(at('dive')+100).showAttacker,false);
+ assert.ok(v(at('slam1')+50).combo.aY>v(at('slam1')+250).combo.aY,'it comes down onto the victim');
+ assert.equal(v(at('slam1')+K[3].hit+60).combo.aY,0);
+ assert.equal(v(at('carry')+1400).combo.aAt,'under');
+ assert.ok(v(at('carry')+1400).launch.y>v(at('carry')+1400).combo.aY,'the victim rides on top');
+ // every blow in a combo is a hit window for the chips
+ const r=run('bear','S'),tl=director.tally(r.evt,r.t);
+ assert.ok(new Set(tl.chips.map(c=>Math.floor((c.at-r.t.comboAt)/400))).size>=3);
 });

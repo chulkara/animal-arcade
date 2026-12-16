@@ -109,7 +109,7 @@ test('every Miracle face that wins plays the phenomenon; a ✦ on G/T/P is the G
 });
 
 test('the damage tally: a burst of equal chips, then their sum with the bonus named',()=>{
-  const base={attacker:0,defender:1,attackerId:'shark',defenderId:'bear',move:'T',technique:'T',damage:42,hits:[21,21]};
+  const base={attacker:0,defender:1,attackerId:'shark',defenderId:'bear',move:'T',technique:'T',damage:42,hits:[21,21],combo:false};
   // a tiebreak: the chips divide the damage before the tie bonus; the big
   // number is their sum and the red total (the real damage) is larger
   const tie={...base,mult:{level:1,slot:1,tie:1.25,gold:1,ability:1}},Tt=director.duration(tie),t=director.tally(tie,Tt);

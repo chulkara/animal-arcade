@@ -787,6 +787,30 @@ with victim-alone shots between the blows (docs/arcade-shot-log.md).
   (0.62 of its contact) slowed over 1300 ms; smash = the rest of the swing onto
   the strike beat, then ×.45.
 
+## Combo grammars for every move (2026-12-16; user: "start on 1 ... as accurate as possible")
+`COMBO_KINDS` (cinematics core), each from real footage (docs/arcade-shot-log.md):
+- `launcher` (Nadare Breaker): up / sky / gather / smash → far crash.
+- `rush` (Bengal Tiger Lv.1, TiedAKanimation 22.1-26.1): stagger 450 (victim
+  alone, low, wide round its side) / hit2 750 (reverse-angle two-shot, hit 300,
+  victim recoils) / look 350 (low behind the victim looking up) / final 900
+  (hit 380, white flash, dust plume, thrown up and away) / burst 700 (wide) →
+  far crash.
+- `passes` (Dunkleosteus Lv.3 Great, Brown Bear 266.7-279.5): rise 1300 (the
+  attacker goes up out of the arena, `combo.aY`) / dive 550 (top-down on the
+  victim, speed lines) / brace 320 / slam1 900 (comes down onto it, hit 300,
+  tossed) / toss 650 / slam2 900 (its blow on the falling victim, hit 520) /
+  carry 1500 (wide, the attacker rises again under it, `aAt:'under'`) → the
+  red-sky fall + landing (no crash).
+Per move: Bear G/T launcher, P single (Batting Bear), S rush {T,P}; Moose G
+launcher, T rush {G,P}, P single + crash, S passes {pass S, blow P}; Shark G
+launcher, T rush {G,P}, P single + barrage, S passes. A beat's `act` drives
+the attacker's own clips in the runtime (up / windup / swing / blowHit / pass /
+passHit), `react` the victim's (recoil / tumble); `combo.aY`/`aAt` place the
+attacker (contact spot, own mark, under the victim). Rush/passes blows throw
+the dirt plume (`sequence.thumpAt`). Shot names: 'combo'+Beat. Rendered on the
+rigs: Bear T/S, Moose G/T/S; the Shark's combos are untested on the rig (the
+review harness only stages Bear vs Moose).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
