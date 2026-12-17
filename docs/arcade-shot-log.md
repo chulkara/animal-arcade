@@ -204,3 +204,13 @@ Measured across all of them:
 - Resurrection: no on-screen get-up. A cut to the attacker roaring at the lens with
   RESURRECTION! over it (arcade: banner 0.75 s into a 2.9 s shot, ~1.5 s on screen), then the
   two-shot with the victim back on its mark and its bar refilling (arcade 393.0-393.8 s).
+
+### The throw and the landing (2026-12-16, pass 5)
+Batting Bear 191.83-196.4 s and 449.6-456.1 s, by shot: fire void close-up 1.5 s → ONE
+white frame → the red throw: the victim enters at the top of the frame just over the lens,
+upside down, falls away from the camera and lands far off (0.6-0.7 s) → in the same
+camera the red turns to day (~0.2 s; the cut detector logs it as two 0.1 s "shots") and
+the total pops big in the middle → it lies still ~2.3 s while the number goes up into the
+HUD → cut to the two-shot. Colour of the throw: mean RGB (133-199, 45-62, 32-37); ours
+was (94, 64, 58) with a pink-violet sky. Ours now: one shot, full red with red lights
+(~(129, 36, 30)), landing in place.

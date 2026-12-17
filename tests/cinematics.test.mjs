@@ -483,7 +483,8 @@ test('solo attack (Bear High Paw Strike) follows the arcade reference film gramm
   assert.ok(t.solo&&t.titleIn<t.actionLead&&t.actionLead+t.contact<t.launchAt&&t.launchAt<t.landAt&&t.landAt<t.returnAt&&t.returnAt<t.finish);
   const order=[];
   for(let ms=0;ms<t.total;ms+=20){const b=director.shot(evt,ms,3000).beat;if(order.at(-1)!==b)order.push(b);}
-  assert.deepEqual(order,['FOCUS','TITLE','ATTACK','CONTACT','LAUNCH','IMPACT','REACTION']);
+  // (no IMPACT beat: the throw and the landing are one shot, arcade 193.43-196.4 s)
+  assert.deepEqual(order,['FOCUS','TITLE','ATTACK','CONTACT','LAUNCH','REACTION']);
   // the victim is off screen from the title to the blow; at contact both
   // animals share one tilted two-shot through the hit-stop
   const v=ms=>director.soloView(evt,ms,3000);
@@ -519,15 +520,15 @@ test('solo attack (Bear High Paw Strike) follows the arcade reference film gramm
   // the victim is already airborne and turning over on the launch's first frame
   const first=v(t.launchAt).launch;
   assert.ok(first.y>1&&Math.abs(first.spin)>1.5,'tumbling from frame one');
-  assert.ok(first.y>2&&first.y<=2.05,'enters high but inside the frame (reference 19.9; never an empty first frame)');
+  assert.ok(t.through?first.y>1.5&&first.y<2.1:first.y>2&&first.y<=2.05,'enters high but inside the frame (reference 19.9; never an empty first frame)');
   const peak=v((t.launchAt+(t.crashAt??t.landAt))/2).launch;
   assert.ok(peak.y<first.y,'and drops away into the distance');
   assert.equal(Math.sign(peak.drift),attacker===0?1:-1);
   // the Bear's Power is its single strike (arcade Batting Bear): the victim
   // drops in the arena and the landing wide holds; the far crash is its combo's
   assert.equal(t.crashAt,null);
-  assert.equal(director.shot(evt,t.landAt+10,3000).shot,'landing');
-  assert.ok(v(t.landAt+10).showDefender,'lands in the arena wide');
+  assert.equal(director.shot(evt,t.landAt+10,3000).shot,'launch','lands in the same shot it was thrown in');
+  assert.ok(v(t.landAt+10).showDefender,'lands in the arena');
   assert.equal(v(t.landAt+10).pops,1,'one damage number pops on landing');
   assert.equal(v(t.landAt+director.SOLO_MS.pop+10).pops,0,'and expires');
   // cameras: title is a low profile on the attacker's own slot; launch tracks the victim
@@ -583,17 +584,19 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
  for(const m of ['G','T','P']){
   const first=director.soloView(mk(m),T[m].launchAt,3000).launch,last=director.soloView(mk(m),(T[m].crashAt??T[m].landAt)-1,3000).launch;
   assert.ok(last.drift>first.drift+3,'travels away');
-  if(m==='T')assert.ok(first.y<.05,'Technique leaves the ground from where it stood in the contact shot');
+  if(m==='T'&&!T[m].through)assert.ok(first.y<.05,'Technique leaves the ground from where it stood in the contact shot');
   if(m==='P')assert.ok(first.y>last.y,'Power drops in from above');
  }
  // red sky holds through the flight and fades back to daylight on the landing
  // (the Lv.3 blast lands in the arena; the Lv.2 crash cuts to daylight at the rocks)
  const S=director.duration(mk('S'),3000);
  const red=ms=>director.soloView(mk('S'),ms,3000).redSky;
- assert.ok(red(S.launchAt+100)>0&&red(S.launchAt+100)<1,'red light ramps in, no hard swap');
+ const ramp=S.through?100:250;
+ assert.ok(red(S.launchAt+ramp*.4)>0&&red(S.launchAt+ramp*.4)<1,'red light ramps in, no hard swap');
  assert.equal(red(S.launchAt+300),1);
- assert.ok(red(S.landAt+150)>.2&&red(S.landAt+150)<1,'continuous fade, not a hard cut');
- assert.equal(red(S.landAt+director.SOLO_MS.redFade+10),0);
+ const fade=S.through?director.THROUGH_MS.redFade:director.SOLO_MS.redFade;
+ assert.ok(red(S.landAt+fade/3)>.2&&red(S.landAt+fade/3)<1,'continuous fade, not a hard cut');
+ assert.equal(red(S.landAt+fade+10),0);
  assert.equal(director.soloView(mk('P'),T.P.crashAt+20,3000).redSky,0,'daylight at the rocks');
  const tiltP=director.camera(mk('P'),T.P.actionLead+T.P.contact-10,3000).angle;
  assert.ok(Math.abs(tiltP)>.25,'Power impact frame is Dutch-tilted');
@@ -732,7 +735,7 @@ test('three combo grammars from the arcade: launcher, rush, passes',()=>{
  // rush (Bengal Tiger Lv.1): blow after blow with the victim alone between, a burst, the far rocks
  assert.deepEqual(run('moose','T').shots,['contact','comboStagger','comboHit2','comboLook','comboFinal','comboBurst','crash','watch']);
  // passes (Dunkleosteus Lv.3): up into the sky, the dive from above, slam, toss, slam, carried up, falls back
- assert.deepEqual(run('moose','S').shots,['contact','comboRise','comboDive','comboBrace','comboSlam1','comboToss','comboSlam2','comboCarry','launch','landing']);
+ assert.deepEqual(run('moose','S').shots,['contact','comboRise','comboDive','comboBrace','comboSlam1','comboToss','comboSlam2','comboCarry','launch']);
  const {t,evt}=run('moose','S'),K=director.COMBO_KINDS.passes,at=n=>t.comboAt+K.slice(0,K.findIndex(b=>b.name===n)).reduce((a,b)=>a+b.ms,0);
  const v=ms=>director.soloView(evt,ms,3000);
  assert.ok(v(at('rise')+1200).combo.aY>4,'the attacker goes up into the sky');
@@ -805,17 +808,25 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  assert.equal(director.victimReaction(e,t.returnAt+50,3000).pose,null);
 });
 
-test('the landing shot opens with the victim dropping in from the top of the frame',()=>{
+test('the throw and the landing are ONE shot: over the lens, down far off, red to day in place (arcade 193.43-196.4 s)',()=>{
  const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,...extra});
- const P=mk('P'),t=director.duration(P,3000);
- assert.equal(t.landAt-t.fallAt,director.SOLO_MS.fall);
- assert.equal(director.shot(P,t.fallAt-10,3000).shot,'launch');
- assert.equal(director.shot(P,t.fallAt+10,3000).shot,'landing');
- const y=ms=>director.soloView(P,ms,3000).launch.y;
- assert.ok(y(t.fallAt+5)>2.3,'starts high, at the top of the frame');
- assert.ok(y(t.fallAt+200)<y(t.fallAt+5)&&y(t.landAt-10)<.3,'accelerates down onto the ground');
- assert.equal(director.victimReaction(P,t.fallAt+100,3000).pose,'splay');
+ const P=mk('P'),t=director.duration(P,3000),TH=director.THROUGH_MS;
+ assert.equal(t.through,true);assert.equal(t.fallAt,null);
+ assert.equal(t.landAt-t.launchAt,TH.fly);assert.equal(t.returnAt-t.landAt,TH.land);
+ const shots=new Set();for(let ms=t.launchAt;ms<t.returnAt;ms+=10)shots.add(director.shot(P,ms,3000).shot);
+ assert.deepEqual([...shots],['launch'],'no cut from the throw to the landing');
+ const v=ms=>director.soloView(P,ms,3000).launch;
+ assert.ok(v(t.launchAt+5).y>1.5&&v(t.launchAt+5).drift<-2,'it comes in over the lens, high');
+ assert.ok(v(t.landAt-10).y<.3&&v(t.landAt-10).drift>6.5,'and comes down far off');
+ assert.equal(v(t.landAt+500).landed,true);
+ // red holds through the flight, then turns to day in place, fast
+ const red=ms=>director.soloView(P,ms,3000).redSky;
+ assert.ok(red(t.landAt-20)>.95&&red(t.landAt+TH.redFade+10)<.01);
+ assert.equal(director.victimReaction(P,t.launchAt+300,3000).pose,'splay');
  assert.equal(director.victimReaction(P,t.landAt+100,3000).pose,'down');
+ // event.through===false keeps the old drop-in cut
+ const o=director.duration(mk('P',{through:false}),3000);
+ assert.equal(o.landAt-o.fallAt,director.SOLO_MS.fall);
  // a Guts skid stays low (no drop); crashes and endings have their own
  assert.equal(director.duration(mk('G',{combo:false}),3000).fallAt,null);
  assert.equal(director.duration(mk('G'),3000).fallAt,null,'the Guts combo ends in the far crash');

@@ -924,6 +924,19 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
     timing ever sets `reviveRise`. Dev: `window.__arkReviewRevive=true` makes every
     non-final review film a Resurrection.
 
+- PASS 5 (2026-12-16, user: "continue analyzing and applying"): THE THROW IS ONE SHOT.
+  Measured on Batting Bear (193.43-196.4 s, 452.8-456.1 s): no cut between the throw and
+  the landing. The victim comes in over the lens at the top of the frame, falls away and
+  lands far off in ~0.65 s; the red turns to day IN PLACE (~0.2 s) and it lies ~2.3 s.
+  Ours had launch | cut | drop-in landing. Now `timing.through` (every non-crash,
+  non-ending, non-skid launch; `event.through===false` keeps the old cut): `THROUGH_MS`
+  fly 650 / land 2300 / redFade 200 / start −2.2 / far 7.5 / skid .6 / high 1.6;
+  `fallAt` null; shot 'launch' until returnAt (no IMPACT beat). Red ramps in over 100 ms.
+  RED: arcade throw frames measure mean RGB ~(170,57,35), R/G 2.7-3.2, the animal red
+  too; our half wash measured (94,64,58), a pink-violet sky. A through throw now takes the
+  FULL wash and `stageLights()` reddens hemi/sun/fill with it (measured after: ~(129,36,30)).
+  Other launches keep the half wash (Iteration 6).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

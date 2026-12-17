@@ -1484,8 +1484,18 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const L=window.NoahsMiracleStage?.look(kind);
     return L?[new THREE.Color(...L.tint),L.fog]:[new THREE.Color(1,.34,.26),0xb8463a];
   }
-  function setStage(level,kind='red'){
+  // the lights follow a full red wash so the animals turn red with the arena
+  let stageLight=0;
+  function stageLights(k){
+    if(!hemiLight||Math.abs(k-stageLight)<.01&&!(k===0&&stageLight!==0))return;
+    stageLight=k;applyArenaLight();if(k<=0)return;
+    const red=new THREE.Color(1,.36,.24);
+    hemiLight.color.lerp(red,.85*k);hemiLight.groundColor.lerp(new THREE.Color(.45,.12,.08),.7*k);
+    sunLight.color.lerp(new THREE.Color(1,.42,.28),.8*k);fillLight.color.lerp(red,.8*k);
+  }
+  function setStage(level,kind='red',lights=false){
     if(!forestRoot)return;
+    stageLights(lights&&kind==='red'?Math.max(0,Math.min(1,Number(level)||0)):0);
     if(!stageMats){
       stageMats=[];
       skyMesh=forestRoot.getObjectByName('forest-sky');skyMap=skyMesh?.material.map||null;
@@ -1906,9 +1916,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }
     // Super Miracle keeps its full cosmic sky; the ordinary launch is a warm
     // half-strength wash so the forest still reads as the same daylight place.
+    // (measured 2026-12-16: the arcade's throw is FULLY red - frame means ~(170,57,35),
+    // the animal too - so the one-shot throw (`through`) takes the whole wash and
+    // reddens the lights; other launches keep the half wash)
     const sup=Boolean(sequence?.event?.superMiracle);
     const skyKind=view?.skyKind||(sup?'cosmic':'red');
-    setStage(view?.stage==='red'?view.redSky*(skyKind==='red'?.5:1):0,skyKind);
+    const full=Boolean(view?.through);
+    setStage(view?.stage==='red'?view.redSky*(skyKind==='red'&&!full?.5:1):0,skyKind,full);
     lastSoloView=view;
     paintMiracle(view,attacker,defender,time||0);
     paintCrash(view,sequence?.event,defender);

@@ -225,6 +225,11 @@ const SOLO=Object.freeze({
 // Bear y36Y_Ue2Pr0 (films at 18.9-33.8 s and 80.8-99 s, docs/arcade-shot-log.md):
 // the victim falls through the red sky ~0.75-1.0 s, the landing wide holds ~2 s.
 const LAUNCH_MS=Object.freeze({blast:800,skid:440,roll:800,miracle:2100,gold:1100});
+// One shot from the throw to the landing (Batting Bear 193.43-196.4 s): fly =
+// over the lens to the ground far off; land = it lies there; redFade = the red
+// turning to day in place at the touchdown; start/far = where it enters (in
+// front of the lens) and where it comes down, in world units from its mark.
+const THROUGH_MS=Object.freeze({fly:650,land:2300,redFade:200,start:-2.2,far:7.5,skid:.6,high:1.6});
 // The far crash (see SOLO_STYLE.P): fly = from the cut to the rocks until it
 // hits them, boom = the blast and the debris, watch = the over-the-shoulder
 // shot of the attacker with the smoke rising in the distance (the HUD's
@@ -522,13 +527,20 @@ function timeline(event,attack,contact,windup){
     const crashAt=crash?launchAt+(combo?0:(LAUNCH_MS[sp.launch]||SOLO_MS.launch)):null;
     // a high flight ends with the victim dropping into the landing shot from
     // the top of the frame (arcade 193.5-194.1 s); a Guts skid stays low
-    const fallAt=!crash&&!ending&&(combo||sp.launch!=='skid')?launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch):null;
+    // ...and, measured again (pass 5): that drop is the SAME shot as the flight.
+    // The arcade never cuts between the throw and the landing (Batting Bear
+    // 193.43-196.4 s, 452.8-456.1 s): the victim comes over the lens, falls
+    // away from it, lands far off in ~0.65 s, the red turns to day in place
+    // and it lies there ~2.3 s. `through` = that one shot; fallAt stays null.
+    const through=!crash&&!ending&&(combo||sp.launch!=='skid')&&event.through!==false;
+    const fallAt=!through&&!crash&&!ending&&(combo||sp.launch!=='skid')?launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch):null;
     const dreadAt=ending==='quake'?launchAt+QUAKE_MS.drop:null;
     const landAt=crash?crashAt+CRASH_MS.fly:ending==='quake'?dreadAt+QUAKE_MS.dread:
-      ending==='pose'?launchAt+POSE_MS.pop:fallAt!=null?fallAt+SOLO_MS.fall:launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch);
+      ending==='pose'?launchAt+POSE_MS.pop:through?launchAt+THROUGH_MS.fly:
+      fallAt!=null?fallAt+SOLO_MS.fall:launchAt+(LAUNCH_MS[sp.launch]||SOLO_MS.launch);
     const watchAt=crash?landAt+CRASH_MS.boom:ending==='quake'?landAt+QUAKE_MS.boom:null;
     const baseReturn=crash?watchAt+CRASH_MS.watch:ending==='quake'?watchAt+QUAKE_MS.watch:
-      ending==='pose'?launchAt+POSE_MS.hold:landAt+SOLO_MS.land;
+      ending==='pose'?launchAt+POSE_MS.hold:landAt+(through?THROUGH_MS.land:SOLO_MS.land);
     const R=revivePlan(event,baseReturn,ending==='pose'?launchAt:null);
     const returnAt=R.returnAt,reviveAt=R.reviveAt,poseAt=R.poseAt,bannerAt=R.bannerAt;
     const finish=returnAt+SOLO_MS.ret;
@@ -539,7 +551,7 @@ function timeline(event,attack,contact,windup){
       cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,victim,pauseAt,
       barrageAt:barrage?barrageAt:null,barrage,comboAt:combo?barrageAt:null,combo:comboLen,
       ending,dreadAt,comboKind,comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P',pass:sp.combo.pass||'S'}):null,crashAt,watchAt,
-      launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,poseAt,bannerAt,
+      launchAt,fallAt,through,landAt,returnAt,finish,victoryStart,reviveAt,poseAt,bannerAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
   // The reference takes time to prepare a signature move. Our previous
@@ -671,6 +683,7 @@ function shot(event,elapsed,nativeMs){
       timing.poseAt!=null&&t>=timing.poseAt&&t<timing.returnAt?['IMPACT','pose']:
       timing.ending==='quake'?(t<timing.dreadAt?['IMPACT','quake']:t<timing.landAt?['IMPACT','dread']:t<timing.watchAt?['IMPACT','quake']:t<timing.returnAt?['IMPACT','watch']:['REACTION','returnWide']):
       timing.ending==='pose'?(t<timing.returnAt?['IMPACT','pose']:['REACTION','returnWide']):
+      timing.through&&t<timing.returnAt?['LAUNCH','launch']:
       t<(timing.crashAt??timing.fallAt??timing.landAt)?['LAUNCH','launch']:
       timing.crashAt!=null&&t<timing.watchAt?['IMPACT','crash']:
       timing.crashAt!=null&&t<timing.returnAt?['IMPACT','watch']:
@@ -800,8 +813,8 @@ function soloView(event,elapsed,nativeMs){
   // (a far crash cuts to daylight at the rocks: the red ends with the flight)
   const skyEnd=timing.crashAt??timing.landAt;
   const redSky=(superM||timing.miracle||timing.gold&&event.superMiracle)&&t>=contactAt&&t<skyEnd?1:
-    t<timing.launchAt?0:t<skyEnd?ease(clamp((t-timing.launchAt)/250,0,1)):
-    crashing?0:1-ease(clamp((t-timing.landAt)/SOLO_MS.redFade,0,1));
+    t<timing.launchAt?0:t<skyEnd?ease(clamp((t-timing.launchAt)/(timing.through?100:250),0,1)):
+    crashing?0:1-ease(clamp((t-timing.landAt)/(timing.through?THROUGH_MS.redFade:SOLO_MS.redFade),0,1));
   const away=event.attacker===0?1:-1;
   // The victim, as in the reference: blown AWAY from the lens, entering the
   // top of the frame already upside-down and dropping into the distance.
@@ -824,6 +837,15 @@ function soloView(event,elapsed,nativeMs){
       const yawEnd=(event.attacker===0?1:-1)*(sp.launch==='roll'?2.4:sp.launch==='blast'?1.2:0);
       launch=Object.freeze({u:1,landed:false,falling:v,y:2.5*Hd*(1-v*v),drift:(event.attacker===0?1:-1)*L,
         spin:-Math.PI/2,axis:'x',yaw:yawEnd*(1-.4*v)});
+    }else if(timing.through&&t<timing.landAt){
+      // over the lens and away: in at the top of the frame just in front of the
+      // camera, falling onto the ground far off, rolling onto its side
+      const u=clamp((t-timing.launchAt)/THROUGH_MS.fly,0,1),Hd=SOLO_SCALE[event.defenderId]||1;
+      const yawEnd=(event.attacker===0?1:-1)*(sp.launch==='roll'?2.4:sp.launch==='blast'?1.2:.6);
+      const start=sp.launch==='blast'?-Math.PI:0;
+      launch=Object.freeze({u,landed:false,y:THROUGH_MS.high*Hd*(1-Math.pow(u,1.7)),
+        drift:away*(THROUGH_MS.start+(THROUGH_MS.far-THROUGH_MS.start)*Math.pow(u,.85)),
+        spin:start+(-Math.PI/2-start)*ease(Math.min(1,u/.9)),axis:'x',yaw:yawEnd*ease(u)});
     }else if(t<timing.landAt){
       const u=clamp((t-timing.launchAt)/((timing.crashAt??timing.fallAt??timing.landAt)-timing.launchAt),0,1);
       // Every launch is a roll about the body's own length that ENDS lying on
@@ -867,7 +889,9 @@ function soloView(event,elapsed,nativeMs){
       const downFor=SOLO_MS.downHold+(event.resurrected?SOLO_MS.reviveHold:0),getUp=SOLO_MS.getUp;
       // (the arcade never shows the get-up: a Resurrection cuts away to the attacker)
       const rising=0;void downFor;void getUp;
-      launch=Object.freeze({u:1,landed:true,y:bounce,drift:away*L,spin:0,axis:'x',yaw:0,
+      // (after the one-shot throw it lies where it came down, after a short skid)
+      const far=timing.through?THROUGH_MS.far+THROUGH_MS.skid*ease(clamp(age/260,0,1)):L;
+      launch=Object.freeze({u:1,landed:true,y:bounce,drift:away*far,spin:0,axis:'x',yaw:0,
         down:event.knockout?1:1-rising,rising});
     }
   }
@@ -878,7 +902,7 @@ function soloView(event,elapsed,nativeMs){
   // The blow lands in a two-fighter shot: both animals on screen, rigs
   // frozen for the hit-stop, crisp flash, Dutch tilt and shake.
   const contact=t>=contactAt&&t<timing.launchAt?1:0;
-  return Object.freeze({active:true,roar,stage,strike:sp.strike,
+  return Object.freeze({active:true,roar,stage,strike:sp.strike,through:Boolean(timing.through),
     showAttacker:!(t>=timing.launchAt&&t<(crashing?timing.watchAt:timing.returnAt)),
     showDefender:!(t>=timing.titleIn&&t<contactAt)&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,ring:contactK,crash,
     fireKind:superM?'cosmic':'fire',star,xslash,slam:superM||timing.miracle?1:0,
@@ -1623,5 +1647,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,ENGULF_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows});
 });
