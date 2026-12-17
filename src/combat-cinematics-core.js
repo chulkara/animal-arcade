@@ -71,8 +71,11 @@ const MIRACLE_FILM_MS=MIRACLE_FILM.reduce((a,[,d])=>a+d,0);
 // the art crosses a full-screen speed-streak band → it lands on the victim →
 // a huge golden close-up roar → the finishing cross → the launch. Every art
 // is our own (one per animal); only the beat structure follows the arcade.
+// cower (2026-12-17, Brown Bear 62.77-63.70 s): before the art strikes, the
+// victim alone, low and close, cowering (wings up, head down) 0.53 s, then
+// seen from high above, alone, as the art closes in (~0.4 s): 930 ms
 const GOLD_FILM=Object.freeze([['splash',800],['gold',2200],['power',2200],
-  ['wave',1400],['hit',1000],['roar',1100],['cross',1000]]);
+  ['wave',1400],['cower',930],['hit',1000],['roar',1100],['cross',1000]]);
 const GOLD_FILM_MS=GOLD_FILM.reduce((a,[,d])=>a+d,0);
 const GOLD_ARTS=Object.freeze({
   bear:Object.freeze({name:'AVALANCHE MAUL',wave:'boulders'}),
@@ -258,7 +261,15 @@ const SOLO_SCALE=Object.freeze({bear:1,moose:1.18,shark:1.12});
 // apart and the reroll starts. The earlier charge-and-shove came from an
 // AI-generated clip, not the arcade, and is gone.
 // slam/tieBump: when the plates meet (the DOM plates start at `plates`).
-const CLASH_MS=Object.freeze({hit:2200,tie:1300,plates:400,slam:1150,tieBump:760,impactLen:140});
+// Measured again (2026-12-17, four rounds of Brown Bear y36Y_Ue2Pr0: 18.93,
+// 39.93, 80.90, 118.07 s): the wide holds ~1.3 s on the stopped reels, the
+// plates fly in and meet ~1.75 s in (1.60-1.96), the winner's plate keeps going
+// off toward the loser, and the wide holds ~1.8 s more while the LOSER shies
+// (crouched, wings out: 22.05 s, 42.7-43.3 s) and the winner growls; then a
+// ~0.6 s shot of the attacker alone (0.57-0.73 s) and the title.
+// hit = titleIn; plates = when the DOM plates start (--clash-delay); slam = the
+// meet; shy = the loser's alarm window; intro = the attacker's pre-title shot.
+const CLASH_MS=Object.freeze({hit:4150,tie:1300,plates:1000,slam:1750,shy:[1900,3500],intro:600,tieBump:760,impactLen:140});
 function powerClash(u,{tie=false}={}){
   const total=tie?CLASH_MS.tie:CLASH_MS.hit;
   const t=clamp(Number(u)||0,0,total);
@@ -591,7 +602,8 @@ function comboPhase(t,timing){
 //   on screen.
 const REACT_MS=Object.freeze({burn:0,smoulder:0});
 // the dust explosion over the victim on the heaviest combo blows (ms of cloud)
-const ENGULF_MS=650,ENGULF_BLOWS=Object.freeze(['rush:final','passes:slam1','passes:slam2']);
+// (rush:hit2 too: the Tiger's second pass goes through the Elephant in a cloud, TiedAKanimation 24.2-24.4 s)
+const ENGULF_MS=650,ENGULF_BLOWS=Object.freeze(['rush:hit2','rush:final','passes:slam1','passes:slam2']);
 // how far (× the victim's scale) it is driven back across the contact beat
 const PUSH_BACK=.55;
 function victimBlows(timing){
@@ -614,7 +626,10 @@ function victimReaction(event,elapsed,nativeMs){
   const contactAt=(timing.actionLead||0)+(timing.contact||0);
   let pose=null,air=false;
   const cph=comboPhase(t,timing);
-  if(cph){
+  // the loser shies after the plates meet, in every film (arcade 22.05 s, 42.7-43.3 s)
+  const shyEnd=Math.min(CLASH_MS.shy[1],(timing.miracleAt||timing.titleIn)-CLASH_MS.intro);
+  if(t>=CLASH_MS.shy[0]&&t<shyEnd){pose='brace';}
+  else if(cph){
     const hit=cph.hit!=null&&cph.local>=cph.hit;
     const P={
       'launcher:up':hit?'splay':'stagger','launcher:sky':'splay','launcher:smash':'splay',
@@ -626,13 +641,14 @@ function victimReaction(event,elapsed,nativeMs){
     // the Gold art: braced as the art comes at it, reeling under each volley
     let a=timing.titleIn;
     for(const [nm,d] of GOLD_FILM){
-      if(t<a+d){if(nm==='hit'||nm==='cross')pose=t<a+d*.25?'brace':'stagger';break;}
+      if(t<a+d){if(nm==='cower')pose='brace';else if(nm==='hit'||nm==='cross')pose=t<a+d*.25?'brace':'stagger';break;}
       a+=d;}
   }else if(timing.miracle&&t<timing.launchAt){
     // under the phenomenon's sky it braces, looking up at what is coming
     let a=timing.titleIn;
     for(const [nm,d] of MIRACLE_FILM){if(t<a+d){if(nm==='victim'||nm==='strike')pose='brace';break;}a+=d;}
-  }else if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<contactAt)pose='brace';
+  }
+  else if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<contactAt)pose='brace';
   else if(timing.ending==='quake'&&t>=timing.dreadAt&&t<timing.landAt)pose='brace';
   else if(t>=timing.launchAt&&t<timing.landAt){pose='splay';air=true;}
   else if(t>=timing.landAt&&!timing.ending&&!timing.crashAt)pose='down';
@@ -670,7 +686,7 @@ function shot(event,elapsed,nativeMs){
   }
   if(timing.solo&&t<timing.victoryStart){
     const at=t-timing.actionLead;
-    const pick=t<mAt?['FOCUS','clash']:
+    const pick=t<mAt-CLASH_MS.intro?['FOCUS','clash']:t<mAt?['FOCUS','clashIntro']:
       t<(timing.titleEnd??timing.actionLead)?['TITLE','soloTitle']:
       at<timing.cutAt?['ATTACK','soloRise']:
       at<timing.fireStart?['ATTACK','soloRear']:
@@ -896,7 +912,10 @@ function soloView(event,elapsed,nativeMs){
     }
   }
   // The attacker roars at the lens under its title card.
-  const roar=t<timing.titleIn||t>=E?0:
+  // (and growls at the loser after the plates meet: arcade 42.4-43.0 s)
+  const growl=timing.solo&&!event.tie&&t<timing.titleIn-CLASH_MS.intro?
+    ease((t-CLASH_MS.slam-250)/220)*(1-ease((t-(CLASH_MS.slam+1250))/300))*.7:0;
+  const roar=t<timing.titleIn||t>=E?growl:
     ease((t-timing.titleIn-120)/220)*(1-ease((t-(E-340))/240));
   const stage=fire>0?'fire':redSky>0?'red':null;
   // The blow lands in a two-fighter shot: both animals on screen, rigs
@@ -904,7 +923,8 @@ function soloView(event,elapsed,nativeMs){
   const contact=t>=contactAt&&t<timing.launchAt?1:0;
   return Object.freeze({active:true,roar,stage,strike:sp.strike,through:Boolean(timing.through),
     showAttacker:!(t>=timing.launchAt&&t<(crashing?timing.watchAt:timing.returnAt)),
-    showDefender:!(t>=timing.titleIn&&t<contactAt)&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,ring:contactK,crash,
+    // (the attacker's pre-title shot is the attacker alone: arcade 43.43 s)
+    showDefender:!(t>=(timing.miracleAt||timing.titleIn)-CLASH_MS.intro&&t<(timing.miracleAt||timing.titleIn))&&!(t>=timing.titleIn&&t<contactAt)&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,ring:contactK,crash,
     fireKind:superM?'cosmic':'fire',star,xslash,slam:superM||timing.miracle?1:0,
     // the sky the launch flies under: the phenomenon's own, the cosmic
     // Super Miracle void, or the ordinary red wash
@@ -1143,7 +1163,7 @@ function goldView(event,t,timing){
     n==='cross'?(k>.42&&k<.52?1:.8*cut):.7*cut;
   return Object.freeze({active:true,phenomenon:false,
     gold:Object.freeze({wave:timing.goldWave,phase:n,k,local:L,t:t-timing.titleIn}),
-    showAttacker:onA,showDefender:n==='hit'||n==='cross',
+    showAttacker:onA,showDefender:n==='cower'||n==='hit'||n==='cross',
     roar:n==='splash'?ease(L/250):n==='gold'?.35:n==='power'?ease(span(k,.45,.7)):n==='roar'?ease(L/200):0,
     aura:onA?1:0,
     // energy gathering at the front of the body (paws, antlers, jaws)
@@ -1204,6 +1224,11 @@ function camera(event,elapsed,nativeMs){
     // low side view of the two animals meeting in the middle (arcade framing)
     // the wide side shot of both animals on their marks (real footage)
     if(beat.shot==='clash'){x=0;targetX=0;y=2.3;z=12.4;targetY=1.35;zoom=1;}
+    else if(beat.shot==='clashIntro'){
+      // the attacker alone before its title, low 3/4 front, easing in (arcade
+      // 22.73 s, 43.43 s, 84.43 s, 121.90 s)
+      const k=ease(clamp((beat.local-(T.titleIn-CLASH_MS.intro))/CLASH_MS.intro,0,1));
+      x=attackerX+facing*(4.4-.5*k)*Hc;y=.75*H;z=(3.2-.35*k)*Hc;targetX=attackerX+facing*.4*H;targetY=.85*H;zoom=1;}
     else if(beat.beat==='GOLDART'){
       const away=event.attacker===0?1:-1,k=beat.progress;let lunge=0;
       if(beat.shot==='goldSplash'){x=attackerX+facing*5.4*Hc;y=.62*H;z=2.4*Hc;targetX=attackerX;targetY=1.2*H;}
@@ -1215,6 +1240,11 @@ function camera(event,elapsed,nativeMs){
         x=attackerX+facing*3.4*Hc;y=.25*H;z=1.6*Hc;targetX=attackerX;targetY=(1.7+.4*ease(k))*H;
       }else if(beat.shot==='goldRoar'){
         x=attackerX+facing*4.2*Hc;y=.9*H;z=.9*Hc;targetX=attackerX;targetY=1.2*H;lunge=.55+.35*ease(k);
+      }else if(beat.shot==='goldCower'){
+        // low and close on it as it cowers (0.53 s), then from high above, alone
+        const away2=event.attacker===0?1:-1,head={moose:1.45,shark:.85}[event.defenderId]??.95;
+        if(beat.local<530){x=defenderX-away2*3.0*Hd;y=.45*Hd;z=2.2*Hd;targetX=defenderX;targetY=head*Hd;}
+        else{const q=ease((beat.local-530)/400);x=defenderX-away2*(2.6+.8*q)*Hd;y=(5.2+1.2*q)*Hd;z=(3.2+.6*q)*Hd;targetX=defenderX;targetY=.2*Hd;}
       }else if(beat.shot==='goldHit'||beat.shot==='goldCross'){
         // the victim from in front, a touch high, room above it
         x=defenderX-away*5.2*Hd;y=1.3*Hd;z=3.2*Hd;targetX=defenderX;targetY=1.1*Hd;

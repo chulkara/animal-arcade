@@ -229,8 +229,10 @@
    one animation on the whole plate (slide in → hold → swell → slam) */
 .game.painted-enabled .ark-reference-layout .fight-clash[data-winner="0"] .fight-clash-l{z-index:2;animation:ark-win-l 1.1s cubic-bezier(.3,.8,.3,1) var(--clash-delay,0ms) both}
 .game.painted-enabled .ark-reference-layout .fight-clash[data-winner="1"] .fight-clash-r{z-index:2;animation:ark-win-r 1.1s cubic-bezier(.3,.8,.3,1) var(--clash-delay,0ms) both}
-@keyframes ark-win-l{0%{transform:translateX(-55vw);opacity:1}16%,50%{transform:none}60%{transform:scale(1.8)}68%,90%{transform:translateX(var(--slam)) scale(1.7);opacity:1}100%{transform:translateX(var(--slam)) scale(1.7);opacity:0}}
-@keyframes ark-win-r{0%{transform:translateX(55vw);opacity:1}16%,50%{transform:none}60%{transform:scale(1.8)}68%,90%{transform:translateX(calc(-1 * var(--slam))) scale(1.7);opacity:1}100%{transform:translateX(calc(-1 * var(--slam))) scale(1.7);opacity:0}}
+/* after the smash the winner's plate carries on through and off the loser's edge
+   (measured 2026-12-17: arcade 41.67-42.10 s) */
+@keyframes ark-win-l{0%{transform:translateX(-55vw);opacity:1}16%,50%{transform:none}60%{transform:scale(1.8)}68%{transform:translateX(var(--slam)) scale(1.7);opacity:1}100%{transform:translateX(calc(var(--slam) + 50vw)) scale(1.7);opacity:1}}
+@keyframes ark-win-r{0%{transform:translateX(55vw);opacity:1}16%,50%{transform:none}60%{transform:scale(1.8)}68%{transform:translateX(calc(-1 * var(--slam))) scale(1.7);opacity:1}100%{transform:translateX(calc(-1 * var(--slam) - 50vw)) scale(1.7);opacity:1}}
 /* the loser's plate vanishes as it is struck; 8 metal shards spin away */
 .game.painted-enabled .ark-reference-layout .fight-clash[data-winner="0"] .fight-clash-r i,
 .game.painted-enabled .ark-reference-layout .fight-clash[data-winner="1"] .fight-clash-l i{animation:ark-lose 1.1s steps(1) var(--clash-delay,0ms) both;filter:grayscale(.6) brightness(.7)}

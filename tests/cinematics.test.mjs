@@ -791,13 +791,14 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
  const seq=e=>{const t=director.duration(e,3000),out=[];let last;for(let ms=0;ms<t.total;ms+=20){const p=director.victimReaction(e,ms,3000).pose;if(p!==last){out.push(p);last=p;}}return out.filter(Boolean);};
  // Bear Technique (launcher + quake): braced alone, flung up, flung again
- assert.deepEqual(seq(mk('bear','T')),['brace','stagger','splay','splay','brace']);
+ assert.deepEqual(seq(mk('bear','T')),['brace','brace','stagger','splay','splay','brace']);
+ // (every film opens on the loser shying after the plates meet: the first 'brace')
  // Bear Special (rush + pose ending): staggers, then flung
- assert.deepEqual(seq(mk('bear','S')),['stagger','splay']);
+ assert.deepEqual(seq(mk('bear','S')),['brace','stagger','splay']);
  // Bear Power (single strike): flung, then lies on the landing
- assert.deepEqual(seq(mk('bear','P')),['splay','down']);
+ assert.deepEqual(seq(mk('bear','P')),['brace','splay','down']);
  // Moose Special (passes): braced under the dive, flung, lies
- assert.deepEqual(seq(mk('moose','S')),['brace','splay','down']);
+ assert.deepEqual(seq(mk('moose','S')),['brace','brace','splay','down']);
  // measured: a hit never sets the victim alight (the fire is the trait aura)
  const e=mk('bear','P'),t=director.duration(e,3000),blows=director.victimBlows(t);
  assert.equal(blows[0],t.actionLead+t.contact);
@@ -875,4 +876,18 @@ test('the heaviest combo blows bury the victim in a dust explosion (arcade 335.2
  assert.equal(director.soloView(e,final-20,3000).engulf,null);
  assert.equal(director.soloView(e,final+100,3000).engulf,100);
  assert.equal(director.soloView(e,final+director.ENGULF_MS+10,3000).engulf??null,null);
+});
+
+test('the number clash, as measured: calm wide, the meet, the loser shies, the attacker alone, the title',()=>{
+ const e={...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30};
+ const C=director.CLASH_MS,t=director.duration(e,3000);
+ assert.equal(t.titleIn,C.hit);
+ assert.equal(director.shot(e,C.slam,3000).shot,'clash');
+ assert.equal(director.shot(e,C.hit-C.intro+10,3000).shot,'clashIntro');
+ assert.equal(director.soloView(e,C.hit-C.intro+10,3000).showDefender,false,'the attacker alone');
+ assert.equal(director.soloView(e,C.slam-50,3000).showDefender,true);
+ assert.equal(director.victimReaction(e,C.slam+400,3000).pose,'brace','the loser shies');
+ assert.equal(director.victimReaction(e,C.slam-100,3000).pose,null);
+ assert.ok(director.soloView(e,C.slam+700,3000).roar>.5,'the winner growls');
+ assert.equal(director.soloView(e,C.slam-100,3000).roar,0);
 });

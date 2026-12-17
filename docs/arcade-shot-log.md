@@ -214,3 +214,23 @@ the total pops big in the middle → it lies still ~2.3 s while the number goes 
 HUD → cut to the two-shot. Colour of the throw: mean RGB (133-199, 45-62, 32-37); ours
 was (94, 64, 58) with a pink-violet sky. Ours now: one shot, full red with red lights
 (~(129, 36, 30)), landing in place.
+
+## Pass 6 (2026-12-17): the number clash, the Gold art's victim, the rush
+Number clash, four rounds of Brown Bear y36Y_Ue2Pr0 (cut-detected at 30 fps):
+| round | close-up A | close-up B | wide to meet | meet to end | attacker alone |
+|---|---|---|---|---|---|
+| 1 (15.53 s) | 1.70 | 1.70 | 1.80 | 1.90 | 0.73 |
+| 2 (36.47 s) | 1.73 | 1.73 | 1.64 | 1.76 | 0.57 |
+| 3 (77.43 s) | 1.73 | 1.73 | 1.60 | 1.83 | 0.57 |
+| 4 (114.63 s) | 1.70 | 1.73 | 1.96 | 1.87 | 0.60 |
+TiedAKanimation: close-ups 1.77 / 1.70 s. The plates fly in ~1.37 s into the wide; the
+winner's plate smashes the loser's and carries on off the screen; in the hold after it the
+loser shies (Hornbill crouched, wings out, 22.05 s / 42.7-43.3 s) and the winner growls.
+Gold art victim (62.77-70.7 s): cowers alone, low and close, 0.53 s; seen alone from high
+above as the art closes in; crushed between boulders (1400), then pinned under a boulder
+the golden bear rides and pounds for ~5 s (200 ×N); the rock bursts (400) and it lies on its
+back in a crater as the HUD returns.
+Rush, TiedAKanimation 18.13-28.2 s: attacker alone building its whirl 3.9 s → victim close,
+braced 0.53 s → wide: pass 1 through it in a dust cloud (23.0-23.4), it staggers alone,
+pass 2 (cloud + white burst, 720) → low behind it looking up (0.27 s) → thrown up in a white
+cloud (0.77 s) → far crash into a rock outcrop (1440) → the attacker lands on its mark.

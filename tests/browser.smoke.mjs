@@ -568,7 +568,8 @@ await run('battle-feel-desktop-1440x900',{width:1440,height:900},async page=>{
     assert.ok(held.before&&!held.after,'pre-hit number shown until the landing');
     assert.equal(await page.locator('.combat-series').isVisible(),false,'no expedition pill over the hit');
     assert.equal(await page.locator('.combat-reel-label').evaluate(el=>getComputedStyle(el).visibility),'hidden','no THE STRIKE LANDS before the strike');
-    await page.waitForFunction(()=>!document.querySelector('.ark-reference-layout')?.dataset.hpHold,null,{timeout:15000});
+    // (the measured clash, 2026-12-17, made every film ~2 s longer)
+    await page.waitForFunction(()=>!document.querySelector('.ark-reference-layout')?.dataset.hpHold,null,{timeout:30000});
     assert.equal(await page.locator('.ark-hud-health-value.is-struck .hp-after').evaluate(el=>getComputedStyle(el).display!=='none'),true,'drained after the landing');
     assert.equal(await page.locator('.ark-reference-layout[data-film-past="1"] .fight-deck').evaluate(el=>getComputedStyle(el).opacity),'0','bottom HUD stays away until the next turn');
   }

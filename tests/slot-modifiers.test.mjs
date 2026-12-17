@@ -226,7 +226,9 @@ test('number clash: the animals hold their marks, the plates smash (real arcade 
   for(let u=0;u<=C.hit;u+=25){const p=at(u);assert.ok(p.onMarks);
     for(const k of ['approach','recoil','sway','gain','pushing','running'])assert.equal(p[k],undefined,k);}
   // one jolt as the plates meet, after they have flown in
-  assert.ok(C.slam>C.plates&&C.tieBump>C.plates);
+  assert.ok(C.slam>C.plates&&C.tieBump>0);
+  // measured 2026-12-17: ~1.75 s to the meet, ~1.8 s of the loser shying, a 0.6 s attacker shot
+  assert.ok(C.slam>=1600&&C.slam<=1960&&C.hit-C.slam-C.intro>=1600&&C.intro>=550&&C.intro<=750);
   assert.equal(at(C.slam-1).impact,0);assert.equal(at(C.slam).impact,1);assert.equal(at(C.slam+C.impactLen).impact,0);
   assert.equal(at(C.tieBump,true).impact,1);
   assert.ok(at(C.hit).done&&at(C.tie,true).done&&!at(C.hit-1).done);

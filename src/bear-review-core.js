@@ -24,7 +24,8 @@
      key:'bear-review:'+attacker+':'+index,
      review:true,attacker,defender,attackerId:who,
      defenderId:animals[defender].id,move,technique:move,
-     special:false,miracleName:null,miracleBonus:0,
+     // dev: window.__arkReviewGold=true makes every non-final film a ✦ Gold Change art
+     special:index<list.length-1&&typeof window!=='undefined'&&Boolean(window.__arkReviewGold),miracleName:null,miracleBonus:0,
      damage:0,remainingHp:animals[defender].hp,
      // Display-only numbers so the review shows the damage pops; HP is untouched.
      previewDamage:{G:30,T:24,P:46,S:60}[move],

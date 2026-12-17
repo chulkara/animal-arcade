@@ -83,7 +83,7 @@ test('a later ✦ in the bout is the Gold Change art, not the phenomenon again',
   assert.equal(T.fallAt-T.launchAt,director.LAUNCH_MS.gold);assert.equal(T.landAt-T.fallAt,director.SOLO_MS.fall);
   const seen=[];
   for(let t=T.titleIn;t<T.launchAt;t+=50){const s=director.shot(later,t);assert.equal(s.beat,'GOLDART');if(seen.at(-1)!==s.shot)seen.push(s.shot);}
-  assert.deepEqual(seen,['goldSplash','goldGold','goldPower','goldWave','goldHit','goldRoar','goldCross']);
+  assert.deepEqual(seen,['goldSplash','goldGold','goldPower','goldWave','goldCower','goldHit','goldRoar','goldCross']);
   const at=name=>{let a=T.titleIn;for(const [n,d] of director.GOLD_FILM){if(n===name)return a+d/2;a+=d;}};
   const v=n=>director.soloView(later,at(n));
   assert.ok(v('power').orbs>0&&v('power').showAttacker&&!v('power').showDefender);
@@ -149,4 +149,16 @@ test('the Shark Breach Strike carries a barrage between the blow and the launch'
   // other moves and animals have none
   assert.ok(!director.duration({...e,move:'G',technique:'G'}).barrage);
   assert.ok(!director.duration({...e,attackerId:'bear',defenderId:'shark'}).barrage);
+});
+
+test('the Gold art victim cowers alone before the art strikes (arcade 62.77-63.70 s)',()=>{
+  const cine=require('../src/combat-cinematics-core.js');
+  const ev={key:'gc',attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',special:true,damage:80,film:true};
+  const t=cine.duration(ev,3000);assert.ok(t.gold);
+  let a=t.titleIn;for(const [nm,d] of cine.GOLD_FILM){if(nm==='cower')break;a+=d;}
+  assert.equal(cine.shot(ev,a+100,3000).shot,'goldCower');
+  const v=cine.soloView(ev,a+100,3000);assert.equal(v.showDefender,true);assert.equal(v.showAttacker,false);
+  assert.equal(cine.victimReaction(ev,a+100,3000).pose,'brace');
+  // low and close first, then from high above
+  assert.ok(cine.camera(ev,a+100,3000).y<1&&cine.camera(ev,a+800,3000).y>4);
 });

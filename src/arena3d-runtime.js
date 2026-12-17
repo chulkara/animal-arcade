@@ -2568,6 +2568,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         sequence.vpose=pose;
         if(pose==='brace'&&defender.asset?.clips?.brace){defender.native('brace',.1);if(defender.current)defender.current.time=Math.random()*1.5;}
         else if(pose==='stagger'&&defender.asset?.clips?.stagger){defender.native('stagger',.05);sequence.tumbled=false;}
+        // (the loser's shy after the clash eases back to its idle before the title)
+        else if(!pose&&sequence.elapsed<(timing.titleIn??0)&&defender.idle)defender.idle(.3);
       }
     }
     // (a combo's slams throw their own dust earlier, so the landing has its own flag)
@@ -2915,8 +2917,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // a tie's clash holds the low side view; the close-ups start after it
     if(tieClash&&!tieClash.over){spinAt=now;return {x:0,y:2.3,z:12.4,targetX:0,targetY:1.35,zoom:1,shot:'tieclash'};}
     const t=now-spinAt,hold=window.__arkSpinHold; // (dev/render hook: freeze a close-up)
-    if(t<700&&!hold)return null;
-    const k=hold?hold.k:Math.floor((t-700)/1500)%2,age=hold?hold.age:(t-700)%1500;
+    // (measured 2026-12-17: the close-ups start as soon as the power reels do
+    // and hold 1.70-1.73 s each, no wide first: Brown Bear 15.53/17.23 s,
+    // 36.47/38.20 s, 77.43/79.17 s, 114.63/116.33 s)
+    const SPIN=1720;
+    const k=hold?hold.k:Math.floor(t/SPIN)%2,age=hold?hold.age:t%SPIN;
     const actor=actors[k],H=cinematics.SOLO_SCALE?.[actor.id]||1,X=k===0?-2.02:2.02,f=k===0?1:-1;
     spinFeature={actor,age};
     // 3/4 front at head height, the roaring head and chest filling the frame

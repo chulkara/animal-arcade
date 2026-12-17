@@ -937,6 +937,27 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
   FULL wash and `stageLights()` reddens hemi/sun/fill with it (measured after: ~(129,36,30)).
   Other launches keep the half wash (Iteration 6).
 
+- PASS 6 (2026-12-17, user: "go ahead and measure"):
+  - CLASH, measured on four rounds (Brown Bear 18.93, 39.93, 80.90, 118.07 s) + TiedAK:
+    spin close-ups start with the power reels, no wide first, 1.70-1.77 s each (runtime
+    `spinCamera` SPIN 1720, was 700 wide + 1500). The wide holds ~1.3 s on the stopped
+    reels, plates meet ~1.75 s in (1.60-1.96), the winner's plate carries on OFF the
+    loser's edge (`ark-win-l/r` end at ±(slam+50vw)), the wide holds ~1.8 s more while
+    the LOSER SHIES (victimReaction 'brace' in `CLASH_MS.shy` [1900,3500], every film,
+    gold and miracle too) and the winner growls (soloView `roar` .7), then ~0.6 s of the
+    attacker ALONE (shot 'clashIntro', low 3/4 front, defender hidden) and the title.
+    `CLASH_MS` hit 4150 (was 2200), plates 1000 (= the DOM `--clash-delay`, read from
+    `NoahsCinematicCore.CLASH_MS`), slam 1750, intro 600. Tie timing unchanged.
+  - GOLD ART victim (Brown Bear 62.77-63.70 s): before the art strikes, the victim alone,
+    low and close, cowering (0.53 s), then from high above, alone (~0.4 s): GOLD_FILM beat
+    `cower` 930 (shot 'goldCower', pose 'brace'). The arcade bear's boulder art then CRUSHES
+    the victim in place (5 s of stomps on a boulder, numbers stacking) and leaves it on its
+    back in a crater (69.45-70.7 s) instead of throwing it into the sky: not built (ask).
+  - RUSH (TiedAK 22.07-28.2 s) matches ours beat for beat; the second pass also goes through
+    the victim in a dust cloud (24.2-24.4 s): `ENGULF_BLOWS` adds 'rush:hit2'.
+  - Dev: `window.__arkReviewGold=true` makes non-final review films ✦ Gold Change arts;
+    filmq `GOLD=1`, `ABS=1` (DENSE marks from the film's start).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
