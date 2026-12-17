@@ -77,6 +77,9 @@ test('a later ✦ in the bout is the Gold Change art, not the phenomenon again',
   assert.equal(director.goldFilm(hit),null,'the first one is the Miracle');
   assert.equal(director.goldFilm({...hit,miracleName:null}).wave,'boulders','no card at all: Gold Change');
   for(const id of ['bear','moose','shark'])assert.ok(director.GOLD_ARTS[id],id);
+  // (the Moose's art: the sky ending; the Bear's crushes, see its own test)
+  const laterB=later;
+  {const later=({...laterB,attackerId:'moose',defenderId:'bear'});
   const T=director.duration(later);
   assert.ok(T.gold&&!T.miracle&&T.miracleLead===0);
   assert.equal(T.launchAt,T.titleIn+director.GOLD_FILM_MS);
@@ -92,6 +95,27 @@ test('a later ✦ in the bout is the Gold Change art, not the phenomenon again',
   assert.ok(director.camera(later,at('roar')).lunge>0,'the huge golden close-up');
   for(let t=T.titleIn;t<T.launchAt;t+=200){const c=director.camera(later,t);assert.ok(c.snap&&Number.isFinite(c.x+c.y+c.z+c.targetY));}
   assert.equal(director.soloView(later,T.launchAt+100).skyKind,'red');
+  }
+});
+
+test('the Bear\'s Gold art crushes: pinned under a boulder, pounded, the boulder bursts, a crater (arcade 63.95-70.7 s)',()=>{
+  const e={key:'gc',attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',special:true,damage:80,film:true};
+  const T=director.duration(e,3000);
+  assert.equal(T.goldEnding,'crush');assert.equal(T.fallAt,null);assert.equal(T.landAt,T.launchAt,'no flight');
+  assert.equal(T.launchAt,T.titleIn+director.GOLD_CRUSH_MS);
+  const seen=[];for(let t=T.titleIn;t<T.returnAt;t+=50){const s=director.shot(e,t,3000).shot;if(seen.at(-1)!==s)seen.push(s);}
+  assert.deepEqual(seen,['goldSplash','goldGold','goldPower','goldWave','goldCower','goldHit','goldPound','goldBurst','crater']);
+  let a=T.titleIn;const at={};for(const [n,d] of director.GOLD_CRUSH){at[n]=a;a+=d;}
+  const S=director.STOMP,v=ms=>director.soloView(e,ms,3000);
+  assert.equal(v(at.pound+S.first-20).gold.stomp,null);
+  assert.equal(v(at.pound+S.first+10).gold.stomp,10);assert.equal(v(at.pound+S.first+S.every+5).gold.stompN,2);
+  assert.ok(v(at.pound+800).showAttacker&&v(at.pound+800).showDefender,'the golden bear on top, the victim under');
+  assert.equal(director.victimReaction(e,at.pound+800,3000).pose,'down');
+  assert.equal(director.victimBlows(T).filter(b=>b>=at.pound&&b<at.burst).length,S.count,'a blow per stomp');
+  assert.ok(!v(at.burst+300).showAttacker&&v(at.burst+300).showDefender);
+  // no red sky, no flight: it lies where it was pinned, seen from high above
+  for(const ms of [T.landAt+10,T.landAt+600])assert.equal(v(ms).redSky,0);
+  assert.equal(v(T.landAt+500).launch.drift,0);assert.ok(director.camera(e,T.landAt+500,3000).y>5);
 });
 
 test('every Miracle face that wins plays the phenomenon; a ✦ on G/T/P is the Gold Change art',()=>{

@@ -234,3 +234,8 @@ Rush, TiedAKanimation 18.13-28.2 s: attacker alone building its whirl 3.9 s → 
 braced 0.53 s → wide: pass 1 through it in a dust cloud (23.0-23.4), it staggers alone,
 pass 2 (cloud + white burst, 720) → low behind it looking up (0.27 s) → thrown up in a white
 cloud (0.77 s) → far crash into a rock outcrop (1440) → the attacker lands on its mark.
+
+### Built: the Bear's Gold art crush (2026-12-17)
+Ours, after the hit: high 3/4 wide, a boulder on the victim, the golden bear on top rearing
+and slamming 6 times (dust + a number each) for 4.2 s; the boulder bursts (0.9 s); it lies
+in a crater of cracks with the smoke rising; return. No sky flight, no red.

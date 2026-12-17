@@ -952,11 +952,24 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
     low and close, cowering (0.53 s), then from high above, alone (~0.4 s): GOLD_FILM beat
     `cower` 930 (shot 'goldCower', pose 'brace'). The arcade bear's boulder art then CRUSHES
     the victim in place (5 s of stomps on a boulder, numbers stacking) and leaves it on its
-    back in a crater (69.45-70.7 s) instead of throwing it into the sky: not built (ask).
+    back in a crater (69.45-70.7 s) instead of throwing it into the sky: BUILT for the Bear's
+    art (user "yes", 2026-12-17), see the CRUSH bullet below.
   - RUSH (TiedAK 22.07-28.2 s) matches ours beat for beat; the second pass also goes through
     the victim in a dust cloud (24.2-24.4 s): `ENGULF_BLOWS` adds 'rush:hit2'.
   - Dev: `window.__arkReviewGold=true` makes non-final review films ✦ Gold Change arts;
     filmq `GOLD=1`, `ABS=1` (DENSE marks from the film's start).
+
+- CRUSH (2026-12-17, the Bear's Gold art AVALANCHE MAUL, `GOLD_ARTS.bear.ending:'crush'`):
+  `GOLD_CRUSH` beats = splash/gold/power/wave/cower/hit as before, then `pound` 4200 (a dark
+  boulder pins the victim, which lies under it in 'down'; the golden bear stands on top and
+  rears + slams on each of `STOMP` 6 stomps, first 450 then every 680 ms, a dust burst
+  (`engulf`) + a tally chip + a blow each) and `burst` 900 (the boulder blows apart: crash fx
+  rocks:false + cracks, a white frame), then NO flight: launchAt = landAt, no red sky, shot
+  'crater' (same high 3/4 camera) while it lies in the cracked ground and the smoke rises,
+  then the return. timing `goldBeats`/`goldEnding`; `goldPhase(ms,beats)`. Runtime
+  `paintPound` (called in applyBlocking's pre-action branch, where every Gold art lives):
+  `ArkPoundRock` from `NoahsArtStage.rockGeometry`, attacker pivot on top with a z-rear; the
+  pivot rotation resets when the pound ends. The Moose's and Shark's arts keep the sky ending.
 
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip

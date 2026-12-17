@@ -2568,6 +2568,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         sequence.vpose=pose;
         if(pose==='brace'&&defender.asset?.clips?.brace){defender.native('brace',.1);if(defender.current)defender.current.time=Math.random()*1.5;}
         else if(pose==='stagger'&&defender.asset?.clips?.stagger){defender.native('stagger',.05);sequence.tumbled=false;}
+        // pinned under the Gold art's boulder: lying, as at a landing
+        else if(pose==='down'&&sequence.elapsed<(timing.landAt??0)){if(defender.asset?.clips?.down)defender.native('down',.08);else defender.native?.('knockout',0);}
         // (the loser's shy after the clash eases back to its idle before the title)
         else if(!pose&&sequence.elapsed<(timing.titleIn??0)&&defender.idle)defender.idle(.3);
       }
@@ -2743,6 +2745,12 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // Before a signature hit, hold weight low and settle into the pose.
     if(actionElapsed<0){
       if(attacker)bodyHalf(attacker);if(defender)bodyHalf(defender); // measured standing
+      // (a Gold art plays before actionLead: the crush's boulder + pounding live here)
+      if(timing.goldEnding==='crush'){
+        const gv=cinematics.soloView(event,sequence.elapsed,nativeLength(event));
+        paintPound(gv,attacker,defender,event.attacker===0?1:-1);
+        if(gv?.gold?.phase==='pound')return;
+      }
       const progress=Math.max(0,Math.min(1,
         (sequence.elapsed-timing.miracleLead)/Math.max(1,timing.focusLead)));
       if(attacker?.id==='bear'){
@@ -2853,6 +2861,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // Gold Change art: the victim jolts under each wave of the art
     if(view?.gold&&defender)defender.flinchLevel=view.flinch||0;
     paintCracks(view,defender);
+    paintPound(view,attacker,defender,direction);
     if(defender&&view?.launch){
       const l=view.launch;
       if(!l.landed){
@@ -3026,6 +3035,29 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   // The quake's warning: dark fissures spreading over the ground under the
   // victim in the second half of its dread beat (cinematics quake `dread.crack`),
   // a low rumble once they start (arcade 415-416 s).
+  // The Bear's Gold art crush (cinematics GOLD_CRUSH): a big dark boulder
+  // pins the victim and the golden bear rides on top, rearing and slamming
+  // down on each stomp (`gold.stomp`); the boulder is gone at the burst.
+  let poundRock=null;
+  function paintPound(view,attacker,defender,direction){
+    const g=view?.gold,on=g?.ending==='crush'&&g.phase==='pound'&&attacker&&defender;
+    if(!on){if(poundRock?.visible){poundRock.visible=false;attacker?.pivot.rotation.set(0,0,0);}return;}
+    if(!poundRock){
+      const AS=window.NoahsArtStage,geo=AS?.rockGeometry?AS.rockGeometry(THREE,131,2):new THREE.IcosahedronGeometry(1,2);
+      poundRock=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x5c544c,roughness:.95,metalness:0,flatShading:true}));
+      poundRock.castShadow=true;poundRock.receiveShadow=true;poundRock.name='ArkPoundRock';
+      (layout||scene).add(poundRock);
+    }
+    const sd=cinematics.SOLO_SCALE?.[defender.id]||1,sa=cinematics.SOLO_SCALE?.[attacker.id]||1;
+    const r=1.05*Math.max(sd,.9),x=defender.pivot.position.x;
+    poundRock.visible=true;poundRock.scale.set(r*1.15,r*.82,r);poundRock.position.set(x,r*.62,0);
+    // rear up, then slam down onto the stomp (p = 0 at each landing)
+    const E=cinematics.STOMP||{first:450,every:680};
+    const L=g.local||0,p=(((L-E.first)%E.every)+E.every)%E.every/E.every;
+    const a=p<.65?.5*(p/.65)*(2-p/.65):.5*(1-Math.pow((p-.65)/.35,2));
+    attacker.pivot.position.set(x-direction*.2*sa,r*1.32+.18*a*sa,0);
+    attacker.pivot.rotation.set(0,0,direction*a);
+  }
   let cracks=null;
   function crackTexture(){
     const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
@@ -3053,7 +3085,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }
     const sc=cinematics.SOLO_SCALE?.[defender.id]||1;
     cracks.position.set(defender.pivot.position.x,.02,0);
-    cracks.scale.setScalar((1.2+3.2*k)*sc);cracks.material.opacity=Math.min(1,k*1.6);cracks.visible=true;
+    // (a crater is a smaller, softer ring of cracks: seen from high above, the
+    // quake's full spread read as black tentacles)
+    const crater=Boolean(view?.crash&&!view?.dread?.rumble&&view?.dread?.k===1);
+    cracks.scale.setScalar((crater?1.0+1.4*k:1.2+3.2*k)*sc);cracks.material.opacity=Math.min(crater?.7:1,k*1.6);cracks.visible=true;
     if(sequence&&!sequence.rumbled){sequence.rumbled=true;window.NoahsAudio?.cue('miracleRumble');}
   }
   let engulfPuffs=null;

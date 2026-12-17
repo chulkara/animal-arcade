@@ -77,14 +77,24 @@ const MIRACLE_FILM_MS=MIRACLE_FILM.reduce((a,[,d])=>a+d,0);
 const GOLD_FILM=Object.freeze([['splash',800],['gold',2200],['power',2200],
   ['wave',1400],['cower',930],['hit',1000],['roar',1100],['cross',1000]]);
 const GOLD_FILM_MS=GOLD_FILM.reduce((a,[,d])=>a+d,0);
+// The CRUSH ending (user: "yes", 2026-12-17; Brown Bear 63.95-70.7 s): the art
+// is never thrown into the sky. The boulders close on the victim (hit), then a
+// boulder pins it while the golden attacker rides on top and pounds it (pound:
+// ~6 stomps, a dust burst and a number at each), the boulder bursts in dark
+// smoke (burst) and the victim lies on its back in a crater as the HUD returns.
+const GOLD_CRUSH=Object.freeze([['splash',800],['gold',2200],['power',2200],
+  ['wave',1400],['cower',930],['hit',1000],['pound',4200],['burst',900]]);
+const GOLD_CRUSH_MS=GOLD_CRUSH.reduce((a,[,d])=>a+d,0);
+// the stomps in the pound beat: first lands STOMP.first in, then every STOMP.every
+const STOMP=Object.freeze({first:450,every:680,count:6});
 const GOLD_ARTS=Object.freeze({
-  bear:Object.freeze({name:'AVALANCHE MAUL',wave:'boulders'}),
+  bear:Object.freeze({name:'AVALANCHE MAUL',wave:'boulders',ending:'crush'}),
   moose:Object.freeze({name:'THUNDER CROWN',wave:'bolts'}),
   shark:Object.freeze({name:'GOLDEN SHOAL',wave:'shoal'})
 });
-function goldPhase(ms){
+function goldPhase(ms,beats=GOLD_FILM){
   let at=0;const t=Math.max(0,Number(ms)||0);
-  for(const [name,d] of GOLD_FILM){
+  for(const [name,d] of beats){
     if(t<at+d)return Object.freeze({name,local:t-at,k:(t-at)/d,start:at,length:d});
     at+=d;
   }
@@ -493,14 +503,16 @@ function timeline(event,attack,contact,windup){
   }
   const gf=goldFilm(event);
   if(gf){
-    const titleIn=SOLO_MS.titleIn,actionLead=titleIn+GOLD_FILM_MS;
+    const crush=gf.ending==='crush',beats=crush?GOLD_CRUSH:GOLD_FILM;
+    const titleIn=SOLO_MS.titleIn,actionLead=titleIn+(crush?GOLD_CRUSH_MS:GOLD_FILM_MS);
     // the landing shot opens with the victim dropping in from the top of the
-    // frame (arcade Batting Bear 193.5-194.1 s): `fallAt` → landAt
-    const launchAt=actionLead,fallAt=launchAt+LAUNCH_MS.gold,landAt=fallAt+SOLO_MS.fall;
+    // frame (arcade Batting Bear 193.5-194.1 s): `fallAt` → landAt. A crush
+    // has no flight: it lies where it was pinned (landAt = the burst's end).
+    const launchAt=actionLead,fallAt=crush?null:launchAt+LAUNCH_MS.gold,landAt=crush?launchAt:fallAt+SOLO_MS.fall;
     const R=revivePlan(event,landAt+SOLO_MS.land,null);
     const returnAt=R.returnAt,reviveAt=R.reviveAt,poseAt=R.poseAt,bannerAt=R.bannerAt,finish=returnAt+SOLO_MS.ret;
     const victoryStart=event.finished?landAt+SOLO_MS.koHold:Infinity;
-    return Object.freeze({solo:true,gold:true,goldWave:gf.wave,goldName:gf.name,strike:'gold',launch:'blast',
+    return Object.freeze({solo:true,gold:true,goldWave:gf.wave,goldName:gf.name,goldBeats:beats,goldEnding:crush?'crush':null,strike:'gold',launch:'blast',
       hitStop:130,attack,contact:0,windup:0,cutAt:0,fireStart:0,lungeAt:0,
       miracleLead:0,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,
       launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,poseAt,bannerAt,
@@ -609,7 +621,10 @@ const PUSH_BACK=.55;
 function victimBlows(timing){
   if(!timing?.solo)return [];
   const out=[];
-  if(timing.gold){let a=timing.titleIn;for(const [nm,d] of GOLD_FILM){if(nm==='hit'||nm==='cross')out.push(a+Math.round(d*.25));a+=d;}}
+  if(timing.gold){let a=timing.titleIn;for(const [nm,d] of timing.goldBeats||GOLD_FILM){
+    if(nm==='hit'||nm==='cross')out.push(a+Math.round(d*.25));
+    if(nm==='pound')for(let i=0;i<STOMP.count;i++)out.push(a+STOMP.first+i*STOMP.every);
+    a+=d;}}
   else if(timing.miracle)out.push(timing.launchAt);
   else{
     out.push((timing.actionLead||0)+(timing.contact||0));
@@ -640,8 +655,9 @@ function victimReaction(event,elapsed,nativeMs){
   }else if(timing.gold&&t<timing.launchAt){
     // the Gold art: braced as the art comes at it, reeling under each volley
     let a=timing.titleIn;
-    for(const [nm,d] of GOLD_FILM){
-      if(t<a+d){if(nm==='cower')pose='brace';else if(nm==='hit'||nm==='cross')pose=t<a+d*.25?'brace':'stagger';break;}
+    for(const [nm,d] of timing.goldBeats||GOLD_FILM){
+      if(t<a+d){if(nm==='cower')pose='brace';else if(nm==='hit'||nm==='cross')pose=t<a+d*.25?'brace':'stagger';
+        else if(nm==='pound'||nm==='burst')pose='down';break;}
       a+=d;}
   }else if(timing.miracle&&t<timing.launchAt){
     // under the phenomenon's sky it braces, looking up at what is coming
@@ -673,7 +689,7 @@ function shot(event,elapsed,nativeMs){
     return Object.freeze({name:'mirAfter',beat:'LAUNCH',shot:'mirAfter',pose:POSES.wide,phase:'after',
       local:t-timing.launchAt-MIRACLE_BLAST_MS,progress:0,timing,accent:miracle(event.miracleName)?.accent||'gold',solo:true});
   if(timing.gold&&t>=timing.titleIn&&t<timing.launchAt){
-    const ph=goldPhase(t-timing.titleIn);
+    const ph=goldPhase(t-timing.titleIn,timing.goldBeats);
     const name='gold'+ph.name[0].toUpperCase()+ph.name.slice(1);
     return Object.freeze({name,beat:'GOLDART',shot:name,pose:POSES.wide,phase:ph.name,
       local:ph.local,progress:ph.k,timing,accent:'gold',solo:true});
@@ -697,6 +713,7 @@ function shot(event,elapsed,nativeMs){
       comboPhase(t,timing)?['COMBO','combo'+comboPhase(t,timing).name[0].toUpperCase()+comboPhase(t,timing).name.slice(1)]:
       t<timing.launchAt?['CONTACT','contact']:
       timing.poseAt!=null&&t>=timing.poseAt&&t<timing.returnAt?['IMPACT','pose']:
+      timing.goldEnding==='crush'&&t<timing.returnAt?['IMPACT','crater']:
       timing.ending==='quake'?(t<timing.dreadAt?['IMPACT','quake']:t<timing.landAt?['IMPACT','dread']:t<timing.watchAt?['IMPACT','quake']:t<timing.returnAt?['IMPACT','watch']:['REACTION','returnWide']):
       timing.ending==='pose'?(t<timing.returnAt?['IMPACT','pose']:['REACTION','returnWide']):
       timing.through&&t<timing.returnAt?['LAUNCH','launch']:
@@ -745,6 +762,15 @@ function soloView(event,elapsed,nativeMs){
   if((t>=(timing.miracleAt||0)&&t<(timing.miracleAt||0)+timing.miracleLead)||t>=Math.min(timing.finish,timing.victoryStart))return none;
   if(timing.miracle&&t>=timing.titleIn&&t<timing.launchAt)return phenomenonView(event,t,timing);
   if(timing.gold&&t>=timing.titleIn&&t<timing.launchAt)return goldView(event,t,timing);
+  if(timing.goldEnding==='crush'&&t>=timing.landAt&&t<timing.returnAt){
+    // the crater: it lies on its back where it was pinned, smoke still rising
+    // from the burst, the cracked ground round it (arcade 70.2-70.7 s and on)
+    const bs=timing.landAt-GOLD_CRUSH[GOLD_CRUSH.length-1][1];
+    return Object.freeze({...none,active:true,strike:'gold',showAttacker:false,showDefender:true,
+      launch:Object.freeze({u:1,landed:true,y:0,drift:0,spin:0,axis:'x',yaw:0,down:1,rising:0}),
+      crash:Object.freeze({age:t-bs,far:0,side:0,rocks:false}),dread:Object.freeze({k:1,crack:1,rumble:0}),
+      skyKind:'red',redSky:0});
+  }
   if(timing.barrage&&t>=timing.barrageAt&&t<timing.launchAt){
     // the band covers the screen; the fighters hold off screen behind it
     const L=t-timing.barrageAt;
@@ -830,7 +856,7 @@ function soloView(event,elapsed,nativeMs){
   const skyEnd=timing.crashAt??timing.landAt;
   const redSky=(superM||timing.miracle||timing.gold&&event.superMiracle)&&t>=contactAt&&t<skyEnd?1:
     t<timing.launchAt?0:t<skyEnd?ease(clamp((t-timing.launchAt)/(timing.through?100:250),0,1)):
-    crashing?0:1-ease(clamp((t-timing.landAt)/(timing.through?THROUGH_MS.redFade:SOLO_MS.redFade),0,1));
+    crashing||timing.goldEnding==='crush'?0:1-ease(clamp((t-timing.landAt)/(timing.through?THROUGH_MS.redFade:SOLO_MS.redFade),0,1));
   const away=event.attacker===0?1:-1;
   // The victim, as in the reference: blown AWAY from the lens, entering the
   // top of the frame already upside-down and dropping into the distance.
@@ -906,7 +932,7 @@ function soloView(event,elapsed,nativeMs){
       // (the arcade never shows the get-up: a Resurrection cuts away to the attacker)
       const rising=0;void downFor;void getUp;
       // (after the one-shot throw it lies where it came down, after a short skid)
-      const far=timing.through?THROUGH_MS.far+THROUGH_MS.skid*ease(clamp(age/260,0,1)):L;
+      const far=timing.goldEnding==='crush'?0:timing.through?THROUGH_MS.far+THROUGH_MS.skid*ease(clamp(age/260,0,1)):L;
       launch=Object.freeze({u:1,landed:true,y:bounce,drift:away*far,spin:0,axis:'x',yaw:0,
         down:event.knockout?1:1-rising,rising});
     }
@@ -1121,8 +1147,9 @@ function tally(event,timing){
   const contactAt=(timing?.actionLead||0)+(timing?.contact||0)+20,land=(timing?.landAt||0)-160;
   let windows;
   if(timing?.gold){
-    let a=timing.titleIn;const at={};for(const [nm,d] of GOLD_FILM){at[nm]=[a,a+d];a+=d;}
-    windows=[[at.hit[0]+40,at.hit[1]-80],[at.cross[0]+200,land]];
+    let a=timing.titleIn;const at={};for(const [nm,d] of timing.goldBeats||GOLD_FILM){at[nm]=[a,a+d];a+=d;}
+    windows=at.pound?[[at.hit[0]+40,at.hit[1]-80],[at.pound[0]+STOMP.first,at.pound[1]-200]]:
+      [[at.hit[0]+40,at.hit[1]-80],[at.cross[0]+200,land]];
   }else if(timing?.miracle)windows=[[timing.launchAt+80,timing.launchAt+MIRACLE_BLAST_MS-100]];
   else if(timing?.barrage)windows=[[contactAt,timing.barrageAt-40],[timing.launchAt+20,land]];
   else if(timing?.combo){
@@ -1154,25 +1181,36 @@ function tally(event,timing){
 const spanK=(k,a,b)=>clamp((k-a)/(b-a),0,1);
 function goldView(event,t,timing){
   const span=spanK;
-  const ph=goldPhase(t-timing.titleIn),k=ph.k,L=ph.local,n=ph.name;
+  const ph=goldPhase(t-timing.titleIn,timing.goldBeats),k=ph.k,L=ph.local,n=ph.name;
   const cut=L<60?1-L/60:0;
-  const onA=n==='splash'||n==='gold'||n==='power'||n==='roar';
+  const onA=n==='splash'||n==='gold'||n==='power'||n==='roar'||n==='pound';
+  // the pound: ms since the last stomp landed (null before the first)
+  let stomp=null,stompN=0;
+  if(n==='pound'&&L>=STOMP.first){stompN=Math.min(STOMP.count,1+Math.floor((L-STOMP.first)/STOMP.every));
+    stomp=L-STOMP.first-(stompN-1)*STOMP.every;}
   const flash=n==='splash'?Math.max(L<50?1:0,ease((k-.85)/.15)):
     n==='gold'?Math.max(.8*cut,ease((k-.9)/.1)):
     n==='hit'?Math.max(cut,L>40&&L<120?.85:0):
-    n==='cross'?(k>.42&&k<.52?1:.8*cut):.7*cut;
+    n==='cross'?(k>.42&&k<.52?1:.8*cut):n==='pound'?(L<STOMP.first?.7*cut:0):n==='burst'?(L<90?.9:0):.7*cut;
   return Object.freeze({active:true,phenomenon:false,
-    gold:Object.freeze({wave:timing.goldWave,phase:n,k,local:L,t:t-timing.titleIn}),
-    showAttacker:onA,showDefender:n==='cower'||n==='hit'||n==='cross',
+    gold:Object.freeze({wave:timing.goldWave,phase:n,k,local:L,t:t-timing.titleIn,stomp,stompN,
+      ending:timing.goldEnding}),
+    // each stomp throws a dust burst round the boulder; the burst blows it apart
+    engulf:stomp!=null&&stomp<ENGULF_MS?stomp:null,
+    crash:n==='burst'?Object.freeze({age:L,far:0,side:0,rocks:false}):null,
+    dread:n==='burst'?Object.freeze({k:1,crack:ease(clamp(L/220,0,1)),rumble:0}):null,
+    showAttacker:onA,showDefender:n==='cower'||n==='hit'||n==='cross'||n==='pound'||n==='burst',
     roar:n==='splash'?ease(L/250):n==='gold'?.35:n==='power'?ease(span(k,.45,.7)):n==='roar'?ease(L/200):0,
     aura:onA?1:0,
     // energy gathering at the front of the body (paws, antlers, jaws)
     orbs:n==='power'?ease(span(k,.1,.8)):0,
     flinch:n==='hit'?ease(L/120)*(1-ease(span(k,.6,1))):n==='cross'?ease(span(k,.45,.6)):0,
+    // pinned under the boulder: lying where it stood
+    launch:n==='pound'||n==='burst'?Object.freeze({u:1,landed:true,y:0,drift:0,spin:0,axis:'x',yaw:0,down:1,rising:0}):null,
     lookUp:0,stage:null,redSky:0,skyKind:'red',flash,fire:0,glint:0,burst:0,streak:0,slash:0,
     impact:n==='hit'?Math.max(0,1-L/700):0,lunge:0,
-    shake:(n==='hit'&&L<300)||(n==='cross'&&k>.45&&k<.75)?.6*Math.sin(L*.25):0,
-    launch:null,pops:0,strike:'gold',contact:0,ring:n==='hit'?Math.min(1,L/420):0,star:0,xslash:0,slam:0,tilt:0,blast:0});
+    shake:(n==='hit'&&L<300)||(n==='cross'&&k>.45&&k<.75)?.6*Math.sin(L*.25):stomp!=null&&stomp<180?.7*Math.sin(stomp*.3)*(1-stomp/180):n==='burst'&&L<400?1.1*Math.sin(L*.2)*(1-L/400):0,
+    pops:0,strike:'gold',contact:0,ring:n==='hit'?Math.min(1,L/420):0,star:0,xslash:0,slam:0,tilt:0,blast:0});
 }
 // Per-frame staging of a Miracle film's phenomenon beats (titleIn→launchAt).
 function phenomenonView(event,t,timing){
@@ -1229,7 +1267,7 @@ function camera(event,elapsed,nativeMs){
       // 22.73 s, 43.43 s, 84.43 s, 121.90 s)
       const k=ease(clamp((beat.local-(T.titleIn-CLASH_MS.intro))/CLASH_MS.intro,0,1));
       x=attackerX+facing*(4.4-.5*k)*Hc;y=.75*H;z=(3.2-.35*k)*Hc;targetX=attackerX+facing*.4*H;targetY=.85*H;zoom=1;}
-    else if(beat.beat==='GOLDART'){
+    else if(beat.beat==='GOLDART'||beat.shot==='crater'){
       const away=event.attacker===0?1:-1,k=beat.progress;let lunge=0;
       if(beat.shot==='goldSplash'){x=attackerX+facing*5.4*Hc;y=.62*H;z=2.4*Hc;targetX=attackerX;targetY=1.2*H;}
       else if(beat.shot==='goldGold'){
@@ -1245,6 +1283,12 @@ function camera(event,elapsed,nativeMs){
         const away2=event.attacker===0?1:-1,head={moose:1.45,shark:.85}[event.defenderId]??.95;
         if(beat.local<530){x=defenderX-away2*3.0*Hd;y=.45*Hd;z=2.2*Hd;targetX=defenderX;targetY=head*Hd;}
         else{const q=ease((beat.local-530)/400);x=defenderX-away2*(2.6+.8*q)*Hd;y=(5.2+1.2*q)*Hd;z=(3.2+.6*q)*Hd;targetX=defenderX;targetY=.2*Hd;}
+      }else if(beat.shot==='goldPound'||beat.shot==='goldBurst'||beat.shot==='crater'){
+        // from high above at 3/4, the boulder on the victim and the golden
+        // attacker on top (arcade 64.7-70.2 s)
+        const away2=event.attacker===0?1:-1;
+        // (wide enough to hold the golden attacker standing on the boulder)
+        x=defenderX-away2*5.0*Hd;y=8.8*Hd;z=7.4*Hd;targetX=defenderX;targetY=1.3*Hd;
       }else if(beat.shot==='goldHit'||beat.shot==='goldCross'){
         // the victim from in front, a touch high, room above it
         x=defenderX-away*5.2*Hd;y=1.3*Hd;z=3.2*Hd;targetX=defenderX;targetY=1.1*Hd;
@@ -1677,5 +1721,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows});
 });
