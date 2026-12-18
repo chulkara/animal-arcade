@@ -439,7 +439,18 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
                     `float arkRim=pow(1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0),3.2);
                     gl_FragColor.rgb+=uAuraColor*arkRim*uAura*0.85;
                     #include <dithering_fragment>`);
+                  // ── impact ripple ── the coat shiver rides this same single
+                  // injection (a second onBeforeCompile chain would break the
+                  // inject-once rule); offset after the skin is applied.
+                  const R=window.NoahsImpactRipple;
+                  if(R&&m.userData.arkShiv&&shader.vertexShader.includes('#include <skinning_vertex>')){
+                    shader.uniforms.uShiv=m.userData.arkShiv;shader.uniforms.uShivK=m.userData.arkShivK;
+                    shader.vertexShader=R.SHIVER_PARS+shader.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\n'+R.SHIVER_VERTEX);
+                  }
+                  // ── /impact ripple ──
                 };
+                // ── impact ripple ── (uniforms made with the aura's, once per material)
+                if(window.NoahsImpactRipple){m.userData.arkShiv={value:new THREE.Vector4(0,0,0,-1)};m.userData.arkShivK={value:new THREE.Vector3(1,1,0)};}
                 m.customProgramCacheKey=()=>'ark-aura';
                 m.needsUpdate=true;
               }
@@ -3260,6 +3271,93 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       filmCamera.lookAt(cameraLook);
     }
   }
+  // ── impact ripple ── (impact-ripple-core.js; forest-arena.js patches the
+  // foliage). Grass bends away from a shockwave ring at every blow, landing,
+  // quake eruption, crush stomp and far crash; the struck coat shivers from
+  // the contact. Fired off the film clock (victimBlows / thumpAt / landAt),
+  // so damage, rules and timings are untouched. Off under reduced motion and
+  // with window.__arkNoRipple; window.__arkRippleTest(x,z,strength) fires one
+  // by hand; window.__arkRippleTime (s) pins the ripple clock for stills.
+  const RIP=window.NoahsImpactRipple,ripQ=RIP?.createQueue();
+  const ripEpoch=performance.now();let ripSeen=null;
+  const rippleOff=()=>reduced()||Boolean(window.__arkNoRipple);
+  const rippleClock=()=>Number.isFinite(window.__arkRippleTime)?window.__arkRippleTime:(performance.now()-ripEpoch)/1000;
+  function rippleImpact(x,z,kind,scale=1){
+    if(!RIP||rippleOff())return;
+    RIP.add(ripQ,{x,z,strength:RIP.strengthOf(kind,scale),t:rippleClock()});
+  }
+  function rippleShiver(actor,point){
+    if(!RIP||!actor||!point||rippleOff())return;
+    actor.ripShiver={p:point.clone(),t:rippleClock()};
+  }
+  function victimPoint(d){
+    const b=d?.joint?.get('RigChest')||d?.joint?.get('RigSpine2')||d?.joint?.get('RigPelvis')||d?.pivot;
+    return b?b.getWorldPosition(new THREE.Vector3()):null;
+  }
+  function rippleTick(){
+    if(!RIP||!THREE)return;
+    const off=rippleOff(),t=rippleClock(),U=RIP.foliageUniforms();
+    if(off){RIP.clear(ripQ);for(const a of actors)if(a)a.ripShiver=null;}
+    const ev=sequence?.event;
+    if(!off&&ev){
+      if(ripSeen?.seq!==sequence){
+        let blows=[],timing=null;
+        try{timing=cinematics.duration(ev,nativeLength(ev));blows=cinematics.victimBlows?.(timing)||[];}catch{}
+        // the crush's stomps (cinematics GOLD_CRUSH pound beat)
+        let pound=null;
+        if(timing?.gold&&timing.goldBeats){let a=timing.titleIn;for(const [nm,d] of timing.goldBeats){if(nm==='pound')pound=[a,a+d];a+=d;}}
+        ripSeen={seq:sequence,last:sequence.elapsed,blows,timing,pound,thump:sequence.thumpAt};
+      }
+      const R0=ripSeen,cur=sequence.elapsed,tm=R0.timing,d=actors[ev.defender];
+      if(cur<R0.last)R0.last=cur;   // a replay rewound the film
+      for(const b of R0.blows){
+        if(!(b>R0.last&&b<=cur))continue;
+        const land=tm&&b===tm.landAt;
+        if(land&&tm.crashAt!=null)continue;   // the crash itself is fired below
+        const p=victimPoint(d);if(!p)continue;
+        const kind=land?(tm.ending==='quake'?'quake':'landing'):R0.pound&&b>=R0.pound[0]&&b<R0.pound[1]?'stomp':'blow';
+        rippleImpact(p.x,p.z,kind);
+        if(!land)rippleShiver(d,sequence.contactPoint&&cur-b<120?sequence.contactPoint:p);
+      }
+      // the far crash: the rocks blow apart where the victim hits them
+      if(tm?.crashAt!=null&&tm.landAt>R0.last&&tm.landAt<=cur&&crashFx?.group){
+        const c=crashFx.group.getWorldPosition(new THREE.Vector3());rippleImpact(c.x,c.z,'crash');
+      }
+      // landings, slams and the pose drop (every dirt thump)
+      if(sequence.thumpAt!=null&&sequence.thumpAt!==R0.thump){
+        R0.thump=sequence.thumpAt;
+        // thumpX is a pivot's x (layout space): fire under whichever animal is there
+        if(!sequence.noDirt||!sequence.solo){const x=sequence.thumpX??0;let who=null,bd=Infinity;
+          for(const a of actors){if(!a)continue;const dd=Math.abs(a.pivot.position.x-x);if(dd<bd){bd=dd;who=a;}}
+          const p=who?.pivot.getWorldPosition(new THREE.Vector3());if(p)rippleImpact(p.x,p.z,'landing');}
+      }
+      R0.last=cur;
+    }
+    if(U){U.uRipTime.value=t;U.uWind.value=off?0:1;RIP.pack(ripQ,t,U.uRip.value);}
+    // the coat shiver: per material (a mirror match shares one coat, so a
+    // material set by the struck actor this frame is not switched off again)
+    const set=new Set();
+    for(const a of actors){
+      if(!a?.tintMats)continue;
+      const sv=a.ripShiver,age=sv?t-sv.t:-1;
+      if(!sv||age<0||age>=RIP.SHIVER.life){a.ripShiver=null;continue;}
+      const mesh=a.ripMesh||(a.ripMesh=(()=>{let f=null;a.model.traverse(o=>{if(!f&&o.isSkinnedMesh&&o.name!=='ArkInk'&&o.name!=='ArkGlow'&&o.name!=='MouthBag')f=o;});return f;})());
+      const ws=mesh?Math.abs(mesh.getWorldScale(new THREE.Vector3()).x)||1:1;
+      const size=(cinematics.SOLO_SCALE?.[a.id]||1)*(layout?.scale?.x||1);
+      for(const m of a.tintMats){if(!m.userData.arkShiv)continue;set.add(m);
+        m.userData.arkShiv.value.set(sv.p.x,sv.p.y,sv.p.z,age);m.userData.arkShivK.value.set(size,1/ws,1);}
+    }
+    for(const a of actors)for(const m of a?.tintMats||[])if(m.userData.arkShivK&&!set.has(m))m.userData.arkShivK.value.z=0;
+  }
+  window.__arkRippleTest=(x=0,z=-5,strength=1)=>{
+    if(!RIP)return false;
+    RIP.add(ripQ,{x:Number(x)||0,z:Number(z)||0,strength:Number(strength)||1,t:rippleClock()});
+    // a coat shiver on whichever animal is nearest the impact
+    let best=null,bd=Infinity;for(const a of actors){const p=victimPoint(a);if(!p)continue;const dd=Math.hypot(p.x-x,p.z-z);if(dd<bd){bd=dd;best=a;}}
+    if(best&&bd<3){const p=victimPoint(best);p.x+=(x-p.x)*.5;p.z+=(z-p.z)*.5;best.ripShiver={p,t:rippleClock()};}
+    return true;
+  };
+  // ── /impact ripple ──
   function frame(time){
     running=0;
     if(screen()!=='BATTLE_PLAY'||document.hidden||!renderer||!scene)return;
@@ -3298,6 +3396,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // howl joints at this point. Ground those final posed hind feet now.
     if(winner?.id==='bear'&&sequence.finished)winner.groundHindFeet();
     applyCamera(dt);
+    rippleTick();   // ── impact ripple ──
     paintSolo(time);
     paintEffects();
     paintFocusLight();
