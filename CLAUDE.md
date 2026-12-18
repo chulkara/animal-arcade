@@ -988,6 +988,20 @@ only the boss resurrected. Ours was 5.4 / 4.7 / 4.2 with Gold arts on 29% of hit
 - `scripts/pace-sim.cjs [aim50|skilled|all] [runs] [seed]`: 3.0 / 3.5 / 5.0 rounds per bout;
   Gold arts ~15% of a skilled player's hits, 0 by the CPU; skilled clear ~48%, aim50 ~60%.
 
+- RIGID VICTIMS (2026-12-18; user: "the flailing and discombobulation is abysmal"; refs
+  b3bxmwXJmkw, OOwmlvMGHi4, pbzFslAMQBY, docs/arcade-shot-log.md "victims never flail"):
+  the arcade never animates a victim's limbs. Clips rekeyed (tools/blender/reactions.py, same
+  names): Brace = held low cower looking up; Recoil = squash low under the blow, held; Stagger =
+  held flinch-cower (no film uses 'stagger' any more); Splay = ONE rigid pose (Bear belly-up,
+  paws raised and bent, head back; Moose legs folded to the belly, neck arched); Down = lying
+  still. Film: `LAUNCH_TURN`/`rigidTurn` - every flight turns as one body at <= ~115 deg/s,
+  no yaw spins, no tuck blend (`tumble` -> `splay`); `HELD_POSES` stand the flinch/twitch/
+  look-up layers down; `FLIGHT_CAM` frames the airborne victim small from below with a 3D sun
+  disc (`paintFlightSun`) and DOM `.ark-flight` speed lines + lens ring. Shark: T TAIL LASH is
+  a back flip that lands its tail on the victim (body centre placed past the victim), P/S
+  open on a held surge-and-gape showcase; a thrown shark's swim clip and body wave freeze.
+  The loader fetches packed clips with cache:'no-cache' (rekeyed clips keep their names).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

@@ -572,7 +572,11 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
   let prev=null,up=0,left=false;
   for(let t=T[m].launchAt;t<(T[m].crashAt??T[m].landAt);t+=10){
    const sp=director.soloView(mk(m),t,3000).launch.spin;
-   if(prev!==null)assert.ok((sp-prev)*(m==='P'?1:-1)>=-1e-9,m+' rolls monotonically');
+   // (2026-12-18: a slow rigid drift: from belly-up for a high throw, from
+   // upright for a low one; one way, never faster than LAUNCH_TURN.rate)
+   const dir=m==='P'||T[m].through?1:-1;
+   if(prev!==null)assert.ok((sp-prev)*dir>=-1e-9,m+' rolls monotonically');
+   if(prev!==null)assert.ok(Math.abs(sp-prev)<=director.LAUNCH_TURN.rate*.010+1e-9,m+' turns slowly');
    const r=((sp%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
    const near=r<.15||r>2*Math.PI-.15;
    if(!near)left=true;else if(left)up++;
@@ -675,7 +679,7 @@ test('the Bear Guts combo (arcade Nadare Breaker): knock-up, sky, gather, second
   assert.ok(v(at('up',C.up-10)).launch.y>1.5);
   assert.ok(v(at('sky',C.sky-10)).launch.y>v(at('sky',10)).launch.y);
   assert.equal(v(at('sky',100)).showAttacker,false);
-  assert.ok(v(at('sky',100)).streak>.9,'speed lines in the sky');
+  assert.ok(v(at('sky',100)).flight>.9,'small against the sky in its own speed lines');
   assert.equal(v(at('gather',100)).showDefender,false);
   assert.ok(v(at('gather',600)).fire>.9,'gathers in the fire void');
   // drops in onto the second blow, then flies off away from the attacker
@@ -791,10 +795,11 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
  const seq=e=>{const t=director.duration(e,3000),out=[];let last;for(let ms=0;ms<t.total;ms+=20){const p=director.victimReaction(e,ms,3000).pose;if(p!==last){out.push(p);last=p;}}return out.filter(Boolean);};
  // Bear Technique (launcher + quake): braced alone, flung up, flung again
- assert.deepEqual(seq(mk('bear','T')),['brace','brace','stagger','splay','splay','brace']);
+ assert.deepEqual(seq(mk('bear','T')),['brace','brace','recoil','splay','splay','brace']);
  // (every film opens on the loser shying after the plates meet: the first 'brace')
- // Bear Special (rush + pose ending): staggers, then flung
- assert.deepEqual(seq(mk('bear','S')),['brace','stagger','splay']);
+ // Bear Special (rush + pose ending): squashed under each blow, cowering
+ // between them, then flung (never a stagger: 2026-12-18 reference pass)
+ assert.deepEqual(seq(mk('bear','S')),['brace','recoil','brace','recoil','brace','splay']);
  // Bear Power (single strike): flung, then lies on the landing
  assert.deepEqual(seq(mk('bear','P')),['brace','splay','down']);
  // Moose Special (passes): braced under the dive, flung, lies
@@ -835,7 +840,7 @@ test('the throw and the landing are ONE shot: over the lens, down far off, red t
  const g={...mk('P'),special:true,goldChange:true},G=director.duration(g,3000);
  if(G.gold){let a=G.titleIn,at={};for(const [n,d] of director.GOLD_FILM){at[n]=a;a+=d;}
   assert.equal(director.victimReaction(g,at.hit+50,3000).pose,'brace');
-  assert.equal(director.victimReaction(g,at.hit+600,3000).pose,'stagger');}
+  assert.equal(director.victimReaction(g,at.hit+600,3000).pose,'recoil');}
 });
 
 test('the victim shot runs on into the blow: the attacker enters it and drives the victim back (arcade 89.10-91.13 s)',()=>{

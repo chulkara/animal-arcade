@@ -43,15 +43,16 @@ test('shark poses are smooth, bounded and settle back to rest',()=>{
         assert.ok(Number.isFinite(pose[k]));
         // no frame-to-frame pops (yaw/roll spins and the tail whip are fast
         // but continuous: under ~half a 60 fps frame's worth of turn per 10 ms)
-        const limit=k==='clipTime'?.06:k==='yaw'||k==='roll'||k==='bend'||k==='tail'?.3:.12;
+        const limit=k==='clipTime'?.06:k==='yaw'||k==='roll'||k==='pitch'||k==='bend'||k==='tail'?.3:.12;
         assert.ok(Math.abs(pose[k]-prev[k])<=limit,`${code} ${k} jumps at ${t}ms`);
       }
       assert.ok(pose.lift>=-.6&&pose.lift<=1.6,'never through the floor or out of frame');
       prev=pose;
     }
     const last=shark.sampleMove(code,end).pose;
-    for(const k of ['travel','lift','pitch','bend','tail','jaw','headYaw'])assert.equal(last[k],0,code+' ends at rest: '+k);
-    // full turns end facing the victim again
+    for(const k of ['travel','lift','bend','tail','jaw','headYaw'])assert.equal(last[k],0,code+' ends at rest: '+k);
+    // full turns (yaw, roll, the Tail lash's pitch flip) end level, facing the victim again
+    assert.ok(Math.abs(Math.sin(last.pitch))<1e-9&&Math.abs(Math.cos(last.pitch)-1)<1e-9);
     assert.ok(Math.abs(Math.sin(last.yaw))<1e-9&&Math.abs(Math.cos(last.yaw)-1)<1e-9);
     assert.ok(Math.abs(Math.sin(last.roll))<1e-9&&Math.abs(Math.cos(last.roll)-1)<1e-9);
     // clip scrub only moves forward (jaws never un-snap), except the Frenzy,
@@ -68,8 +69,38 @@ test('the bite clips snap shut on the contact beat',()=>{
   // Breach: high and nose-up before the blow, crashing down nose-first on it
   const top=shark.sampleMove('Power',1050).pose,hit=shark.sampleMove('Power',shark.CONTACT.P).pose;
   assert.ok(top.lift>1.2&&top.pitch>.4);assert.ok(hit.pitch<-.4&&hit.lift<top.lift);
-  // Tail lash: the tail leads (body turned past 90°) when it lands
-  assert.ok(shark.sampleMove('Technique',shark.CONTACT.T).pose.yaw>Math.PI/2);
+});
+
+test('tail lash somersaults over the victim and brings its tail down on the contact',()=>{
+  // arcade Tail Slug: a back flip (nose up and over) through a full turn
+  let turned=0,prev=0,minLift=0;
+  for(let t=5;t<=shark.CONTACT.T;t+=5){
+    const p=shark.sampleMove('Technique',t).pose;turned+=Math.abs(p.pitch-prev);prev=p.pitch;
+    if(t<350)minLift=Math.min(minLift,p.lift);
+  }
+  assert.ok(turned>300*Math.PI/180,'pitches through '+(turned*180/Math.PI).toFixed(0)+'° before contact');
+  assert.ok(minLift<-.2,'charges in low before the flip');
+  // nose up = tail DOWN at the contact, high over the victim
+  const hit=shark.sampleMove('Technique',shark.CONTACT.T).pose;
+  assert.ok(Math.sin(hit.pitch)>.5&&Math.cos(hit.pitch)>0,'tail down at contact');
+  assert.ok(hit.lift>.5);
+  // inverted at the top of the arc, above the victim's head
+  const top=shark.sampleMove('Technique',500).pose;
+  assert.ok(Math.cos(top.pitch)<-.9&&top.lift>.9);
+});
+
+test('breach strike and frenzy open on a held showcase: surge, hang back, jaws wide, then the snap',()=>{
+  for(const [code,m] of [['Power','P'],['Special','S']]){
+    const c=shark.CONTACT[m];let surge=-1,back=1,jaw=0;
+    for(let t=0;t<c;t+=10){const p=shark.sampleMove(code,t).pose;
+      if(t<350)surge=Math.max(surge,p.travel);
+      if(t>=350&&t<c-300){back=Math.min(back,p.travel);jaw=Math.max(jaw,p.jaw);}}
+    assert.ok(surge>.25&&back<-.15,code+' surges forward, then hangs back');
+    assert.ok(jaw>.6,code+' jaws gape on the wind-up');
+    // decisive: the extra gape is gone by the contact key, within ~100 ms
+    assert.equal(shark.sampleMove(code,c).pose.jaw,0);
+    assert.ok(shark.sampleMove(code,c-100).pose.jaw>.5,code+' snaps late, not a slow close');
+  }
 });
 
 test('reduced motion: shark stays at rest and at its plain hover height',()=>{

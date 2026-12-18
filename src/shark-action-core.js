@@ -7,6 +7,7 @@
  * snap exactly on the authored beats, and adds whole-body staging:
  *   travel  m forward along its facing     lift  m up (on top of the hover)
  *   pitch   rad, + nose up                 yaw   rad, + turn to its own left
+ *           (pitch may run through full turns: the Tail lash flips once)
  *   roll    rad about its length           bend  rad, S-curve through the body
  *   tail    rad, extra tail-fin whip       jaw   0..1 extra jaw opening
  *   headYaw rad                            clipTime  s into the move's clip
@@ -25,46 +26,69 @@ const TAU=Math.PI*2;
 const HOVER=.9,BOB=.06,BOB_HZ=.32;
 // clip: which of the model's clips the move scrubs (loaded under these keys).
 const MOVES=Object.freeze({
- // Coils back with the jaws gaping, then rams forward and snaps shut.
+ // Big, readable silhouettes (arcade Great White Shark, OOwmlvMGHi4): every
+ // strike is one long arc with the body bent as a single S (bend one way,
+ // tail the other), the jaws held wide on the wind-up and SNAPPED shut on
+ // the contact key (extra jaw drops to 0 within ~90 ms while the clip's own
+ // bite closes), and no back-and-forth jitter between the keys.
+ // Ramming bite: a long coil back with the jaws gaping, a beat held wide,
+ // then the whole body drives forward and the jaws slam on contact.
  Guts:Object.freeze({label:'Ramming bite',clip:'bite1',contact:840,frames:Object.freeze([
   key(0),
-  key(300,{travel:-.16,pitch:-.05,bend:.22,tail:.28,clipTime:.22}),
-  key(640,{travel:-.24,pitch:.10,bend:-.18,tail:-.2,jaw:.2,clipTime:.42}),
-  key(840,{travel:.55,pitch:-.05,bend:.05,tail:-.42,clipTime:.62}),
-  key(1060,{travel:.46,pitch:-.02,tail:.15,clipTime:.80}),
+  key(300,{travel:-.32,lift:.06,pitch:.10,bend:.42,tail:-.38,jaw:.15,clipTime:.22}),
+  key(640,{travel:-.40,lift:.10,pitch:.16,bend:.30,tail:-.30,jaw:.50,clipTime:.40}),
+  key(760,{travel:.18,lift:.04,pitch:-.02,bend:-.12,tail:.30,jaw:.50,clipTime:.44}),
+  key(840,{travel:.85,pitch:-.12,bend:-.30,tail:.55,clipTime:.62}),
+  key(1060,{travel:.62,pitch:-.05,bend:.12,tail:-.18,clipTime:.80}),
   key(1450,{clipTime:1.04})
  ])}),
- // Spins on the spot so the tail leads, and whips the caudal fin through the
- // victim, then completes the turn back to facing it.
+ // Tail lash (arcade Tail Slug, 40.5-42.25 s): hovers and gathers, charges
+ // in low, then SOMERSAULTS up over the victim nose-first (a back flip,
+ // pitch climbing through a full turn while the body arcs over its head)
+ // and, past the top, brings its TAIL DOWN onto it on the contact; a
+ // second, smaller slam, then it curls round level again. Pitch ends at a
+ // full turn (2π = level).
  Technique:Object.freeze({label:'Tail lash',clip:'swimFast',contact:700,frames:Object.freeze([
   key(0),
-  key(330,{yaw:1.25,roll:-.18,bend:.55,tail:.45,travel:.05,clipTime:.30}),
-  key(580,{yaw:2.70,roll:-.10,bend:.75,tail:.95,travel:.18,clipTime:.60}),
-  key(700,{yaw:3.30,roll:.16,bend:-.85,tail:-1.15,travel:.26,clipTime:.75}),
-  key(960,{yaw:4.70,roll:.08,bend:-.30,tail:-.35,travel:.18,clipTime:1.10}),
-  key(1300,{yaw:TAU,clipTime:1.56})
+  key(140,{travel:-.12,lift:.05,pitch:.06,bend:.30,tail:-.30,clipTime:.14}),
+  key(260,{travel:.28,lift:-.28,pitch:-.14,bend:-.22,tail:.40,clipTime:.34}),
+  key(400,{travel:.55,lift:.78,pitch:1.00,bend:.28,tail:-.35,clipTime:.52}),
+  key(500,{travel:.78,lift:1.30,pitch:3.05,bend:.40,tail:-.20,clipTime:.68}),
+  key(600,{travel:.95,lift:1.42,pitch:5.10,bend:.25,tail:.20,clipTime:.84}),
+  key(700,{travel:1.05,lift:.85,pitch:7.15,bend:-.35,tail:.85,clipTime:1.00}),
+  key(770,{travel:1.07,lift:.72,pitch:7.40,bend:-.20,tail:.35,clipTime:1.08}),
+  key(870,{travel:1.00,lift:.85,pitch:6.95,bend:.30,tail:-.45,clipTime:1.20}),
+  key(960,{travel:.95,lift:.78,pitch:7.30,bend:-.30,tail:.60,clipTime:1.30}),
+  key(1300,{pitch:TAU,clipTime:1.56})
  ])}),
- // Dives to the floor, breaches nose-up with the jaws wide, then crashes down
- // jaws-first onto the victim.
+ // Breach strike (arcade Assault, 19-24 s): a held showcase first - it
+ // surges at the lens, then hangs back on a slow tail beat with the jaws
+ // opening wide - then breaches high, nose up, and crashes down jaws-first
+ // onto the victim, snapping shut on the contact.
  Power:Object.freeze({label:'Breach strike',clip:'bite2',contact:1250,frames:Object.freeze([
   key(0),
-  key(380,{lift:-.55,pitch:-.36,bend:.18,tail:.3,clipTime:.05}),
-  key(800,{lift:1.05,pitch:.95,travel:.18,tail:-.4,jaw:.15,clipTime:.55}),
-  key(1050,{lift:1.5,pitch:.55,travel:.42,tail:.3,jaw:.2,clipTime:.66}),
-  key(1250,{lift:.5,pitch:-.55,travel:.68,tail:-.25,clipTime:.84}),
-  key(1500,{lift:.08,pitch:-.14,travel:.48,clipTime:1.0}),
+  key(220,{travel:.32,lift:.04,pitch:-.10,bend:.22,tail:-.30,clipTime:.08}),
+  key(520,{travel:-.22,lift:.12,pitch:.14,bend:-.26,tail:.36,jaw:.40,clipTime:.30}),
+  key(800,{travel:-.30,lift:-.10,pitch:.30,bend:.26,tail:-.34,jaw:.65,clipTime:.55}),
+  key(1050,{travel:.30,lift:1.40,pitch:.75,bend:-.10,tail:.30,jaw:.65,clipTime:.66}),
+  key(1160,{travel:.52,lift:1.05,pitch:-.10,bend:.10,tail:-.20,jaw:.65,clipTime:.74}),
+  key(1250,{travel:.70,lift:.50,pitch:-.58,bend:-.20,tail:.45,clipTime:.84}),
+  key(1500,{travel:.48,lift:.08,pitch:-.14,bend:.10,tail:-.15,clipTime:1.0}),
   key(1850,{clipTime:1.25})
  ])}),
- // Thrashes and snaps twice, then bites down and death-rolls a full turn
+ // Deep-sea frenzy (arcade Grand Mole opening): the same held showcase -
+ // surge, hang back on two slow tail beats, jaws gaping wider each beat -
+ // then the lunge, one decisive bite on the contact and a full death roll
  // about its own length.
  Special:Object.freeze({label:'Deep-sea frenzy',clip:'bite1',contact:1400,frames:Object.freeze([
   key(0),
-  key(300,{travel:-.14,yaw:.34,bend:.42,tail:.4,clipTime:.30}),
-  key(600,{travel:-.10,yaw:-.34,bend:-.42,tail:-.4,jaw:.3,headYaw:.2,clipTime:.42}),
-  key(900,{travel:.24,yaw:.28,bend:.30,tail:.3,headYaw:-.15,clipTime:.62}),
-  key(1150,{travel:.08,yaw:-.18,bend:-.2,jaw:.4,clipTime:.42}),
-  key(1400,{travel:.60,pitch:-.06,tail:-.3,clipTime:.62}),
-  key(1850,{travel:.50,roll:TAU,bend:.2,tail:.35,clipTime:.70}),
+  key(250,{travel:.30,lift:.04,pitch:-.08,bend:.26,tail:-.34,clipTime:.15}),
+  key(600,{travel:-.18,lift:.12,pitch:.14,bend:-.30,tail:.40,jaw:.40,clipTime:.36}),
+  key(900,{travel:-.24,lift:.18,pitch:.18,bend:.30,tail:-.36,jaw:.62,clipTime:.40}),
+  key(1150,{travel:-.32,lift:.14,pitch:.12,bend:-.36,tail:.44,jaw:.75,clipTime:.42}),
+  key(1310,{travel:.12,lift:.06,pitch:-.02,bend:.10,tail:-.30,jaw:.68,clipTime:.45}),
+  key(1400,{travel:.68,pitch:-.08,bend:-.18,tail:.40,clipTime:.62}),
+  key(1850,{travel:.50,roll:TAU,bend:.2,tail:-.25,clipTime:.70}),
   key(2300,{roll:TAU,clipTime:1.04})
  ])})
 });
