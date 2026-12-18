@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Noah's Arkade · ink lab</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- paths below resolve from the repo root (the game's loader fetches ./assets/models/...) -->
+  <base href="../../">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+  <style>
+    html,body{margin:0;height:100%;background:#1b1410;overflow:hidden;font:12px/1.4 system-ui,sans-serif;color:#eadfcc}
+    canvas{display:block}
+    #status{position:fixed;left:12px;bottom:10px;opacity:.8}
+    #status:empty{display:none}
+  </style>
+</head>
+<body>
+  <div id="status">loading…</div>
+  <script src="src/arena3d-core.js"></script>
+  <script src="src/bear-material-core.js"></script>
+  <script src="src/moose-assets-core.js"></script>
+  <script src="src/art-stage.js"></script>
+  <script src="src/forest-arena.js"></script>
+  <script src="src/arena3d-loader.js"></script>
+  <script type="module" src="tools/ink-lab/ink-lab.js"></script>
+</body>
+</html>

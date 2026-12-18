@@ -1167,6 +1167,23 @@ Moose P: showcase+POV+boom; Bear S: showcase+rush POV; Moose S: showcase+boom; S
 Shark S: boom. `event.pov/boom/showcase===false` opt out. Every red launch now takes the FULL
 red wash (the half wash read pink-violet).
 
+## Ink lab (2026-12-18; helper H4, idea from Shopify's BFCM skate game) - NOT in the game
+`tools/ink-lab/` is a standalone page (never loaded by index.html): the FREE packed Bear + Moose
+(`window.__arkNoPremium=true`; nothing from private-assets/) on the plains arena under the game's
+light, with an ink outline POST-PROCESS (`ink-pass.js`, no material onBeforeCompile touched, so
+the aura's one injection is safe). Chain: RenderPass -> OutputPass (tone map + sRGB) -> ink
+ShaderPass (display space, so the ink colour is exact) -> SMAAPass. A prepass renders
+MeshNormalMaterial (+DepthTexture) by material swap: fighters alpha 1, scenery .5, sky 0; alpha-
+tested/transparent cards and the sky dome are skipped. Edges: Laplacian of 1/z (affine on planes:
+no ground/horizon junk), fighter-vs-rest alpha step (full silhouette where hooves meet the
+ground), geometric-normal creases (fur TEXTURE never makes lines); width = thickness x contrast-
+stretched screen fbm, floored, thinner with distance; wobble displaces the lookup; boil re-seeds
+every N frames (off under reduced motion); fade fadeStart..fadeEnd m; dry brush; static grain +
+paper tint; split before/after. Presets off / subtle / sumie / comic. Open
+`http://localhost:4173/tools/ink-lab/?preset=sumie&cam=bear` (cam two|bear|moose|wide or
+x,y,z,tx,ty,tz; bear=/moose=<clip key>, bt=/mt=<s> freeze; split=0.5; gui=0; debug=1 edges,
+2 normals; any param name=value). Stills: /home/claude/rig/out/ink/ (ink-sheet.png).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
