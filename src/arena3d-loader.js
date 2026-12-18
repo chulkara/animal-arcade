@@ -12,9 +12,11 @@
       .catch(error=>{dependencies=null;throw error;});
     return dependencies;
   }
-  async function load(id,files,notify=()=>{}){
+  async function load(id,files,notify=()=>{},options={}){
     const core=window.NoahsArena3DCore;
-    const plan=core.planFiles(id,files);
+    // the paid Bear (private-assets only): its base/textures/extra clips
+    const premium=options.premium&&options.premium.id===id?options.premium:null;
+    const plan=core.planFiles(id,files,premium);
     if(!plan.ready)throw Error(id.toUpperCase()+' missing: '+plan.missing.join(', ')+'. Extract the private Motion Lab ZIP and choose its asset folder.');
     const materialMap=id==='bear'?window.NoahsBearMaterialCore:window.NoahsMooseAssetsCore;
     if(typeof (id==='bear'?materialMap?.materialRole:materialMap?.roleFor)!=='function')
@@ -48,7 +50,8 @@
         const url=textureUrls.get(core.basename(file.name));
         if(!url)throw Error('Missing texture URL for '+file.name);
         const texture=await loader.loadAsync(url);
-        texture.colorSpace=THREE.SRGBColorSpace;
+        // a premium cut-out mask is data, not colour
+        texture.colorSpace=premium&&!Object.values(premium.materials).some(m=>m.map===role)?THREE.NoColorSpace:THREE.SRGBColorSpace;
         texture.anisotropy=4;
         textureObjects.push(texture);
         materialTextures[role]=texture;
@@ -59,6 +62,21 @@
         node.receiveShadow=true;
         const original=Array.isArray(node.material)?node.material:[node.material];
         const material=original.map((item,index)=>{
+          if(premium){
+            // bound by the manifest: fur cards = body colour + our strand mask
+            // on their second UV set, cut out (alphaTest), both faces drawn
+            const spec=window.NoahsBearMaterialCore.premiumBinding(item?.name,premium.materials);
+            const m=new THREE.MeshStandardMaterial({color:0xffffff,map:materialTextures[spec.map]||null,
+              roughness:.9,metalness:0,side:spec.doubleSide?THREE.DoubleSide:THREE.FrontSide});
+            const mask=spec.alphaMap&&materialTextures[spec.alphaMap];
+            if(mask){
+              if(mask.channel!==spec.alphaUv){mask.channel=spec.alphaUv;mask.needsUpdate=true;}
+              m.alphaMap=mask;m.alphaTest=spec.alphaTest||.5;
+            }
+            m.name=item?.name||spec.role;m.userData.arkRole=spec.role;
+            replacedMaterials.push(m);
+            return m;
+          }
           const role=id==='bear'?
             materialMap.materialRole(item?.name,index):
             materialMap.roleFor(node.name,item?.name,index);
@@ -81,10 +99,24 @@
           return matte;
         });
         node.material=Array.isArray(node.material)?material:material[0];
+        // halo / ink shells (runtime) are drawn from the body triangles only:
+        // pushed out along their normals, fur cards read as glowing tiles
+        const g=node.geometry;
+        if(premium&&Array.isArray(node.material)&&g?.groups?.length){
+          const furAt=g.groups.filter(gr=>node.material[gr.materialIndex]?.userData.arkRole==='fur').map(gr=>gr.start);
+          const end=furAt.length?Math.min(...furAt):Infinity;
+          if(Number.isFinite(end)&&end>0&&g.groups.every(gr=>gr.start>=end||gr.start+gr.count<=end)){
+            const shell=new THREE.BufferGeometry();
+            for(const [k,a] of Object.entries(g.attributes))shell.setAttribute(k,a);
+            if(g.index)shell.setIndex(g.index);
+            shell.setDrawRange(0,end);
+            g.userData.arkShell=shell;
+          }
+        }
       });
       const clips={},motionFiles={};
       for(const [name,file] of Object.entries(plan.clips)){
-        const optional=Object.hasOwn(core.OPTIONAL?.[id]||{},name);
+        const optional=Object.hasOwn(core.OPTIONAL?.[id]||{},name)||Object.hasOwn(premium?.clips||{},name);
         try{
           notify('Preparing '+id+' '+name+' native animation…');
           const parsed=fbx.parse(await file.arrayBuffer(),'');
@@ -119,6 +151,8 @@
       notify(id.toUpperCase()+' · '+bones+' bones, '+meshes+' skinned meshes, '+Object.keys(clips).length+' native clips ready.');
       return {
         id,model,clips,motionFiles,materials:replacedMaterials,textures:textureObjects,
+        // premium: the paid model; mouth 'native' = it has its own mouth interior
+        premium:Boolean(premium),mouth:premium?.mouth||null,
         urls:[...textureUrls.values()],bones,meshes,clone,THREE,
         dispose(){
           for(const material of replacedMaterials)material.dispose();
@@ -208,8 +242,31 @@
   }
   // Bear/Moose packed with the game: fetch the same files the 3D setup
   // takes and hand them to load() as Files, so one path parses both.
+  // The paid Bear's manifest, when its private files are on this machine
+  // (never on Pages/CI: the folder is git-ignored). window.__arkNoPremium
+  // forces the free model.
+  async function premiumFor(id){
+    const core=window.NoahsArena3DCore,p=core?.PREMIUM?.[id];
+    if(!p||window.__arkNoPremium)return null;
+    try{
+      const r=await fetch(p.dir+p.manifest,{cache:'no-cache'});
+      if(!r.ok)return null;
+      return core.premiumPlan(id,await r.json());
+    }catch{return null;}
+  }
   async function loadPacked(id,notify=()=>{}){
-    const core=window.NoahsArena3DCore,urls=core?.packedFiles?.(id)||[];
+    const core=window.NoahsArena3DCore;
+    const premium=await premiumFor(id);
+    if(premium){
+      try{
+        const result=await loadFrom(core.packedFiles(id,premium),id,notify,{premium});
+        console.info('[arena3d]',id,'premium model',premium.base,Object.keys(premium.clips).length,'extra clips');
+        return result;
+      }catch(error){console.warn('[arena3d] premium '+id+' failed, using the free model:',error);}
+    }
+    return loadFrom(core?.packedFiles?.(id)||[],id,notify);
+  }
+  async function loadFrom(urls,id,notify,options){
     if(!urls.length)throw Error('No packed model for '+id);
     notify('Loading the '+id+' model…');
     const files=await Promise.all(urls.map(async url=>{
@@ -217,7 +274,7 @@
       if(!r.ok){if(/\/clips\//.test(url))return null;throw Error('Missing '+url+' ('+r.status+')');}
       return new File([await r.blob()],url.split('/').pop());
     }));
-    const result=await load(id,files.filter(Boolean),notify);
+    const result=await load(id,files.filter(Boolean),notify,options);
     return Object.assign(result,{packed:true});
   }
   window.NoahsArena3DLoader=Object.freeze({getDeps,load,loadBundled,loadPacked});

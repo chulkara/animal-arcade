@@ -1002,6 +1002,36 @@ only the boss resurrected. Ours was 5.4 / 4.7 / 4.2 with Gold arts on 29% of hit
   open on a held surge-and-gape showcase; a thrown shark's swim clip and body wave freeze.
   The loader fetches packed clips with cache:'no-cache' (rekeyed clips keep their names).
 
+## Paid WildMesh pack (2026-12-18) - PRIVATE ONLY
+The user bought WildMesh 3D's Standard License (Downloads/Noah's Arkade/, LICENSE-STANDARD.txt):
+NO redistribution of the assets or derivatives, incl. open repositories - this repo is PUBLIC.
+Everything made from the pack lives ONLY in `private-assets/` (git-ignored; also on the Mac at
+~/Desktop/animal-arcade/private-assets/, copied with device_commit_files, never pushed).
+- PREMIUM BEAR: `tools/blender/premium_bear.py` builds private-assets/wildmesh/bear/
+  (SK_Bear_Ark.fbx = the paid 38,925-vert mesh re-skinned onto our free bear's armature - same
+  35 Rig* bones, identical rest pose - one skinned mesh, body + fur-card material groups, our own
+  fur strand mask; T_Bear_Body.png; clips/WM_*.FBX: roarQuad, roarStand, swingClaws, knockDown,
+  knockDownBite, melee4, meleeLeft, swingForward, biteForward, jumpDown, getupR02, hitSitting,
+  jumpStart/Loop/End, retreat; manifest.json with clipInfo ms). `NoahsArena3DCore.premiumPlan`
+  validates it (premium clips only ADD keys); the loader tries the manifest and falls back to the
+  free packed bear on any error (`window.__arkNoPremium=true` forces the free one). The paid mesh
+  has a real mouth: `asset.mouth==='native'` skips the mouth bag/teeth/lip curtain and lifts the
+  jaw cap to .75. Tests: tests/premium-bear.test.mjs.
+- PAID MOOSE: evaluated (tools/blender/premium_moose_probe.py, private-assets/premium-moose/):
+  clearly better looking (4K coat, real face, working jaw) but a different 105-bone rig with a
+  head-high rest pose: every keyed moose clip must be re-keyed - deferred. No paid shark.
+
+## Attack showcase / POV / distant explosion (2026-12-18; arcade Lv.3 grammar)
+`SOLO.*.showcase` 2000 ms replaces the coil (shot 'showcase', low 3/4 push-in; Bear plays its
+roar slowed + bearHowl, Moose its antler sweep + mooseBellow). `POV_MS` 600: P/S styles get a
+'pov' beat before the blow (shot 'pov', high ~50 deg, victim small in .ark-flight speed lines;
+rush gets 'comboPov' before 'final', timing.comboBeats; passes' dive counts). `BOOM_MS`
+{fly 520, boom 2200, stand 1700} / `BOOM_AT`: `crashKind:'boom'` = a big held fireball at the
+victim's far landing spot, then 'stand' (attacker faces the lens before the smoke). Bear P,
+Moose P: showcase+POV+boom; Bear S: showcase+rush POV; Moose S: showcase+boom; Shark P: POV;
+Shark S: boom. `event.pov/boom/showcase===false` opt out. Every red launch now takes the FULL
+red wash (the half wash read pink-violet).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

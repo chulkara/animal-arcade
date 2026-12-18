@@ -80,10 +80,52 @@
     bear:Object.freeze({dir:'./assets/models/bear/'}),
     moose:Object.freeze({dir:'./assets/models/moose/'})
   });
-  function packedFiles(id){
+  // The PAID Bear (WildMesh 3D, Standard License: no redistribution, and the
+  // repo is public): its files live only in the git-ignored private-assets
+  // folder on the owner's machine (tools/blender/premium_bear.py builds them).
+  // When its manifest is there the packed Bear uses that base + textures and
+  // gains the extra clips below; Pages/CI never have it and keep the free one.
+  const PREMIUM=Object.freeze({bear:Object.freeze({dir:'./private-assets/wildmesh/bear/',manifest:'manifest.json'})});
+  // extra clip keys the premium pack can add (game key -> pack take)
+  const PREMIUM_CLIPS=Object.freeze({bear:Object.freeze({
+    roarQuad:'Performance_Roar',roarStand:'Performance_RoarStandupELITE',swingClaws:'Performance_SwingClaws',
+    knockDown:'Attack_KnockDownELITE',knockDownBite:'Attack_KnockDownBiteELITE',melee4:'Attack_Melee4ComboELITE',
+    meleeLeft:'Attack_MeleeLeftELITE',swingForward:'Attack_SwingForwardELITE',biteForward:'Attack_BiteForwardELITE',
+    jumpDown:'Attack_JumpDownELITE',getupR02:'Getup_Stand_R02',hitSitting:'Hit_Sitting_F01',
+    jumpStart:'Jump_start',jumpLoop:'Jump_loop',jumpEnd:'Jump_end',retreat:'Retreat'})});
+  const safePath=p=>typeof p==='string'&&p.length<160&&/^[\w][\w .\-\/]*$/.test(p)&&!/(^|\/)\.\.(\/|$)/.test(p);
+  // A premium manifest -> a validated plan, or null (then the free files load).
+  // Premium clips may only ADD keys: they never replace a move or reaction.
+  function premiumPlan(id,manifest){
+    const p=PREMIUM[id];
+    if(!p||!manifest||typeof manifest!=='object'||manifest.id!==id)return null;
+    if(!safePath(manifest.base)||!/\.fbx$/i.test(manifest.base))return null;
+    const textures={};
+    for(const [role,file] of Object.entries(manifest.textures||{})){
+      if(!/^\w+$/.test(role)||!safePath(file)||!/\.(png|jpe?g|webp)$/i.test(file))return null;
+      textures[role]=file;
+    }
+    if(!Object.keys(textures).length)return null;
+    const taken=new Set([...Object.keys(REQUIRED[id]?.motions||{}),...Object.keys(OPTIONAL[id]||{}),...Object.keys(AUTHORED_MOVES[id]||{})]);
+    const clips={};
+    for(const [key,file] of Object.entries(manifest.clips||{})){
+      if(!Object.hasOwn(PREMIUM_CLIPS[id]||{},key)||taken.has(key)||!safePath(file)||!/\.fbx$/i.test(file))continue;
+      clips[key]=file;
+    }
+    const materials={};
+    for(const [name,spec] of Object.entries(manifest.materials||{}))
+      if(spec&&typeof spec==='object'&&textures[spec.map])materials[name]=Object.freeze({...spec});
+    return Object.freeze({id,dir:p.dir,base:manifest.base,textures:Object.freeze(textures),
+      materials:Object.freeze(materials),clips:Object.freeze(clips),
+      mouth:manifest.mouth==='native'?'native':null});
+  }
+  function packedFiles(id,premium=null){
     const p=PACKED[id],c=REQUIRED[id];if(!p||!c)return [];
     const clips=new Set([...Object.values(c.motions),...Object.values(OPTIONAL[id]||{}),...Object.values(AUTHORED_MOVES[id]||{})]);
-    return [p.dir+c.base,...Object.values(c.textures).map(n=>p.dir+n),...[...clips].map(n=>p.dir+'clips/'+n)];
+    const free=[...clips].map(n=>p.dir+'clips/'+n);
+    if(premium&&premium.id===id)return [premium.dir+premium.base,...Object.values(premium.textures).map(n=>premium.dir+n),
+      ...free,...Object.values(premium.clips).map(n=>premium.dir+n)];
+    return [p.dir+c.base,...Object.values(c.textures).map(n=>p.dir+n),...free];
   }
   // Animals whose model ships with the game (loaded automatically, not from a
   // private pack). The shark: CC-BY 4.0, Mateus Schwaab (THIRD_PARTY_ASSETS.md).
@@ -104,8 +146,8 @@
   function basename(path){
     return String(path||'').replace(/\\/g,'/').split('/').pop().trim().toLowerCase();
   }
-  function planFiles(id,input){
-    const config=REQUIRED[id];
+  function planFiles(id,input,premium=null){
+    const config=premium&&premium.id===id?{...REQUIRED[id],base:premium.base,textures:premium.textures}:REQUIRED[id];
     if(!config)throw new RangeError('Unknown private animal');
     const files=Array.from(input||[]);
     const total=files.reduce((sum,f)=>sum+(Number(f?.size)||0),0);
@@ -132,6 +174,11 @@
     }
     // our own keyed strikes take a move's place when they are there
     for(const [key,name] of Object.entries(AUTHORED_MOVES[id]||{})){
+      const file=byName.get(basename(name));
+      if(file)clips[key]=file;
+    }
+    // the premium pack's extra clips (optional: absent files are skipped)
+    if(premium&&premium.id===id)for(const [key,name] of Object.entries(premium.clips)){
       const file=byName.get(basename(name));
       if(file)clips[key]=file;
     }
@@ -238,6 +285,6 @@
   function settleMs(id,move,nativeMs){
     return Math.max(contactMs(id,move,nativeMs)+400,actionDuration(id,move,nativeMs)+280);
   }
-  return Object.freeze({REQUIRED,OPTIONAL,AUTHORED_MOVES,BUNDLED,PACKED,packedFiles,AUTHORED,known,MAX_FILE,MAX_TOTAL,basename,planFiles,motionKey,
+  return Object.freeze({REQUIRED,OPTIONAL,AUTHORED_MOVES,BUNDLED,PACKED,PREMIUM,PREMIUM_CLIPS,premiumPlan,packedFiles,AUTHORED,known,MAX_FILE,MAX_TOTAL,basename,planFiles,motionKey,
     battleEvent,contactMs,actionDuration,settleMs});
 });

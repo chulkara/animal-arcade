@@ -158,7 +158,7 @@ const MOOSE_AUTHORED={
     if(src.userData?.arkLip)return src;   // the bear's lip-curtain stand-ins stay as they are
     const key=slot+'|'+finish+'|'+src.uuid;if(finishCache.has(key))return finishCache.get(key);
     const base={name:src.name+'·'+finish,map:finishMap(src.map,finish),normalMap:src.normalMap||null,
-      transparent:!!src.transparent,alphaTest:src.alphaTest||0,side:src.side,
+      transparent:!!src.transparent,alphaTest:src.alphaTest||0,alphaMap:src.alphaMap||null,side:src.side,
       emissive:src.emissive?src.emissive.clone():new THREE.Color(0)};
     if(src.emissiveMap){base.emissiveMap=finishMap(src.emissiveMap,finish);base.emissiveIntensity=src.emissiveIntensity*.6;}
     let m;
@@ -192,7 +192,8 @@ const MOOSE_AUTHORED={
         '#include <skinning_vertex>\n#ifdef USE_SKINNING\ntransformed+=normalize(objectNormal)*uInk;\n#else\ntransformed+=normalize(normal)*uInk;\n#endif');
     };
     mat.customProgramCacheKey=()=>'ark-ink';
-    const hull=mesh.isSkinnedMesh?new THREE.SkinnedMesh(mesh.geometry,mat):new THREE.Mesh(mesh.geometry,mat);
+    const geo=mesh.geometry.userData.arkShell||mesh.geometry;   // premium bear: body triangles only (no fur cards)
+    const hull=mesh.isSkinnedMesh?new THREE.SkinnedMesh(geo,mat):new THREE.Mesh(geo,mat);
     if(mesh.isSkinnedMesh){hull.bindMode=mesh.bindMode;hull.bind(mesh.skeleton,mesh.bindMatrix);}
     hull.name='ArkInk';hull.castShadow=false;hull.receiveShadow=false;hull.frustumCulled=false;
     hull.position.copy(mesh.position);hull.quaternion.copy(mesh.quaternion);hull.scale.copy(mesh.scale);
@@ -203,7 +204,8 @@ const MOOSE_AUTHORED={
   // glow stands off the silhouette like the arcade's aura (a Fresnel rim alone
   // only lit the inside of the outline).
   function haloHull(mesh,material){
-    const hull=mesh.isSkinnedMesh?new THREE.SkinnedMesh(mesh.geometry,material):new THREE.Mesh(mesh.geometry,material);
+    const geo=mesh.geometry.userData.arkShell||mesh.geometry;   // premium bear: body triangles only (no fur cards)
+    const hull=mesh.isSkinnedMesh?new THREE.SkinnedMesh(geo,material):new THREE.Mesh(geo,material);
     if(mesh.isSkinnedMesh){hull.bindMode=mesh.bindMode;hull.bind(mesh.skeleton,mesh.bindMatrix);}
     hull.name='ArkGlow';hull.castShadow=false;hull.receiveShadow=false;hull.frustumCulled=false;hull.renderOrder=4;
     hull.position.copy(mesh.position);hull.quaternion.copy(mesh.quaternion);hull.scale.copy(mesh.scale);
@@ -666,7 +668,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // Build a back-faced "mouth bag" from the muzzle's own triangles, inset a
     // hair along the normals and skinned to the same skeleton. It is only
     // visible through the opening, where it shows as gums/palate.
-    if(id==='bear'&&jawBone)buildMouthBag(model,jawBone);
+    // (the premium WildMesh bear models its own palate, tongue and teeth: no bag)
+    if(id==='bear'&&jawBone&&asset.mouth!=='native')buildMouthBag(model,jawBone);
     const jawRest=jawBone?jawBone.quaternion.clone():null;
     const openMorphs=[];
     model.traverse(node=>{
@@ -1076,7 +1079,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         // (the Moose's muzzle is weighted to its jaw and has no mouth inside:
         //  past ~7° the whole snout bends and tears, so it only parts its lips)
         // (our Blender-keyed Roar_Quad opens to ~30°, inside the same limit)
-        const max=swim?Infinity:id==='moose'?.12:(actor.spinRoar&&lvl>.02)||actor.currentKey==='roar'?(window.__arkJawCap??.55):
+        // (the paid bear has a real mouth interior: its own clips open freely, ~40°)
+        const max=swim?Infinity:id==='moose'?.12:actor.asset?.mouth==='native'?.75:(actor.spinRoar&&lvl>.02)||actor.currentKey==='roar'?(window.__arkJawCap??.55):
           (actor.howlJaw||0)>.02||lvl>.02?.34:.21;
         if(jawAngle>max){jawBone.quaternion.copy(jawRest).slerp(jawBone.quaternion,max/jawAngle);jawAngle=max;}
       }
@@ -1615,7 +1619,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const fireT=glowTex(),puffT=puffTexture();
     const fire=[...Array(5)].map((_,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fireT,transparent:true,
       blending:THREE.AdditiveBlending,depthWrite:false,fog:false,color:[0xffe2a0,0xffb050,0xff8a2a,0xffa040,0xff6a18][i]}));
-      sp.userData={dx:(i-2)*.6,dy:.4+((i*3)%4)*.35,grow:4+i*.9};sp.visible=false;sp.renderOrder=7;group.add(sp);return sp;});
+      sp.userData={dx:(i-2)*.6,dy:.4+((i*3)%4)*.35,grow:4+i*.9,col:[0xffe2a0,0xffb050,0xff8a2a,0xffa040,0xff6a18][i],
+        deep:[0xffa040,0xff6a18,0xd84a10,0xff8a2a,0xb8380a][i]};sp.visible=false;sp.renderOrder=7;group.add(sp);return sp;});
     const smoke=[...Array(16)].map((_,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:puffT,transparent:true,depthWrite:false,
       color:[0x9c9284,0x7e7468,0xb3a898,0x8a8072][i%4]}));
       sp.userData={a:i*2.399963,r:(i%6)/6,up:.6+((i*41)%9)/9,born:i*.11};sp.visible=false;sp.renderOrder=6;group.add(sp);return sp;});
@@ -1630,6 +1635,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const away=event.attacker===0?1:-1,fit=layout?.scale?.x||1;
     const g=crashFx.group;g.visible=true;
     g.position.set((defender.baseX+away*c.far)*fit,0,c.side);g.rotation.y=away>0?0:Math.PI;
+    // the distant explosion is bigger (cinematics BOOM_AT.big)
+    g.scale.setScalar(c.big||1);
     const age=c.age,t=Math.max(0,age)/1000,hit=age>=0;
     // the big rocks: whole until the hit, then they slump and spread into rubble
     const slump=hit?1-Math.exp(-t*7):0;
@@ -1640,28 +1647,48 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       m.scale.set(d.sx*(1+.15*slump),sy,d.sz*(1+.15*slump));m.position.set(d.x*spread,sy*.42,d.z*spread);}
     // chunks thrown out and up, falling back under gravity
     for(const m of crashFx.chips){const d=m.userData;
-      if(!hit||t>2.2){m.visible=false;continue;}
+      if(!hit||t>2.2||c.chips===false){m.visible=false;continue;}
       const y=1.2+d.up*t-6.5*t*t;
       m.position.set(Math.cos(d.a)*d.out*t,Math.max(d.size*.4,y),Math.sin(d.a)*d.out*.7*t);
       m.rotation.set(d.spin*t*3,d.a+t*4,d.spin*t*2);m.scale.setScalar(d.size);m.visible=true;}
     // the fireball: a white-hot core blooming out to orange and gone in ~0.7 s
-    for(const sp of crashFx.fire){const d=sp.userData;
-      if(!hit||age>800){sp.visible=false;continue;}
-      const k=age/800,grow=1-Math.exp(-age/140);
-      sp.position.set(d.dx*grow,1+d.dy*grow*2.2,.3);sp.scale.setScalar(.6+d.grow*grow);
-      sp.material.opacity=.85*Math.min(1,age/40)*Math.pow(1-k,1.6);sp.visible=true;}
+    // (the distant explosion's fireball swells slowly and HOLDS for c.hold ms,
+    // boiling as it rises, before it dies into the smoke: arcade 46.5-49.75 s)
+    const fireLen=c.hold||800;
+    for(const [i,sp] of crashFx.fire.entries()){const d=sp.userData;
+      if(!hit||age>fireLen){sp.visible=false;continue;}
+      const k=age/fireLen;
+      if(c.hold){
+        // (deeper oranges, spread into lumps and thinner: five white-hot
+        // discs stacked additively read as a sun, not a fireball)
+        sp.material.color.setHex(d.deep);
+        // (normal blending: additive orange over the blue sky turned pink-white)
+        if(sp.material.blending!==THREE.NormalBlending){sp.material.blending=THREE.NormalBlending;sp.material.needsUpdate=true;}
+        const grow=1-Math.exp(-age/320),boil=1+.08*Math.sin(age*.011+i*1.7);
+        sp.position.set(d.dx*grow*1.9,.8+d.dy*grow*2.8+.9*k,.3);sp.scale.setScalar((.5+d.grow*grow*.72)*boil);
+        sp.material.opacity=(i===0?.95:.8)*Math.min(1,age/40)*(k<.5?1:Math.pow(1-(k-.5)/.5,1.4));
+      }else{
+        sp.material.color.setHex(d.col);
+        if(sp.material.blending!==THREE.AdditiveBlending){sp.material.blending=THREE.AdditiveBlending;sp.material.needsUpdate=true;}
+        const grow=1-Math.exp(-age/140);
+        sp.position.set(d.dx*grow,1+d.dy*grow*2.2,.3);sp.scale.setScalar(.6+d.grow*grow);
+        sp.material.opacity=.85*Math.min(1,age/40)*Math.pow(1-k,1.6);
+      }
+      sp.visible=true;}
     // the smoke: a column rising and spreading, lasting through the watch shot
     for(const sp of crashFx.smoke){const d=sp.userData;
       // puffs are born one after another at the rubble and climb, then are
       // reborn there: the column stays rooted in the rocks through the watch
-      const life=1.9,first=t-d.born;
-      if(!hit||first<0||t>3.6){sp.visible=false;continue;}
+      const life=1.9,first=t-d.born,end=c.smokeEnd||3.6;
+      if(!hit||first<0||t>end){sp.visible=false;continue;}
       const lt=first%life,u=lt/life;
       const h=(.3+4.6*d.up)*(1-Math.exp(-lt*1.3));
       sp.position.set(Math.cos(d.a)*(.35+.2*h)*(.4+d.r),.8+h,Math.sin(d.a)*.5*Math.min(1,lt*2));
       sp.scale.setScalar(1.7+(1.5+.6*h)*(.7+.5*d.r));
       sp.material.rotation=d.a+t*.25*(d.r-.5);
-      sp.material.opacity=.88*Math.min(1,lt/.18)*(u>.7?(1-u)/.3:1)*Math.max(0,1-Math.max(0,t-2.6)/1);sp.visible=true;}
+      // (drifting downwind a little over the boom's long hold)
+      if(c.hold)sp.position.x+=.35*t;
+      sp.material.opacity=.88*Math.min(1,lt/.18)*(u>.7?(1-u)/.3:1)*Math.max(0,1-Math.max(0,t-(end-1))/1);sp.visible=true;}
   }
   function paintMiracle(view,attacker,defender,time){
     const m=view?.mir;
@@ -1931,7 +1958,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // reddens the lights; other launches keep the half wash)
     const sup=Boolean(sequence?.event?.superMiracle);
     const skyKind=view?.skyKind||(sup?'cosmic':'red');
-    const full=Boolean(view?.through);
+    // (2026-12-18: every red launch takes the full wash - the half wash read pink-violet
+    //  behind the new distant-explosion throws; the arcade's are all fully red)
+    const full=skyKind==='red';
     setStage(view?.stage==='red'?view.redSky*(skyKind==='red'&&!full?.5:1):0,skyKind,full);
     lastSoloView=view;
     paintMiracle(view,attacker,defender,time||0);
@@ -2466,6 +2495,21 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const length=nativeLength(event);
     const timing=cinematics?.duration(event,length);
     const lead=timing?.actionLead||0;
+    // The Lv.3 showcase (cinematics BOOM_MS note): after the title's white
+    // the attacker does one big readable thing, slowly, before its move: the
+    // Bear's four-paw roar (Roar_Quad), the Moose swinging its rack through
+    // its keyed antler sweep in place. The Shark's P/S moves open on their own
+    // surge-and-gape showcase, so it holds here as before.
+    if(timing?.showcase&&!sequence.showcased&&sequence.elapsed>=timing.titleEnd&&sequence.elapsed<lead&&attacker&&!reduced()){
+      sequence.showcased=true;
+      const key=attacker.id==='bear'?'roar':attacker.id==='moose'?'sweep':null,clip=key&&attacker.asset?.clips?.[key];
+      if(clip){
+        attacker.native(key,.25);
+        if(attacker.current&&attacker.currentKey===key){attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;
+          attacker.current.timeScale=clip.duration/(timing.showcase/1000+(key==='roar'?.1:.35));}
+        if(!window.NoahsForestfall?.getStatus?.().playing)window.NoahsAudio?.cue(attacker.id==='moose'?'mooseBellow':'bearHowl');
+      }
+    }
     if(!sequence.attackStarted&&sequence.elapsed>=lead){
       sequence.attackStarted=true;
       // In the Guts film the Bear charges the lens on all fours: its source
@@ -2822,7 +2866,15 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // looking out at the smoke (the camera frames it from its shoulder)
     if(view?.crash&&view.showAttacker&&attacker){
       attacker.pivot.position.set(attacker.baseX,0,0);attacker.orientation.rotation.z=0;
-    }
+      // the distant explosion's stand shot: on all fours, turned toward the
+      // lens with the smoke behind it (a cut, so the turn is never seen)
+      if(view.crash.turn){
+        if(!sequence.standing){sequence.standing=true;
+          if(attacker.proc||attacker.sproc||attacker.procClip){resetApplied(attacker);attacker.proc=null;attacker.procElapsed=0;attacker.sproc=null;attacker.procClip=null;}
+          attacker.currentKey=null;attacker.native('idle',0);}
+        attacker.pivot.rotation.set(0,-direction*view.crash.turn,0);
+      }
+    }else if(sequence.standing&&attacker){sequence.standing=false;attacker.pivot.rotation.set(0,0,0);}
     // Contact two-shot: put the attacker's strike against the victim (a cut,
     // so the jump in position is never seen), for the hit-stop only.
     if(view?.contact&&attacker&&defender){
@@ -3330,7 +3382,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       sequence.event,sequence.elapsed,nativeLength(sequence.event)));
     // the victim-alone shot: the attacker's own clip waits off screen
     const ht=sequence&&!sequence.finished&&sequence.solo?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
-    const held=Boolean(ht?.victim)&&sequence.elapsed>=ht.actionLead+ht.pauseAt&&sequence.elapsed<ht.actionLead+ht.contact;
+    const held=(Boolean(ht?.victim)&&sequence.elapsed>=ht.actionLead+ht.pauseAt&&sequence.elapsed<ht.actionLead+ht.contact)||
+      // (the POV of the victim holds it the same way)
+      (Boolean(ht?.pov)&&sequence.elapsed>=ht.actionLead+ht.povAt&&sequence.elapsed<ht.actionLead+ht.contact);
     // a thrown swimmer (no Splay clip of its own) holds ONE stiff pose in the
     // air: its swim clip and S-wave stop (the arcade shark 54.8-57.03 s)
     const thrownL=sequence?.solo&&!sequence.finished?lastSoloView?.launch:null;
@@ -3835,7 +3889,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const d=actors[posing?sequence.event.attacker:sequence.event.defender];if(!d)return null;
       const v=d.pivot.getWorldPosition(new THREE.Vector3());v.y+=(posing?2.1:1.7)*(cinematics.SOLO_SCALE?.[d.id]||1);
       // the far crash: the number pops over the rocks it went into
-      if(crashFx?.group.visible){crashFx.group.getWorldPosition(v);v.y+=3.4;}
+      if(crashFx?.group.visible){crashFx.group.getWorldPosition(v);v.y+=3.4*crashFx.group.scale.y;}
       v.project(filmCamera);return {x:(v.x+1)/2,y:(1-v.y)/2};
     },
     getPortrait:(id)=>portraits[id]||null,

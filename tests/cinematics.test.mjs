@@ -432,8 +432,10 @@ test('High Paw Strike restaging: slower wind-up, snapped strike, lingering impac
  assert.ok(st.realLength<3000,'recovery is brisker so the move is shorter overall');
  assert.equal(st.speedAt(st.contact+50),st.segments[2].speed,'impact linger');
  director.setMeasuredContact('bear','P',983);
- const evt={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30};
+ // (pov:false: the POV beat holds the clip and moves the blow later by POV_MS)
+ const evt={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30,pov:false};
  assert.equal(director.duration(evt,3000).contact,st.realContact,'director uses real (warped) contact');
+ assert.equal(director.duration({...evt,pov:true},3000).contact,st.realContact+director.POV_MS);
  assert.equal(director.duration(evt,3000).attack,st.realLength);
  director.clearMeasuredContacts();
  assert.equal(director.staging('bear','S',900,1833),null,'only listed moves are restaged');
@@ -478,7 +480,9 @@ test('key poses: neutral at the ends, distinct silhouettes at wind-up and contac
 test('solo attack (Bear High Paw Strike) follows the arcade reference film grammar',()=>{
  director.setMeasuredContact('bear','P',983);
  for(const attacker of [0,1]){
-  const evt={...base,film:true,attacker,defender:1-attacker,attackerId:'bear',defenderId:'moose',move:'P',damage:30,knockout:false,finished:false};
+  // (showcase/pov/boom off: this covers the plain strike + through-throw
+  // grammar; the Lv.3 showcase / POV / distant explosion have their own test)
+  const evt={...base,film:true,attacker,defender:1-attacker,attackerId:'bear',defenderId:'moose',move:'P',damage:30,knockout:false,finished:false,showcase:false,pov:false,boom:false};
   const t=director.duration(evt,3000);
   assert.ok(t.solo&&t.titleIn<t.actionLead&&t.actionLead+t.contact<t.launchAt&&t.launchAt<t.landAt&&t.landAt<t.returnAt&&t.returnAt<t.finish);
   const order=[];
@@ -551,7 +555,7 @@ test('solo attack (Bear High Paw Strike) follows the arcade reference film gramm
 
 test('each move has its own impact: hit-stop, tilt and launch; victims land lying and only survivors rise',()=>{
  // (combo:false: the Bear's Guts combo replaces its own flight; launches are tested here)
- const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,combo:false,...extra});
+ const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,combo:false,pov:false,boom:false,...extra});
  const T=Object.fromEntries(['G','T','P'].map(m=>[m,director.duration(mk(m),3000)]));
  assert.deepEqual(['G','T','P'].map(m=>T[m].launch),['skid','roll','blast']);
  assert.deepEqual(['G','T','P'].map(m=>T[m].hitStop),[45,45,50]);
@@ -739,7 +743,7 @@ test('three combo grammars from the arcade: launcher, rush, passes',()=>{
  // rush (Bengal Tiger Lv.1): blow after blow with the victim alone between, a burst, the far rocks
  assert.deepEqual(run('moose','T').shots,['contact','comboStagger','comboHit2','comboLook','comboFinal','comboBurst','crash','watch']);
  // passes (Dunkleosteus Lv.3): up into the sky, the dive from above, slam, toss, slam, carried up, falls back
- assert.deepEqual(run('moose','S').shots,['contact','comboRise','comboDive','comboBrace','comboSlam1','comboToss','comboSlam2','comboCarry','launch']);
+ assert.deepEqual(run('moose','S').shots,['contact','comboRise','comboDive','comboBrace','comboSlam1','comboToss','comboSlam2','comboCarry','launch','boom','stand']);
  const {t,evt}=run('moose','S'),K=director.COMBO_KINDS.passes,at=n=>t.comboAt+K.slice(0,K.findIndex(b=>b.name===n)).reduce((a,b)=>a+b.ms,0);
  const v=ms=>director.soloView(evt,ms,3000);
  assert.ok(v(at('rise')+1200).combo.aY>4,'the attacker goes up into the sky');
@@ -755,10 +759,12 @@ test('three combo grammars from the arcade: launcher, rush, passes',()=>{
 
 test('combo endings: far rocks, the ground erupting, the attacker posing, the red-sky fall',()=>{
  const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
- const endOf=(id,m,x)=>{const t=director.duration(mk(id,m,x),3000);return t.ending||(t.crashAt!=null?'crash':'land');};
- assert.deepEqual(['G','T','P','S'].map(m=>endOf('bear',m)),['crash','quake','land','pose']);
- assert.deepEqual(['G','T','P','S'].map(m=>endOf('moose',m)),['quake','crash','crash','land']);
- assert.deepEqual(['G','T','P','S'].map(m=>endOf('shark',m)),['crash','pose','crash','land']);
+ const endOf=(id,m,x)=>{const t=director.duration(mk(id,m,x),3000);return t.ending||(t.crashKind==='boom'?'boom':t.crashAt!=null?'crash':'land');};
+ // (boom: the arcade's distant explosion, 2026-12-18)
+ assert.deepEqual(['G','T','P','S'].map(m=>endOf('bear',m)),['crash','quake','boom','pose']);
+ assert.deepEqual(['G','T','P','S'].map(m=>endOf('moose',m)),['quake','crash','boom','boom']);
+ assert.deepEqual(['G','T','P','S'].map(m=>endOf('shark',m)),['crash','pose','crash','boom']);
+ assert.equal(endOf('bear','P',{boom:false}),'land');
  // a Resurrection keeps the move's own ending
  assert.equal(endOf('bear','T',{resurrected:true}),'quake');
  // quake: driven down at its own spot; then ALONE, braced and looking about while
@@ -800,10 +806,13 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  // Bear Special (rush + pose ending): squashed under each blow, cowering
  // between them, then flung (never a stagger: 2026-12-18 reference pass)
  assert.deepEqual(seq(mk('bear','S')),['brace','recoil','brace','recoil','brace','splay']);
- // Bear Power (single strike): flung, then lies on the landing
- assert.deepEqual(seq(mk('bear','P')),['brace','splay','down']);
- // Moose Special (passes): braced under the dive, flung, lies
- assert.deepEqual(seq(mk('moose','S')),['brace','brace','splay','down']);
+ // Bear Power (single strike): cowering under the POV, flung, then lies on the
+ // landing; with the distant explosion it is gone into the fireball
+ assert.deepEqual(seq(mk('bear','P',{boom:false})),['brace','brace','splay','down']);
+ assert.deepEqual(seq(mk('bear','P')),['brace','brace','splay']);
+ // Moose Special (passes): braced under the dive, flung, into the explosion
+ assert.deepEqual(seq(mk('moose','S')),['brace','brace','splay']);
+ assert.deepEqual(seq(mk('moose','S',{boom:false})),['brace','brace','splay','down']);
  // measured: a hit never sets the victim alight (the fire is the trait aura)
  const e=mk('bear','P'),t=director.duration(e,3000),blows=director.victimBlows(t);
  assert.equal(blows[0],t.actionLead+t.contact);
@@ -815,7 +824,7 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
 });
 
 test('the throw and the landing are ONE shot: over the lens, down far off, red to day in place (arcade 193.43-196.4 s)',()=>{
- const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,...extra});
+ const mk=(move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move,damage:30,boom:false,...extra});
  const P=mk('P'),t=director.duration(P,3000),TH=director.THROUGH_MS;
  assert.equal(t.through,true);assert.equal(t.fallAt,null);
  assert.equal(t.landAt-t.launchAt,TH.fly);assert.equal(t.returnAt-t.landAt,TH.land);
@@ -877,7 +886,7 @@ test('the victim shot never jumps as the attacker enters and the blow lands (one
 test('the heaviest combo blows bury the victim in a dust explosion (arcade 335.27-335.73 s)',()=>{
  const e={...base,film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'S',damage:30};
  const t=director.duration(e,3000);let a=t.comboAt,final=null;
- for(const b of director.COMBO_KINDS.rush){if(b.name==='final')final=a+b.hit;a+=b.ms;}
+ for(const b of t.comboBeats){if(b.name==='final')final=a+b.hit;a+=b.ms;}
  assert.equal(director.soloView(e,final-20,3000).engulf,null);
  assert.equal(director.soloView(e,final+100,3000).engulf,100);
  assert.equal(director.soloView(e,final+director.ENGULF_MS+10,3000).engulf??null,null);
@@ -895,4 +904,70 @@ test('the number clash, as measured: calm wide, the meet, the loser shies, the a
  assert.equal(director.victimReaction(e,C.slam-100,3000).pose,null);
  assert.ok(director.soloView(e,C.slam+700,3000).roar>.5,'the winner growls');
  assert.equal(director.soloView(e,C.slam-100,3000).roar,0);
+});
+
+test('Lv.3 attack grammar: showcase hold, the victim POV before the blow, the distant explosion (2026-12-18 reference pass)',()=>{
+ const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
+ // SHOWCASE: the still coil becomes a 2 s held shot for the Bear/Moose P and S
+ for(const [id,m] of [['bear','P'],['bear','S'],['moose','P'],['moose','S']]){
+  const e=mk(id,m),t=director.duration(e,3000),off=director.duration(mk(id,m,{showcase:false}),3000);
+  assert.equal(t.showcase,2000,id+m);assert.equal(t.actionLead-t.titleEnd,2000);
+  assert.equal(t.actionLead-off.actionLead,2000-director.SOLO_MS.coil);
+  assert.equal(director.shot(e,t.titleEnd+100,3000).shot,'showcase');
+  assert.equal(director.shot(e,t.actionLead+5,3000).shot,'soloRise');
+  const c0=director.camera(e,t.titleEnd+50,3000),c1=director.camera(e,t.actionLead-20,3000);
+  assert.ok(Math.hypot(c1.x-c1.targetX,c1.z)<Math.hypot(c0.x-c0.targetX,c0.z),'a slow push-in');
+  assert.equal(director.soloView(e,t.titleEnd+500,3000).showDefender,false,'the attacker alone');
+ }
+ assert.equal(director.duration(mk('bear','G'),3000).showcase,0,'Lv.1 moves keep the coil');
+ // POV: a single fire strike holds its clip while the lens looks down on the victim
+ const p=mk('bear','P'),tp=director.duration(p,3000),A=tp.actionLead;
+ assert.equal(tp.pov,director.POV_MS);assert.equal(tp.victim,0);assert.equal(tp.pauseAt,null);
+ assert.ok(tp.povAt>=tp.lungeAt);
+ assert.equal(director.shot(p,A+tp.povAt-5,3000).shot,'lunge');
+ assert.equal(director.shot(p,A+tp.povAt+300,3000).shot,'pov');
+ assert.equal(director.shot(p,A+tp.contact+5,3000).shot,'contact');
+ const pv=director.soloView(p,A+tp.povAt+300,3000);
+ assert.equal(pv.showAttacker,false);assert.equal(pv.showDefender,true);assert.equal(pv.pov,1);assert.equal(pv.fire,0);
+ assert.equal(director.victimReaction(p,A+tp.povAt+300,3000).pose,'brace','cowering, looking up');
+ const pc=director.camera(p,A+tp.povAt+300,3000);
+ assert.ok(pc.y>4.5&&pc.y-pc.targetY>Math.abs(pc.x-pc.targetX)*1.1,'high above, looking down (~50°)');
+ assert.ok(pc.x<pc.targetX,'from the attacker\'s side, so the victim looks up into the lens');
+ assert.ok(director.soloView(p,A+tp.contact+10,3000).flash>.9,'the blow still flashes');
+ assert.deepEqual(director.povWindow(tp),[A+tp.povAt,A+tp.contact]);
+ // the signature rush gets a POV beat before its final blow; Lv.1 rushes do not
+ const s=director.duration(mk('bear','S'),3000),names=s.comboBeats.map(b=>b.name);
+ assert.equal(names[names.indexOf('final')-1],'pov');
+ assert.ok(!director.duration(mk('moose','T'),3000).comboBeats.some(b=>b.name==='pov'));
+ const w=director.povWindow(s);assert.equal(w[1]-w[0],director.POV_MS);
+ assert.equal(director.shot(mk('bear','S'),w[0]+100,3000).shot,'comboPov');
+ assert.equal(director.soloView(mk('bear','S'),w[0]+200,3000).pov,1);
+ assert.equal(director.victimReaction(mk('bear','S'),w[0]+200,3000).pose,'brace');
+ // (the passes' dive is its POV)
+ const ms=director.duration(mk('moose','S'),3000),dw=director.povWindow(ms);
+ assert.equal(director.shot(mk('moose','S'),dw[0]+100,3000).shot,'comboDive');
+ assert.equal(director.soloView(mk('moose','S'),dw[0]+200,3000).pov,1);
+ // BOOM: thrown, then far off it comes down into a fireball that holds in a
+ // wide shot, then the attacker stands before the smoke
+ for(const [id,m] of [['bear','P'],['moose','P'],['moose','S']]){
+  const e=mk(id,m),t=director.duration(e,3000),B=director.BOOM_MS;
+  assert.equal(t.crashKind,'boom');assert.equal(t.ending,null);
+  assert.equal(t.landAt-t.crashAt,B.fly);assert.equal(t.watchAt-t.landAt,B.boom);assert.equal(t.returnAt-t.watchAt,B.stand);
+  const shots=[];for(let x=t.launchAt;x<t.returnAt;x+=10){const n=director.shot(e,x,3000).shot;if(shots.at(-1)!==n)shots.push(n);}
+  assert.deepEqual(shots,['launch','boom','stand'],id+m);
+  const v=director.soloView(e,t.landAt+1500,3000);
+  assert.equal(v.crash.rocks,false);assert.equal(v.crash.hold,B.boom);assert.ok(v.crash.big>1);
+  assert.equal(v.showDefender,false,'gone into the fireball');assert.equal(v.showAttacker,false);
+  const st=director.soloView(e,t.watchAt+600,3000);
+  assert.equal(st.showAttacker,true);assert.ok(st.crash.turn>1,'turned toward the lens');assert.ok(st.roar>.3);
+  // the smoke stands behind the attacker: the explosion is deep in the scene
+  const sc=director.camera(e,t.watchAt+600,3000);assert.ok(sc.z>4&&sc.targetZ<0);
+  assert.ok(director.camera(e,t.landAt+300,3000).z-v.crash.side>20,'the boom is seen wide, from far off');
+  assert.ok(director.soloView(e,t.landAt+10,3000).flash>.5);
+ }
+ // the Shark's Power keeps its barrage and its far rocks
+ assert.equal(director.duration(mk('shark','P'),3000).crashKind,'rocks');
+ // a knockout goes from the stand shot to the win
+ const k=director.duration(mk('bear','P',{knockout:true,finished:true}),3000);
+ assert.equal(k.victoryStart,k.returnAt-300);
 });

@@ -241,8 +241,11 @@ function draw(time){
  overlay.style.setProperty('--solo-flash',live?solo.flash.toFixed(3):'0');
  overlay.style.setProperty('--solo-burst',live?solo.burst.toFixed(3):'0');
  overlay.style.setProperty('--solo-streak',live?solo.streak.toFixed(3):'0');
- overlay.style.setProperty('--flight',live?(solo.flight||0).toFixed(3):'0');
- if(live&&solo.flight>0){
+ // (the POV of the victim before the blow uses the same converging lines)
+ const lines=live?Math.max(solo.flight||0,solo.pov||0):0;
+ overlay.style.setProperty('--flight',lines.toFixed(3));
+ overlay.dataset.pov=live&&solo.pov>0?'1':'';
+ if(lines>0){
    const hit=window.NoahsArena3D?.getHitAnchor?.();
    if(hit&&Number.isFinite(hit.x)){overlay.style.setProperty('--fl-x',(hit.x*100).toFixed(1)+'%');overlay.style.setProperty('--fl-y',(hit.y*100).toFixed(1)+'%');}
  }
@@ -321,14 +324,16 @@ function draw(time){
    const win=(a,b,fade=120)=>elapsed<a||elapsed>=b?0:Math.min(1,(elapsed-a)/fade,(b-elapsed)/fade);
    const contactAt=timing.actionLead+timing.contact;
    const age=elapsed-(timing.landAt||0);
-   overlay.style.setProperty('--callin-focus',!reduce()&&event.focusGuard?win(contactAt-520,contactAt,70).toFixed(3):'0');
+   // (timed on the POV of the victim when the film has one: arcade 22.75-23.25 s)
+   const pw=api.povWindow?.(timing),fw=pw?[pw[0]+40,pw[1]]:[contactAt-520,contactAt];
+   overlay.style.setProperty('--callin-focus',!reduce()&&event.focusGuard?win(fw[0],fw[1],70).toFixed(3):'0');
    // with a Resurrection the guard tag clears before the 0-HP hold
    overlay.style.setProperty('--callin-guard',event.focusGuard?win(timing.landAt+120,timing.landAt+(event.resurrected?620:1100)).toFixed(3):'0');
    // one sting per cut-in, the first frame it shows (never in the review)
    if(!rehearsal&&!reduce()){
      const cue=(name,on)=>{if(on&&!sequence['cue_'+name]){sequence['cue_'+name]=true;window.NoahsAudio?.cue(name);}};
      cue('goldChange',event.goldChange&&elapsed>=timing.titleIn+(timing.gold?900:200)&&elapsed<timing.actionLead);
-     cue('focus',event.focusGuard&&elapsed>=contactAt-520&&elapsed<contactAt);
+     cue('focus',event.focusGuard&&elapsed>=fw[0]&&elapsed<fw[1]);
      cue('focusGuard',event.focusGuard&&elapsed>=timing.landAt+120&&elapsed<timing.returnAt);
      cue('resurrect',event.resurrected&&timing.bannerAt!=null&&elapsed>=timing.bannerAt&&elapsed<timing.returnAt);
    }

@@ -28,5 +28,22 @@
     if(!Object.hasOwn(COATS,coat))throw new RangeError('Unknown bear coat');
     return COATS[coat][role];
   }
-  return Object.freeze({ROLES,COATS,materialRole,textureFor});
+  // The paid WildMesh Bear (private-assets only, see arena3d-core PREMIUM):
+  // ONE skinned mesh, MI_MAT-Bear_01 (body, eyes, claws, mouth interior) then
+  // MI_MAT-Bear_Fur_01 (fur cards). Both take their colour from T_Bear_Body;
+  // the cards cut their strands out of our own mask on their second UV set.
+  const PREMIUM_DEFAULTS=Object.freeze({
+    body:Object.freeze({role:'body',map:'body'}),
+    fur:Object.freeze({role:'fur',map:'body',alphaMap:'furMask',alphaUv:1,alphaTest:.5,doubleSide:true})
+  });
+  function premiumBinding(name,materials={}){
+    const spec=materials&&Object.hasOwn(materials,String(name||''))?materials[name]:null;
+    const base=PREMIUM_DEFAULTS[spec?.role==='fur'||(!spec&&/fur/i.test(String(name||'')))?'fur':'body'];
+    const out={...base,...(spec||{})};
+    out.alphaUv=Number.isInteger(out.alphaUv)&&out.alphaUv>=0&&out.alphaUv<4?out.alphaUv:0;
+    out.alphaTest=Number.isFinite(out.alphaTest)?Math.min(.95,Math.max(0,out.alphaTest)):0;
+    out.doubleSide=Boolean(out.doubleSide);
+    return Object.freeze(out);
+  }
+  return Object.freeze({ROLES,COATS,materialRole,textureFor,PREMIUM_DEFAULTS,premiumBinding});
 });
