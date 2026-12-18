@@ -239,3 +239,25 @@ cloud (0.77 s) → far crash into a rock outcrop (1440) → the attacker lands o
 Ours, after the hit: high 3/4 wide, a boulder on the victim, the golden bear on top rearing
 and slamming 6 times (dust + a number each) for 4.2 s; the boulder bursts (0.9 s); it lies
 in a crater of cracks with the smoke rising; return. No sky flight, no red.
+
+## Bout pacing (2026-12-17): whole run vs one of ours
+Arcade (Brown Bear y36Y_Ue2Pr0, 1 s contact sheets): run 10-515 s, 15 rounds.
+| bout | opponent | rounds | FIGHT of round 1 → next bout | round lengths (FIGHT → FIGHT), s |
+|---|---|---|---|---|
+| 1 | Great Hornbill | 3 | 11 → 111 s = 100 s | 21, 41 (Gold art), 24 + victory 11 |
+| 2 | Archaeopteryx | 4 | 111 → 251 s = 140 s | 34, 29, 22, 39 (Gold art) |
+| 3 | Dunkleosteus (boss) | 8 | 252 → 515 s = 263 s | 37, 27, 43, 35 (its Resurrection), 34, 32 (tie), 28, 20 |
+Film end → next clash: 6.6-8.4 s. Hit films (clash start → return): Batting Bear 13.3 s,
+Nadare Breaker 21-22 s, the Gold art 33.6-34 s (splash 1.2, gold + titles 4.2, gathering 3,
+the golden bear RIDING a giant rolling boulder ~9, cower 1, hit 1, FOCUS 1, pound ~5, crater 2.3).
+Only the player made Gold arts (2 of 15 hits); opponents used their Lv.3 moves. Only the boss
+resurrected. The bear was unhurt in bouts 1-2 (PERFECT both).
+
+Ours (packed rigs, solo bout 1 vs the rookie Moose, bot player, `rig/pace.py`): 6 rounds, 153 s;
+rounds 21, 32, 34, 20, 24, 24 s; film end → next clash 6.8-10.3 s (longest after a
+Resurrection + trait awakening). Hit films: Bear P 13.2, Bear G 19.8, Bear Gold crush 20.2 s.
+4 of the 6 hits were Gold arts (3 the Moose's THUNDER CROWN); both animals resurrected.
+Engine sim, 3,000 solo runs (`/tmp/sim.cjs`, player aiming 50): 5.5 / 4.6 / 4.2 rounds per
+bout (arcade 3 / 4 / 8); Gold art 28% + Miracle 11% of hits; CPU lands 27-34% of hits.
+Verdict: a round is not slower than the arcade's; a bout is, because every animal resurrects
+every bout, ✦ comes up ~3x as often, and the difficulty runs backwards (bout 1 longest).
