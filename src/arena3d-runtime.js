@@ -1237,6 +1237,14 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }else{
       const head=other?.joint.get('RigHead');
       if(!head||!other.pivot.visible)return {to:null,weight:0};
+      // From the strike's approach to the return the authored clips own both heads: a victim
+      // turned toward its attacker put its head in the contact guard's zone and stopped the
+      // Bear's Technique short (paw gap .65 -> 1.05 m). Merge fix, 2026-12-18.
+      if(ev&&!ev.finished){
+        const T=cinematics.duration(ev,nativeLength(ev));
+        const from=T.actionLead+(T.contact??0)-(T.victim||0)-250,to=T.returnAt??(T.launchAt+2500);
+        if(seq.elapsed>=from&&seq.elapsed<to)return {to:null,weight:0};
+      }
       to=head.getWorldPosition(new THREE.Vector3());
       weight=ev?.6:.35;   // in a film: the fight; between rounds: idle tracking
     }

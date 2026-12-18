@@ -1063,6 +1063,10 @@ Bear + Moose only; the Shark is untouched.
 - Dev: `window.__arkNoIK`, `window.__arkNoLook` (both off = the old look), `window.__arkIKDebug`
   (red markers on latched feet, yellow while stepping), `window.__arkIKTrace=[]` (per-frame foot
   samples: clip vs output world positions, contact, weight, step).
+- MERGE FIX (2026-12-18): look-at is OFF from the strike's approach (contact − victim shot − 250 ms)
+  to `returnAt`: a victim turned toward its attacker put its head in the contact guard's zone and
+  stopped the Bear's Technique short (paw gap .65 → 1.05 m). It runs in the clash/title/coil and
+  between rounds only.
 - Caveats: CI has no rigs, so the layer only runs on the packed models; look-at weights are
   small on purpose (the two fighters face each other, so the offsets are a few degrees); feet
   are planted on the flat arena floor (y = layout), not on rubble or the crush boulder.
