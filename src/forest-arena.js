@@ -157,6 +157,22 @@
     t.anisotropy=4;
     return t;
   }
+  // ── impact ripple ── grass/foliage sway (impact-ripple-core.js): a tiny
+  // per-tuft wind and a bend away from each impact's shockwave ring. The
+  // uniforms are shared by every patched material (the runtime writes them);
+  // `base` is the world height where a plant's bending starts (its foot).
+  function sway(mat,base=-.04){
+    const R=window.NoahsImpactRipple;
+    if(!R||!mat||mat.userData.arkSway)return mat;
+    const shared=R.foliageUniforms();
+    const own={value:base};mat.userData.arkSway=true;
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.uRip=shared.uRip;shader.uniforms.uRipTime=shared.uRipTime;shader.uniforms.uWind=shared.uWind;shader.uniforms.uSwayBase=own;
+      shader.vertexShader=R.FOLIAGE_PARS+shader.vertexShader.replace('#include <project_vertex>',R.FOLIAGE_PROJECT);
+    };
+    mat.customProgramCacheKey=()=>'ark-sway';
+    return mat;
+  }
   function crossedQuad(THREE,mat,w,h){
     const group=new THREE.Group();
     for(const rot of [0,Math.PI/2]){
@@ -212,7 +228,7 @@
       root.add(t);
     }
     // grass tufts: outside the clearing, never in the camera foreground
-    const tuftMat=new THREE.MeshLambertMaterial({map:texture(THREE,tuftCanvas()),alphaTest:.45,side:THREE.DoubleSide});
+    const tuftMat=sway(new THREE.MeshLambertMaterial({map:texture(THREE,tuftCanvas()),alphaTest:.45,side:THREE.DoubleSide}));
     for(let i=0;i<220;i++){
       const x=(r()-.5)*36,z=-r()*22+4;
       if(Math.hypot(x/7.2,(z-.6)/3.8)<1)continue;
@@ -481,7 +497,7 @@
     ground.rotation.x=-Math.PI/2;ground.position.y=-.035;ground.receiveShadow=shadows;root.add(ground);
     // a few flat-topped trees and bushes far off (behind and to the sides only)
     const acacia=[0xa1,0xb7,0xc3].map(sd=>new THREE.MeshLambertMaterial({map:texture(THREE,acaciaCanvas(sd)),alphaTest:.5,side:THREE.DoubleSide}));
-    const bush=[0xd1,0xe3].map(sd=>new THREE.MeshLambertMaterial({map:texture(THREE,bushCanvas(sd)),alphaTest:.5,side:THREE.DoubleSide}));
+    const bush=[0xd1,0xe3].map(sd=>sway(new THREE.MeshLambertMaterial({map:texture(THREE,bushCanvas(sd)),alphaTest:.5,side:THREE.DoubleSide})));
     const far=(min,max)=>{for(;;){const a=(r()-.5)*Math.PI*1.4,d=min+r()*(max-min),x=Math.sin(a)*d*1.3,z=-Math.cos(a)*d-3;
       if(z<-14||Math.abs(x)>22)return [x,z];}};
     for(let i=0;i<9;i++){const [x,z]=far(32,48),h=3.4+r()*1.8,t=crossedQuad(THREE,acacia[i%3],h*1.7,h);
@@ -489,7 +505,7 @@
     for(let i=0;i<20;i++){const [x,z]=far(18,38),h=.7+r()*1.1,t=crossedQuad(THREE,bush[i%2],h*2,h);
       t.position.set(x,-.05,z);t.rotation.y=r()*Math.PI;root.add(t);}
     // dry grass tufts scattered outside the worn ring, never in the camera foreground
-    const tuftMats=[0x31,0x47].map(sd=>new THREE.MeshLambertMaterial({map:texture(THREE,dryTuftCanvas(sd)),alphaTest:.45,side:THREE.DoubleSide}));
+    const tuftMats=[0x31,0x47].map(sd=>sway(new THREE.MeshLambertMaterial({map:texture(THREE,dryTuftCanvas(sd)),alphaTest:.45,side:THREE.DoubleSide})));
     for(let i=0;i<190;i++){
       const x=(r()-.5)*48,z=-r()*30+5;
       if(Math.hypot(x/8.8,(z-.4)/4.4)<1)continue;
@@ -647,7 +663,7 @@
     for(const sx of [-1,1]){let z=-36;
       while(z<14){const d=8+r()*7;tower(sx*(40+r()*4),z+d/2,10+r()*6,d,14+r()*30,Math.floor(r()*4));z+=d+2+r()*3;}}
     // street trees on the far pavement
-    const bush=[0xd1,0xe3].map(sd=>new THREE.MeshLambertMaterial({map:texture(THREE,bushCanvas(sd)),alphaTest:.5,side:THREE.DoubleSide}));
+    const bush=[0xd1,0xe3].map(sd=>sway(new THREE.MeshLambertMaterial({map:texture(THREE,bushCanvas(sd)),alphaTest:.5,side:THREE.DoubleSide}),1.3));
     const trunk=new THREE.MeshLambertMaterial({color:0x4a3a2c});
     for(let i=0;i<10;i++){const tx=-45+i*10+r()*3,tz=-29.2;
       const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1.8,6),trunk);t.position.set(tx,.9,tz);root.add(t);

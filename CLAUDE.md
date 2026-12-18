@@ -988,6 +988,141 @@ only the boss resurrected. Ours was 5.4 / 4.7 / 4.2 with Gold arts on 29% of hit
 - `scripts/pace-sim.cjs [aim50|skilled|all] [runs] [seed]`: 3.0 / 3.5 / 5.0 rounds per bout;
   Gold arts ~15% of a skilled player's hits, 0 by the CPU; skilled clear ~48%, aim50 ~60%.
 
+## Impact ripple: secondary motion (2026-12-18; idea from Shopify's 2026 BFCM skate game)
+Cheap vertex-shader weight, restrained. Pure parts in `src/impact-ripple-core.js`
+(`NoahsImpactRipple`, tests `tests/impact-ripple.test.mjs`): the impact queue (`createQueue`,
+`add` merges a twin thud within .8 m / 90 ms, MAX 4 live, full → replaces the one with least
+energy left, `expire` after `WAVE.life` 3 s, `pack` → vec4 (x,z,start s,strength)), `STRENGTH`
+by kind (blow .55, landing .85, stomp .7, quake 1.25, crash 1.4), and `wave`/`lean`/`shiver` in JS
+mirroring the GLSL strings (`FOLIAGE_PARS`/`FOLIAGE_PROJECT`, `SHIVER_PARS`/`SHIVER_VERTEX`).
+- GRASS: `forest-arena.js` `sway(mat,base)` patches the tuft/bush/street-crown materials
+  (forest tufts, plains tufts + bushes, city crowns at base 1.3; the ruins have no foliage, so
+  nothing moves there): `<project_vertex>` is replaced by a world-space bend weighted by uv.y²
+  and height above `base`: a tiny per-tuft wind (phase from its world position) + a ring at
+  11 m/s that bends tufts away (falloff 1/(1+(r/7)²)), springs back with a damped ~2 Hz wobble.
+  One shared uniform set (`foliageUniforms()`, `customProgramCacheKey` 'ark-sway').
+- COAT SHIVER: rides the aura's ONE onBeforeCompile (inside its `uniform float uAura;` guard):
+  after `<skinning_vertex>`, a radial ripple from the world contact point along the skinned
+  normal (1.6 cm × size, 6.5 m/s, wavelength .42 m, gone in ~300 ms) + a matching normal tilt
+  (the shading ripple is what reads). Uniforms `m.userData.arkShiv` (xyz, age) / `arkShivK`
+  (size, object units per metre, on), made with the aura's. MouthBag/teeth/ArkInk/ArkGlow/lip
+  materials are never in `tintMats`, so they never shiver. Checked on standard, gold, chrome,
+  porcelain, doodle (Bear) and the Shark. A mirror match shares one coat: the shiver is local
+  to the contact point, so the attacker only ripples where it touches.
+- FIRED in the runtime's `rippleTick()` (block `// ── impact ripple ──` before `frame()`, one
+  call after `applyCamera`): `victimBlows(timing)` crossings (blow / stomp in the crush's pound
+  beat / landAt = landing or quake), every new `sequence.thumpAt` (landings, slams, the pose
+  drop), the far crash at `crashFx.group` at landAt. Ripple clock = wall time (not the film
+  clock), so damage, rules and timings are untouched.
+- Off under reduced motion and `window.__arkNoRipple` (wind 0, queue cleared, no shiver).
+  Dev: `window.__arkRippleTest(x,z,strength)` (also shivers an animal within 3 m),
+  `window.__arkRippleTime` (s) pins the ripple clock for stills. Shaders compile with the
+  arena / the aura in `prewarm` (no new first-use compile). Rig check harness:
+  `/home/claude/rig/ripple/*.mjs` (manual rAF clock for film frames), stills in
+  `/home/claude/rig/out/ripple/`.
+
+## Procedural post-animation layer: grounding IK, look-at, jaw caps (2026-12-18)
+Idea from Shopify's BFCM skate game (IK + procedural lean on authored clips). Pure math in
+`src/procedural-pose-core.js` (`NoahsProceduralPose`, tests `tests/procedural-pose.test.mjs`);
+runtime in the `// ── procedural layer (grounding IK) ──` blocks of `arena3d-runtime.js`:
+`setupProcedural` (per actor, at the end of `makeActor`), `captureClipFeet` (in `tick()`, right
+after the mixer + root anchors, before the strike/react/roar/flinch accents), `proceduralLayer(dt)`
+(in `frame()`, after applyBlocking / applyTieClash / groundHindFeet, before applyCamera).
+Bear + Moose only; the Shark is untouched.
+- FEET. Chains `LEGS[id]` = [upper, mid, end, tip]: Bear Leg1/Leg2/Ankle/Digit11, Moose
+  Leg1/Leg2/Leg3/Ankle (the end bone keeps its world angle; the tip is the contact). Rest tip
+  heights are sampled from the idle clip at load. Stance = tip within `IK.hOn` of its rest height
+  AND the CLIP's own foot (model frame, before accents) slower than `vOn` (hysteresis hOff/vOff),
+  then a world latch; release ramps out (`blendOut` 130 ms). Body motion (pivot, orientation lean,
+  spine/chest accents) is undone; the clip's own LIFT is followed (vertical only: its horizontal
+  creep in stance is foot-skate and stays locked). A latch further than `replant` (.16 L) from the
+  clip's foot re-plants with a 150 ms arcing step. Solve: analytic two-bone (`twoBone`), bend plane
+  of the current pose (knees never flip), ≤ 98.5% reach. Floor: a foot never goes below its rest
+  height while the gate is on (the Bull Rush gallop sank its paws ~30 cm into the dirt).
+  Hands off (gate 0): airborne / lying clips (`IK_OFF_KEYS` splay, tumble, knockout, down,
+  groundHit, getup, rise, jump), a body tilted > ~18°, lifted > .12 L, the Moose's victory rear,
+  a body moving > `fast` 2.5 L/s (the attacker's slide-in); per foot: an accent posing that leg
+  (`posed`: final tip vs clip tip in the girdle frame > .05 L: flinch forelegs, swat, rake),
+  a clip snap (`snap` .2 L in one frame) and a cut (`teleport` .3 L body jump) re-latch in place.
+- LOOK-AT: `NECKS[id]` (Bear Neck1/Neck2/Head, Moose Neck1-3/Head, shares), additive yaw/pitch
+  from the body's facing toward a target, clamped (`LOOK_LIMITS`), critically damped (`lookStep`).
+  Targets (`lookPlan`): between rounds each other's head (weight .35), in a film the other
+  fighter (.6, ×.4 under a strike clip / Moose strike), the winner the lens until its howl
+  starts, then the authored roar owns the head. Off under roar/recoil/stagger/splay/KO/… clips,
+  roarLevel / flinch / lookUp / hit react. Snaps on a cut.
+- JAW: `jawCap(species,ctx)` replaces the inline cap in tick() (same values: Bear roar .55,
+  howl .34, clip .21; Moose .12; Shark none) and `proceduralLayer` clamps EVERY driver at the
+  species' hard cap (`jawHardCap`: Bear .55, Moose .12) after the victory gestures. Visible
+  change: the Moose's victory bugle opened RigJaw1 .32 rad past its .12 cap; now .12.
+- Measured on the packed rigs (review GTP, virtual 30 fps; planted-foot world path with the layer
+  off → on): Moose victim pushed back by the Bear G 64.8 → 0.2 cm, T 35.1 → 0.2 cm; Bear victim
+  pushed by the Moose G 49.3 → 1.8 cm, T 81.4 → 0.8 cm; Bear victory hold 198.6 → 1.0 cm (its
+  front paws skated ±15 cm under the howl's chest lean); Moose victory 113.6 → 5.8 cm. Stills:
+  `/home/claude/rig/out/ik/` (contact sheet), drivers `/home/claude/ikwork/run.mjs`, `same.mjs`,
+  `slide.py`.
+- Dev: `window.__arkNoIK`, `window.__arkNoLook` (both off = the old look), `window.__arkIKDebug`
+  (red markers on latched feet, yellow while stepping), `window.__arkIKTrace=[]` (per-frame foot
+  samples: clip vs output world positions, contact, weight, step).
+- MERGE FIX (2026-12-18): look-at is OFF from the strike's approach (contact − victim shot − 250 ms)
+  to `returnAt`: a victim turned toward its attacker put its head in the contact guard's zone and
+  stopped the Bear's Technique short (paw gap .65 → 1.05 m). It runs in the clash/title/coil and
+  between rounds only.
+- Caveats: CI has no rigs, so the layer only runs on the packed models; look-at weights are
+  small on purpose (the two fighters face each other, so the offsets are a few degrees); feet
+  are planted on the flat arena floor (y = layout), not on rubble or the crush boulder.
+
+## Authored contact targets (2026-12-18; idea from Shopify's BFCM skate game: predict the landing, snap it to a good spot)
+Every strike lands on an AUTHORED SPOT of the victim instead of wherever the clip's leading
+bone happened to be. `src/contact-targets-core.js` (`NoahsContactTargets`, pure, tests in
+`tests/contact-targets.test.mjs`), runtime hooks in blocks marked `// ── authored contact targets ──`.
+- TABLE per animal × G/T/P/S: strike part(s) → victim part, `sink` (press-in), optional `fwd`
+  cap. Bear G jaws/paws → neck, T right paw → shoulder, P leading paw → HEAD (the neck sits behind
+  the antlers: reaching it buried the heads; `fwd` .15), S right hook → head; Moose G antlers/brow →
+  chest, T antlers → shoulder, P forehooves → back, S antlers → back; Shark G jaws → flank, T tail →
+  flank, P jaws → back, S jaws → neck. `COMBO_BLOWS` maps every combo beat with a hit to the combo
+  move that lands it (`comboSpec`); falling/tossed victims are `aerial` (spark only).
+- PARTS are mesh SURFACES, not bones: vertices whose dominant skin weight is one of the part's
+  bones (≤300 per part, sampled once per actor in bone space by `ctParts`); the Moose's antlers
+  are the rigid mesh `Chifre_Moose` hung on RigHead (no antler bones on the rig). Per species
+  (Moose neck = its 3-bone neck, high; Shark = DEF-* bones).
+- Solve (`place`): strike tip = the part point leading along the attack; landing spot = the first
+  victim-part point met in line with it; offset = spot − tip (+ sink), ALONG THE APPROACH ONLY
+  (±0.9 m × scale; sideways slides let one head pass behind the other, which read as buried from
+  the 3/4 lens; never vertical); > 2.2 m = measuring error → fallback (old placement).
+- Guard (`guard`/`backOff`): head/neck/chest SURFACES (`GUARD_PARTS`; a bite drops the head)
+  may not pass the victim's in line (`BAND` .4 m × scale) deeper than `SEPARATION` .05 m. If the
+  old placement was already deeper, the attacker backs off. During the pressure beat `backOff`
+  runs every frame (absolute, from the solved pivot). Bone-to-bone distances missed the muzzles
+  (~0.6 m past the head bones) and closest-distance reads 0 for a touch and a burial alike.
+- Runtime: `ctApplyContact` (applyBlocking contact branch) solves each frame while the attacker
+  enters, freezes at the contact frame into an ABSOLUTE pivot that follows the victim's own
+  travel (replaces the blind `PUSH_BACK` push for the attacker), and puts `sequence.contactPoint`
+  (spark/ring) on the landing spot. Combos (`ctComboBlow`): the blow's contact pose is PREDICTED
+  at the beat start by sampling its clip at the contact time on a throw-away mixer (Bear clips,
+  Moose authored clips; bones restored), the attacker steps in ≤ `LIMITS.combo` .45 m over the
+  wind-up; the spark goes on the spot measured at the hit. Damage, rules and film timings unchanged.
+- Fixes found on the way: (1) the old extent placement measured bones with LAST frame's pivot
+  matrices (model.updateMatrixWorld doesn't refresh parents) and trailed itself; fixed when
+  targets are on. (2) Attached SkinnedMesh.bindMatrixInverse only refreshes in updateMatrixWorld,
+  so `pivot.updateWorldMatrix(true,true)` + mesh×bindInverse×bone gave stale skin points: use
+  bone.matrixWorld × (boneInverse×bindMatrix×v) for attached skins. (3) Noted, NOT changed: the
+  victim's pivot flinch/shove in the contact branch is undone later in applyBlocking (the
+  defender reset), so only its bone-level flinch renders.
+- When the guard/limits leave the strike > .35 m short, the spark goes on the victim skin point
+  nearest the strike instead (Shark G: on the bear's neck where the jaws meet it, not its far flank).
+- Dev: `window.__arkNoTargets` = the old placement exactly; `__arkTargetDebug` = red marker on the
+  strike tip, green on the spot; `__arkTargetMeasure` measures with targets off;
+  `NoahsArena3D.getContactSolve()` / `measureContact()` give the numbers. Rig check stills:
+  `/home/claude/rig/out/contact/` (sheet-*.png); harness scripts in `/home/claude/ct-tools/`.
+- Rig result (contact frame, strike tip → spot along the approach, m, before → after; ±0.1 run to
+  run): Bear G 0.81 → 0.14, T 1.48 → 0.46, P 0.42 → 0.27, S 0.39 → −0.04; Moose G 0.73 → 0.39,
+  T 0.72 → 0.82 (guarded by the heads; the antlers now reach over the bear's head instead of the
+  air by its nose), P 1.42 → 0.36, S 1.42 → 0.91; Shark (vs Bear) G 1.75 → 1.54, T 1.57 → 0.74,
+  P 0.95 → 0.58, S 0.78 → 0.34. Remaining distance is mostly height (a paw high above a neck can't
+  be fixed by sliding on the ground). Combo knock-ups still show air (the victim jumps 0.9 m back at
+  the combo start: `comboView`'s base drift assumes the contact push moved it, the defender reset
+  undid that).
+
 - RIGID VICTIMS (2026-12-18; user: "the flailing and discombobulation is abysmal"; refs
   b3bxmwXJmkw, OOwmlvMGHi4, pbzFslAMQBY, docs/arcade-shot-log.md "victims never flail"):
   the arcade never animates a victim's limbs. Clips rekeyed (tools/blender/reactions.py, same
