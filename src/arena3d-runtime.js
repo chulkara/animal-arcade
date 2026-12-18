@@ -997,6 +997,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         entry.bone.position.x=entry.x;
         entry.bone.position.z=entry.z;
       }
+      // ── procedural layer (grounding IK) ── the clip's own feet, before any additive layer
+      captureClipFeet(actor);
       strikeAccent();
       reactAccent(reduced()?0:delta);
       // Title-card roar: head up, jaw open (warm light inside the mouth).
@@ -1066,7 +1068,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         // (the Moose's muzzle is weighted to its jaw and has no mouth inside:
         //  past ~7° the whole snout bends and tears, so it only parts its lips)
         // (our Blender-keyed Roar_Quad opens to ~30°, inside the same limit)
-        const max=swim?Infinity:id==='moose'?.12:(actor.spinRoar&&lvl>.02)||actor.currentKey==='roar'?(window.__arkJawCap??.55):
+        // ── procedural layer (grounding IK) ── one jaw-cap table (procedural-pose-core)
+        const max=window.NoahsProceduralPose?window.NoahsProceduralPose.jawCap(swim?'shark':id,{spinRoar:actor.spinRoar,
+          roarLevel:lvl,roarClip:actor.currentKey==='roar',howlJaw:actor.howlJaw,override:window.__arkJawCap}):
+          swim?Infinity:id==='moose'?.12:(actor.spinRoar&&lvl>.02)||actor.currentKey==='roar'?(window.__arkJawCap??.55):
           (actor.howlJaw||0)>.02||lvl>.02?.34:.21;
         if(jawAngle>max){jawBone.quaternion.copy(jawRest).slerp(jawBone.quaternion,max/jawAngle);jawAngle=max;}
       }
@@ -1108,9 +1113,231 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // flung through the air: splayed limbs (our Splay clip), else the pack's tuck
     actor.fly=(fade=.08)=>{actor.native(asset.clips.splay?'splay':'tumble',asset.clips.splay?fade:.1);};
     actor.destroy=()=>{resetApplied(actor);mixer.stopAllAction();for(const ink of actor.inks||[])ink.material.dispose();layout.remove(pivot);};
+    // ── procedural layer (grounding IK) ── legs + neck measured once per actor
+    actor.jawRest=jawRest;actor.ik=setupProcedural(actor);
     actor.idle();
     return actor;
   }
+  // ── procedural layer (grounding IK) ──────────────────────────────────────
+  // Runs after the mixer, the gestures and applyBlocking, before the camera
+  // (frame()). Pure math in src/procedural-pose-core.js. Everything it does to
+  // a bone is recorded in actor.additive, so tick()'s resetApplied restores the
+  // clip pose next frame (no drift). Dev: __arkNoIK, __arkNoLook, __arkIKDebug,
+  // __arkIKTrace (an array: per-frame foot samples for slide measurements).
+  const PP=window.NoahsProceduralPose||null;
+  // clips whose poses own the feet (airborne / lying) or the head
+  const IK_OFF_KEYS=new Set(['splay','tumble','knockout','down','groundHit','getup','rise','jump']);
+  const LOOK_OFF_KEYS=new Set(['roar','recoil','stagger','splay','tumble','knockout','down','groundHit','getup','rise','victory','jump']);
+  const LOOK_STRIKE_KEYS=new Set(['G','T','P','S','charge','sweep','stomp','leap','run']);
+  const ikTmp={};
+  function setupProcedural(actor){
+    if(!PP||actor.swim||!PP.LEGS[actor.id])return null;
+    const {model,joint}=actor,V=()=>new THREE.Vector3();
+    const legs=PP.LEGS[actor.id].map(names=>{
+      const bones=names.map(n=>joint.get(n));
+      return bones.every(Boolean)?{names,bones,state:PP.footState(),rest:null,L:0}:null;
+    }).filter(Boolean);
+    if(!legs.length)return null;
+    // rest tip heights from the idle clip itself (bind pose feet differ), sampled
+    // offline with the same probe pattern as the contact measurement
+    const saved=[...joint.values()].map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
+    const clip=actor.asset.clips.idle,probe=clip?new THREE.AnimationMixer(model):null,p=V();
+    const action=probe?.clipAction(clip);action?.reset().play();
+    for(const leg of legs)leg.rest=Infinity;
+    for(const f of clip?[0,.25,.5,.75]:[0]){
+      if(probe)probe.setTime(f*clip.duration);
+      for(const a of actor.rootAnchors){a.bone.position.x=a.x;a.bone.position.z=a.z;}
+      actor.pivot.updateMatrixWorld(true);
+      const base=actor.pivot.getWorldPosition(V()).y;
+      for(const leg of legs){
+        leg.rest=Math.min(leg.rest,leg.bones[3].getWorldPosition(p).y-base);
+        const w=leg.bones.map(b=>b.getWorldPosition(V()));
+        leg.L=w[0].distanceTo(w[1])+w[1].distanceTo(w[2])+w[2].distanceTo(w[3]);
+      }
+    }
+    if(probe){action.stop();probe.uncacheAction(clip);}
+    for(const [b,ps,q,sc] of saved){b.position.copy(ps);b.quaternion.copy(q);b.scale.copy(sc);}
+    model.updateMatrixWorld(true);
+    const neck=(PP.NECKS[actor.id]||[]).map(([n,s])=>[joint.get(n),s]).filter(([b])=>b);
+    const Lm=legs.reduce((s,l)=>s+l.L,0)/legs.length;
+    console.info('[arena3d] procedural layer',actor.id,legs.length,'legs, L',Lm.toFixed(2),
+      'rest',legs.map(l=>l.rest.toFixed(3)).join('/'),'neck',neck.length);
+    return {legs,neck,L:Lm,gate:0,look:PP.lookState(),lastPivot:null,markers:null};
+  }
+  // rotate a bone about its own joint by a WORLD-space rotation. Conjugating by
+  // the parent's world matrix handles the rigs' mirrored RigRoot (scale −1,1,1).
+  function worldRotate(actor,bone,q){
+    const t=ikTmp;t.m1||=new THREE.Matrix4();t.m2||=new THREE.Matrix4();t.q||=new THREE.Quaternion();
+    if(!actor.additive.has(bone))actor.additive.set(bone,bone.quaternion.clone());
+    const P=bone.parent.matrixWorld;
+    t.m2.makeRotationFromQuaternion(q);
+    t.m1.copy(P).invert().multiply(t.m2).multiply(P);
+    t.q.setFromRotationMatrix(t.m1);
+    bone.quaternion.premultiply(t.q);
+    bone.updateWorldMatrix(false,true);
+  }
+  const toV=o=>({x:o.x,y:o.y,z:o.z});
+  // tick(): right after the mixer + root anchors, before the strike / react /
+  // roar / flinch accents. Each leg tip, clip only, in the MODEL frame (stance
+  // speed, followed lift) and in its GIRDLE frame (pelvis / collarbone): the
+  // layer compares the final tip in the girdle frame against it, so a leg that
+  // an accent is posing (flinch forelegs, swat, rake) is left alone, while
+  // spine / body motion still counts as body motion and is undone.
+  function captureClipFeet(actor){
+    const ik=actor.ik;if(!ik)return;
+    actor.model.updateMatrixWorld(true);
+    const m=ikTmp.cm||(ikTmp.cm=new THREE.Matrix4()),ws=Math.abs(actor.model.matrixWorld.getMaxScaleOnAxis())||1;
+    m.copy(actor.model.matrixWorld).invert();
+    for(const leg of ik.legs){
+      const tip=leg.bones[3].getWorldPosition(new THREE.Vector3());
+      leg.clipModel=toV(tip.clone().applyMatrix4(m).multiplyScalar(ws));
+      leg.clipGirdle=girdleLocal(leg,tip);
+    }
+  }
+  // a world point in the leg's girdle frame, world-scaled
+  function girdleLocal(leg,p){
+    const G=leg.bones[0].parent.matrixWorld,sc=Math.abs(G.getMaxScaleOnAxis())||1;
+    const inv=ikTmp.gi||(ikTmp.gi=new THREE.Matrix4());inv.copy(G).invert();
+    return toV(p.clone().applyMatrix4(inv).multiplyScalar(sc));
+  }
+  function ikAllowed(actor,ik){
+    if(IK_OFF_KEYS.has(actor.currentKey))return 0;
+    if(actor.victoryRear>.03)return 0;
+    const up=ikTmp.up||(ikTmp.up=new THREE.Vector3());
+    up.set(0,1,0).applyQuaternion(actor.orientation.getWorldQuaternion(ikTmp.wq||(ikTmp.wq=new THREE.Quaternion())));
+    if(up.y<Math.cos(.32))return 0;                       // tilted body: launch, rear, roll
+    const py=actor.pivot.position.y+actor.orientation.position.y;
+    if(py>.12*ik.L||py<-.3*ik.L)return 0;                 // lifted off the ground / sunk
+    return 1;
+  }
+  function lookPlan(actor,other){
+    if(window.__arkNoLook||!actor.ik?.neck.length)return null;
+    if(LOOK_OFF_KEYS.has(actor.currentKey))return null;
+    if((actor.roarLevel||0)>.02||(actor.flinchLevel||0)>.02||(actor.lookUpLevel||0)>.02||actor.react)return null;
+    if(actor.ik.gate<.5)return null;
+    let to=null,weight=0;
+    const seq=sequence,ev=seq?.event;
+    if(ev&&seq.finished&&ev.finished){
+      const t=seq.elapsed-cinematics.duration(ev,nativeLength(ev)).victoryStart;
+      if(t<0||actor!==actors[ev.attacker])return null;
+      // the winner finds the lens, then the authored roar takes the head
+      if(cinematics.bearHowl(t).active)return {to:null,weight:0};
+      to=(filmCamera||camera).position.clone();weight=.55;
+    }else{
+      const head=other?.joint.get('RigHead');
+      if(!head||!other.pivot.visible)return {to:null,weight:0};
+      to=head.getWorldPosition(new THREE.Vector3());
+      weight=ev?.6:.35;   // in a film: the fight; between rounds: idle tracking
+    }
+    if(LOOK_STRIKE_KEYS.has(actor.currentKey)||actor.proc)weight*=.4;  // the strike swings the head
+    return {to,weight};
+  }
+  function proceduralLayer(dt){
+    if(!PP||!THREE)return;
+    const dtMs=dt*1000,trace=Array.isArray(window.__arkIKTrace)?window.__arkIKTrace:null;
+    const debug=Boolean(window.__arkIKDebug),noIK=Boolean(window.__arkNoIK);
+    const fast=[false,false];
+    const moved=actors.map((a,i)=>{
+      if(!a?.ik)return false;
+      const p=a.pivot.getWorldPosition(new THREE.Vector3());
+      const d=a.ik.lastPivot?p.distanceTo(a.ik.lastPivot):Infinity;
+      a.ik.lastPivot=p;
+      fast[i]=dt>0&&d/dt>PP.IK.fast*a.ik.L;
+      return d>PP.IK.teleport*a.ik.L;
+    });
+    actors.forEach((actor,i)=>{
+      const ik=actor?.ik;if(!ik)return;
+      // a dash / slide-in: let go at once (dragging latched feet reads worse)
+      ik.gate=fast[i]&&!moved[i]?0:PP.ramp(ik.gate,ikAllowed(actor,ik),PP.IK.gateMs,dtMs);
+      actor.model.updateMatrixWorld(true);
+      const inv=ikTmp.inv||(ikTmp.inv=new THREE.Matrix4());
+      const ground=layout.getWorldPosition(ikTmp.g||(ikTmp.g=new THREE.Vector3())).y;
+      const rec=trace?{t:sequence?Math.round(sequence.elapsed):null,ev:sequence?.event?.key??null,id:actor.id,key:actor.currentKey,gate:+ik.gate.toFixed(2),piv:actor.pivot.position.toArray().map(x=>+x.toFixed(3)),feet:[]}:null;
+      for(const leg of ik.legs){
+        const [ub,mb,eb,tb]=leg.bones;
+        const tip=tb.getWorldPosition(new THREE.Vector3());
+        // the clip's own foot (model frame): stance speed; its motion since the
+        // latch, carried into world space (the core follows its lift)
+        const M=actor.model.matrixWorld,ws=Math.abs(M.getMaxScaleOnAxis())||1;
+        const local=leg.clipModel||toV(tip.clone().applyMatrix4(inv.copy(M).invert()).multiplyScalar(ws));
+        const ll=leg.state.latchLocal,authored=ll?toV(new THREE.Vector3(local.x/ws,local.y/ws,local.z/ws).applyMatrix4(M)
+          .sub(new THREE.Vector3(ll.x/ws,ll.y/ws,ll.z/ws).applyMatrix4(M))):null;
+        // an accent posing this leg (flinch, swat, rake): hands off
+        const cg=leg.clipGirdle,fg=cg?girdleLocal(leg,tip):null;
+        const posed=cg?Math.hypot(fg.x-cg.x,fg.y-cg.y,fg.z-cg.z)>PP.IK.posed*leg.L:false;
+        const out=PP.footStep(leg.state,{anim:toV(tip),local,ground:ground+leg.rest,L:leg.L,dt:dtMs,
+          allow:ik.gate,reset:moved[i],authored,free:posed},PP.IK);
+        let final=tip;
+        const off=Math.hypot(out.target.x-tip.x,out.target.y-tip.y,out.target.z-tip.z);
+        if(!noIK&&off>1e-5){
+          const a=ub.getWorldPosition(new THREE.Vector3()),b=mb.getWorldPosition(new THREE.Vector3()),
+            c=eb.getWorldPosition(new THREE.Vector3());
+          // end target: keep the end→tip offset (the end bone keeps its world angle)
+          const ct={x:c.x+out.target.x-tip.x,y:c.y+out.target.y-tip.y,z:c.z+out.target.z-tip.z};
+          const s=PP.twoBone(toV(a),toV(b),toV(c),ct);
+          const q1=new THREE.Quaternion().setFromUnitVectors(b.clone().sub(a).normalize(),
+            new THREE.Vector3(s.b.x,s.b.y,s.b.z).sub(a).normalize());
+          worldRotate(actor,ub,q1);
+          const b1=mb.getWorldPosition(new THREE.Vector3()),c1=eb.getWorldPosition(new THREE.Vector3());
+          const q2=new THREE.Quaternion().setFromUnitVectors(c1.sub(b1).normalize(),
+            new THREE.Vector3(s.c.x,s.c.y,s.c.z).sub(b1).normalize());
+          worldRotate(actor,mb,q2);
+          // undo both on the end bone: its world angle (paw/cannon) stays the clip's
+          worldRotate(actor,eb,q2.clone().multiply(q1).invert());
+          final=tb.getWorldPosition(new THREE.Vector3());
+        }
+        if(rec)rec.feet.push({n:leg.names[3],a:[tip.x,tip.y,tip.z].map(x=>+x.toFixed(4)),
+          o:[final.x,final.y,final.z].map(x=>+x.toFixed(4)),c:out.contact,w:+out.weight.toFixed(2),s:out.stepping});
+        // debug: a small marker on each latch (red planted, yellow stepping)
+        if(debug){
+          ik.markers||=ik.legs.map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),
+            new THREE.MeshBasicMaterial({color:0xff2a2a,depthTest:false}));m.renderOrder=20;scene.add(m);return m;});
+          const m=ik.markers[ik.legs.indexOf(leg)];
+          m.visible=Boolean(leg.state.latched);
+          if(m.visible){m.position.set(out.target.x,out.target.y,out.target.z);m.material.color.set(out.stepping?0xffd23a:0xff2a2a);}
+        }else if(ik.markers)for(const m of ik.markers)m.visible=false;
+      }
+      if(rec)trace.push(rec);
+      // head look-at: bounded, damped, split down the neck (additive on the clip)
+      const plan=lookPlan(actor,actors[1-i]);
+      const lim=PP.LOOK_LIMITS[actor.id];
+      if(lim&&ik.neck.length){
+        const head=ik.neck.at(-1)[0];
+        actor.orientation.updateMatrixWorld(true);
+        const f=new THREE.Vector3(0,0,1).applyQuaternion(actor.orientation.getWorldQuaternion(new THREE.Quaternion()));
+        let want={yaw:ik.look.yaw,pitch:ik.look.pitch,weight:0};
+        if(plan?.to){
+          const h=head.getWorldPosition(new THREE.Vector3());
+          const ang=PP.lookAngles(toV(f),toV(h),toV(plan.to),lim);
+          want={yaw:ang.yaw,pitch:ang.pitch,weight:plan.weight};
+        }
+        const snap=moved[0]||moved[1];
+        const got=PP.lookStep(ik.look,want,dtMs,lim.omega,snap);
+        if(!window.__arkNoLook&&(Math.abs(got.yaw)>1e-4||Math.abs(got.pitch)>1e-4)){
+          const side=new THREE.Vector3(f.x,0,f.z).normalize().cross(new THREE.Vector3(0,1,0)).normalize();
+          const shares=PP.splitChain(1,ik.neck.map(([,s])=>s));
+          ik.neck.forEach(([bone],k)=>{
+            const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),got.yaw*shares[k])
+              .multiply(new THREE.Quaternion().setFromAxisAngle(side,got.pitch*shares[k]));
+            worldRotate(actor,bone,q);
+          });
+        }
+      }
+    });
+    // one jaw path: whatever drove it this frame (clip, roar, victory gesture,
+    // procedural), never past the species' hard cap (CLAUDE.md jaw caps)
+    for(const actor of actors){
+      const jaw=actor?.jawBone,rest=actor?.jawRest;
+      if(!jaw||!rest||actor.swim)continue;
+      const angle=2*Math.acos(Math.min(1,Math.abs(jaw.quaternion.dot(rest))));
+      const k=PP.jawClamp(angle,PP.jawHardCap(actor.id,window.__arkJawCap));
+      if(k<1){
+        if(!actor.additive.has(jaw))actor.additive.set(jaw,jaw.quaternion.clone());
+        const cur=jaw.quaternion.clone();jaw.quaternion.copy(rest).slerp(cur,k);jaw.updateWorldMatrix(false,true);
+      }
+    }
+  }
+  // ── end procedural layer ─────────────────────────────────────────────────
   async function createScene(){
     if(renderer)return;
     const deps=await loader.getDeps();
@@ -3297,6 +3524,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // The finishing actor has already received native FBX and additive
     // howl joints at this point. Ground those final posed hind feet now.
     if(winner?.id==='bear'&&sequence.finished)winner.groundHindFeet();
+    // ── procedural layer (grounding IK) ── feet, head look-at, jaw cap
+    proceduralLayer(stopped?0:dt);
     applyCamera(dt);
     paintSolo(time);
     paintEffects();
