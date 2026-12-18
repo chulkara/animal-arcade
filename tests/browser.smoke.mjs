@@ -316,16 +316,23 @@ await run('card-reward-solo-1440x900',{width:1440,height:900},async page=>{
       else window.NoahsCombat.stopSlot();
     }
     return {phase:window.NoahsCombat.getState().phase,
+      result:window.NoahsCombat.getState().session.result,
       wins:window.NoahsCards.store.getState().wins};
   });
   assert.equal(result.phase,'FINISHED');
-  assert.equal(result.wins,1);
-  assert.match(await page.locator('.combat-card-reward').innerText(),/MATCH REWARD/);
-  assert.equal(await page.locator('.combat-card-reward').count(),1);
-  await page.locator('[data-combat-view-cards]').click();
-  assert.equal(await page.locator('#game').getAttribute('data-screen'),'CARDS');
-  assert.equal(await page.locator('.ark-unlocked').count(),9);
-  assert.match(await page.locator('.ark-collection-summary').innerText(),/9/);
+  // a solo card only for clearing all three opponents (2026-12-18); a lost run gets none
+  if(result.result==='CLEARED'){
+    assert.equal(result.wins,1);
+    assert.match(await page.locator('.combat-card-reward').innerText(),/RUN CLEAR REWARD/);
+    assert.equal(await page.locator('.combat-card-reward').count(),1);
+    await page.locator('[data-combat-view-cards]').click();
+    assert.equal(await page.locator('#game').getAttribute('data-screen'),'CARDS');
+    assert.equal(await page.locator('.ark-unlocked').count(),9);
+    assert.match(await page.locator('.ark-collection-summary').innerText(),/9/);
+  }else{
+    assert.equal(result.wins,0,'A lost solo run earns no card');
+    assert.equal(await page.locator('.combat-card-reward').count(),0);
+  }
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#painted-stage').waitFor({state:'visible',timeout:45000});
   await page.locator('.painted-hotspots [data-art-action="MY_CARDS"]').click();

@@ -662,7 +662,7 @@
         <strong>${winLabel}</strong>
         <span>${actorName(s,s.winner)} — ${animal[s.animals[s.winner].id].label} is victorious.</span>
         ${complete?
-          `${matchReward?.name?`<p class="combat-card-reward">MATCH REWARD — ${matchReward.newCard?'NEW CARD':'DUPLICATE'}:
+          `${matchReward?.name?`<p class="combat-card-reward">${matchReward.runClear?'RUN CLEAR REWARD':'MATCH REWARD'} — ${matchReward.newCard?'NEW CARD':'DUPLICATE'}:
           <strong>${matchReward.name}</strong> ${matchReward.newCard?'UNLOCKED':'×'+matchReward.count}</p>`:''}
           ${matchReward?.finish?`<p class="combat-card-reward combat-finish-reward" data-finish="${matchReward.finish.finish}">RARE FINISH —
           <strong>${matchReward.finish.name} ${window.ArkadeCardsCore?.BY_ID?.[matchReward.finish.card]?.name||''}</strong> FOUND</p>`:''}
@@ -733,7 +733,11 @@
       rewardClaimed=true;
       // a rare finish can drop for the WINNING side's animal (none on a solo defeat)
       const ses=s.session,champ=ses.mode==='SOLO'?(ses.result==='CLEARED'?0:null):(ses.wins[0]>=ses.wins[1]?0:1);
-      matchReward=window.NoahsCards?.grantBattleReward(champ===null?null:s.animals[champ]?.id)||null;
+      // SOLO: a card only for clearing the whole run (all three opponents); a lost run gets none
+      // (user, 2026-12-18). grantReward prefers a card the player doesn't own yet.
+      const earned=ses.mode!=='SOLO'||ses.result==='CLEARED';
+      matchReward=earned?window.NoahsCards?.grantBattleReward(champ===null?null:s.animals[champ]?.id)||null:null;
+      if(matchReward)matchReward.runClear=ses.mode==='SOLO';
     }
     const filmedHit=['RESULT','FINISHED'].includes(s.phase)&&s.lastEvent?.kind==='HIT'&&Boolean(window.NoahsCinematics);
     const hitKey=filmedHit?window.NoahsArena3DCore?.battleEvent?.(s)?.key:null;

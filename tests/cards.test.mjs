@@ -196,3 +196,15 @@ test('binder codes, stats and sorts',()=>{
   assert.deepEqual(az,[...az].sort((a,b)=>a.localeCompare(b)));
   assert.deepEqual(cards.sortCards(cards.CARDS,'no').map(c=>c.id),cards.CARDS.map(c=>c.id));
 });
+
+test('a solo run earns a card only when all three opponents are beaten', ()=>{
+  const battle=readFileSync('src/combat-ui.js','utf8');
+  assert.match(battle,/const earned=ses\.mode!=='SOLO'\|\|ses\.result==='CLEARED';/);
+  assert.match(battle,/matchReward=earned\?window\.NoahsCards\?\.grantBattleReward\(/);
+  assert.ok(battle.includes("'RUN CLEAR REWARD'"));
+  // and the store hands out a card the player doesn't own yet while any are locked
+  const store=cards.createStore({storage:null});
+  const before=Object.entries(store.getState().inventory).filter(([,n])=>n===0).map(([id])=>id);
+  const got=store.grantReward(()=>0.5);
+  assert.ok(got.newCard && before.includes(got.id));
+});
