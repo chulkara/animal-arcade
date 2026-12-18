@@ -759,3 +759,23 @@
 .combat-battlefield:has(.combat-fighter[data-3d-visible]) :is(.ark-gc-wave,.ark-barrage){display:none!important}
 /* the X of light and the Super Miracle's falling star are 3D with the arena on */
 .combat-battlefield:has(.combat-fighter[data-3d-visible]) :is(.ark-gc-cross,.ark-xslash,.ark-falling-star){display:none!important}
+
+/* ---- the thrown victim, small against the sky (2026-12-18 reference pass:
+   arcade 82.1-82.6, 91.1-92.35, 43.6-44.2 s). Radial speed lines with a clear
+   centre on the victim, and one thin lens ring round it; the sun disc behind it
+   is the 3D runtime's. Warm and sparse, film-time driven by --flight. ---- */
+.ark-flight{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:var(--flight,0);overflow:hidden}
+.ark-flight-lines{position:absolute;inset:0;display:block;
+  background:repeating-conic-gradient(from 2deg at var(--fl-x,50%) var(--fl-y,45%),
+    rgba(255,255,255,0) 0deg 6deg,rgba(255,250,235,.7) 6.5deg 7.2deg,rgba(255,255,255,0) 7.8deg 13deg,
+    rgba(255,226,180,.45) 13.4deg 13.9deg,rgba(255,255,255,0) 14.4deg 19deg);
+  -webkit-mask:radial-gradient(circle at var(--fl-x,50%) var(--fl-y,45%),transparent 0 16%,rgba(0,0,0,.55) 30%,#000 55%);
+  mask:radial-gradient(circle at var(--fl-x,50%) var(--fl-y,45%),transparent 0 16%,rgba(0,0,0,.55) 30%,#000 55%);
+  mix-blend-mode:screen;animation:ark-flight-lines .14s steps(2) infinite}
+@keyframes ark-flight-lines{from{filter:none}to{filter:brightness(.82)}}
+.ark-flight-ring{position:absolute;left:var(--fl-x,50%);top:var(--fl-y,45%);width:min(30vh,300px);aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;display:block;
+  border:2px solid rgba(255,236,200,.55);box-shadow:0 0 10px 2px rgba(255,210,150,.35),inset 0 0 14px 2px rgba(255,230,190,.25);
+  mix-blend-mode:screen}
+@media (prefers-reduced-motion:reduce){.ark-flight{display:none}}
+.game.reduce-motion .ark-flight{display:none}

@@ -17,6 +17,9 @@ const MOOSE_AUTHORED={
   // rest is the animal settling on all fours)
   const GETUP_CLIP=2.9;
   const TUCK=window.__arkTuck??.6;
+  // the victim's held reaction clips: no additive flinch / hit twitch / look-up
+  // bone layers on top of them (they read as flailing limbs)
+  const HELD_POSES=['brace','recoil','stagger','splay','tumble','down','knockout','groundHit','rise','getup'];
   const bearReviewCore=window.NoahsBearReviewCore;
   const game=document.getElementById('game'),ui=document.getElementById('ui');
   if(!core||!loader||!game||!ui)return;
@@ -530,6 +533,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     actor.native=(key,fadeSeconds=.15)=>{
       if(key!=='victory'&&key!=='roar')actor.resetHowlFace?.();
       resetApplied(actor);actor.proc=null;actor.procElapsed=0;actor.procRate=1;actor.sproc=null;actor.procClip=null;
+      // a thrown victim is ONE rigid held pose (our Splay): the pack's tuck
+      // blended over the hit pose only where there is no Splay (2026-12-18)
+      if(key==='tumble'&&asset.clips.splay)key='splay';
       const name=asset.clips[key]?key:'idle',clip=asset.clips[name];
       if(!clip)return;
       if(actor.currentKey===name&&actor.current?.isRunning())return;
@@ -862,6 +868,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     actor.hitReact=(move,strength)=>{actor.react={age:0,move,strength};};
     const reactAccent=delta=>{
       const r=actor.react;
+      // a victim in one of its held reaction poses never twitches on top of it
+      // (the arcade victim never moves its limbs: 2026-12-18 reference pass)
+      if(r&&HELD_POSES.includes(actor.currentKey)){actor.react=null;orientation.position.y=0;return;}
       if(!r||reduced()){orientation.position.y=0;return;}
       r.age+=delta*1000;
       if(r.age>900){actor.react=null;orientation.position.y=0;return;}
@@ -957,7 +966,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // Swim clip (it barely moves the tail), fading out while it attacks,
       // is knocked down or reduced motion is on; a faint tail twitch when down
       const calm=pose||still?0:1-ko.sink,ph=actor.sharkClock/1000*Math.PI*2*.55;
-      const twitch=still?0:ko.sink*.05*Math.sin(actor.sharkClock/70)*Math.max(0,Math.sin(actor.sharkClock/900));
+      // (no tail twitch when down: the arcade's victims lie still, 2026-12-18)
+      const twitch=0;
       const bend=(pose?.bend||0)+ko.bend+twitch,tail=(pose?.tail||0)+(vic?.tail||0)+(actor.sharkRoarTail||0);
       actor.sharkRoarTail=0;
       const chain=asset.body||[];
@@ -1044,13 +1054,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }else actor.roarClock=0;
       // contact flinch (set by applyBlocking): head thrown back, forelegs up
       const fl=actor.flinchLevel||0;
-      if(fl>.001&&!reduced()&&!['recoil','stagger','brace','splay'].includes(actor.currentKey)){
+      if(fl>.001&&!reduced()&&!HELD_POSES.includes(actor.currentKey)){
         updateFacing();addPitch('RigHead',.38*fl);addNeck(strikePitch,.24*fl);
         addPitch('RigLFLeg1',.42*fl);addPitch('RigRFLeg1',.34*fl);
       }
       // Miracle film: the victim lifts its head to the changed sky
       const lu=actor.lookUpLevel||0;
-      if(lu>.001&&!reduced()){
+      if(lu>.001&&!reduced()&&!HELD_POSES.includes(actor.currentKey)){
         updateFacing();addPitch('RigNeck1',.22*lu);addPitch('RigHead',.34*lu);addPitch('RigChest',.06*lu);
       }
       // The title roar's mouth light must sit in the mouth: it was never
@@ -2816,7 +2826,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const pose=vr?.pose||null;
       if(pose!==sequence.vpose){
         sequence.vpose=pose;
-        if(pose==='brace'&&defender.asset?.clips?.brace){defender.native('brace',.1);if(defender.current)defender.current.time=Math.random()*1.5;}
+        if(pose==='brace'&&defender.asset?.clips?.brace){defender.native('brace',.1);if(defender.current)defender.current.time=Math.random()*1.5;sequence.tumbled=false;}
+        // squashed low under a blow, held (2026-12-18: no stagger in any reference)
+        else if(pose==='recoil'&&defender.asset?.clips?.recoil){if(defender.currentKey!=='recoil'){defender.native('recoil',0);if(defender.current)defender.current.time=0;}sequence.tumbled=false;}
+        else if(pose==='splay'&&!sequence.tumbled&&(defender.asset?.clips?.splay||defender.asset?.clips?.tumble)){sequence.tumbled=true;defender.fly(.06);}
         else if(pose==='stagger'&&defender.asset?.clips?.stagger){defender.native('stagger',.05);sequence.tumbled=false;}
         // pinned under the Gold art's boulder: lying, as at a landing
         else if(pose==='down'&&sequence.elapsed<(timing.landAt??0)){if(defender.asset?.clips?.down)defender.native('down',.08);else defender.native?.('knockout',0);}
@@ -3079,9 +3092,16 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // margins point along the attack direction (sign matters for slot 1)
       const front=extent(attacker,direction,'max')+direction*REACH[attacker.id]*sa;
       const near=extent(defender,direction,'min')-direction*REACH_D[defender.id]*sd;
+      // the Shark's Tail Lash is a back flip that brings its TAIL down on the
+      // victim (shark-action-core T: tail-down at contact), so its body centre
+      // goes just PAST the victim's middle instead of its snout to the face
+      const tailLash=attacker.swim&&sequence.event?.move==='T';
       attacker.pivot.position.x+=near-front;
-      // ── authored contact targets ── (offset on top of the extent placement)
-      ctApplyContact(event,attacker,defender,direction);
+      const frontX=attacker.pivot.position.x;
+      if(tailLash)attacker.pivot.position.x=defender.pivot.position.x+direction*.5*sd;
+      // ── authored contact targets ── (offset on top of the extent placement; the
+      // Tail Lash keeps its own over-the-back placement)
+      else ctApplyContact(event,attacker,defender,direction);
       // ── end authored contact targets ──
       // the victim snaps into a flinch: nose-up about its hind feet, shoved back
       // entering the victim shot: it closes the last stretch from the lens side
@@ -3102,12 +3122,14 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // ── end authored contact targets ──
       // where the blow lands: between the leading bone and the victim's nearest bone, chest high
       const ca=leadPoint(attacker,direction,'max'),cd=leadPoint(defender,direction,'min');
-      sequence.contactPoint=ca.add(cd).multiplyScalar(.5);
+      const back=tailLash?(defender.joint?.get('RigSpine2')||defender.joint?.get('RigChest')):null;
+      sequence.contactPoint=back?back.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.35*sd,0)):ca.add(cd).multiplyScalar(.5);
       // ── authored contact targets ── the spark on the solved landing spot
-      if(ctOn()&&sequence.ct?.applied&&sequence.ct.point)sequence.contactPoint=sequence.ct.point.clone();
+      if(!tailLash&&ctOn()&&sequence.ct?.applied&&sequence.ct.point)sequence.contactPoint=sequence.ct.point.clone();
       // ── end authored contact targets ──
       // (the combo's blows land from the same spot)
-      sequence.contactX=attacker.pivot.position.x;
+      // (after a Tail Lash the rush's next blows come from in front of it again)
+      sequence.contactX=tailLash?frontX:attacker.pivot.position.x;
     }else{if(defender)defender.flinchLevel=view?.combo?view.flinch||0:0;if(sequence)sequence.contactPoint=null;}
     // the combo: the attacker strikes again from where the first blow
     // landed; it gathers itself on its own mark in the fire void
@@ -3275,6 +3297,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(wants?.beat==='VICTORY')fitVictoryInFrame(event,wants);
       applyThump(sequence?.elapsed??0);
       applyEngulf(event,time);
+      paintFlightSun(own?event:null);
     }
   }
   // Short, decaying camera shake plus a ground dust ring when a knocked-out
@@ -3306,6 +3329,40 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   // The Bear's Gold art crush (cinematics GOLD_CRUSH): a big dark boulder
   // pins the victim and the golden bear rides on top, rearing and slamming
   // down on each stomp (`gold.stomp`); the boulder is gone at the burst.
+  // The thrown victim as a silhouette against the sun (2026-12-18 reference
+  // pass, arcade 43.6-44.2 / 91.1-92.35 s): a soft warm disc far behind it on
+  // the line from the lens, so the body (drawn first, opaque) cuts it. The
+  // radial speed lines and the lens ring are the DOM overlay's (`.ark-flight`).
+  let flightSun=null;
+  function sunTexture(){
+    const S=128,c=document.createElement('canvas');c.width=c.height=S;
+    const g=c.getContext('2d'),r=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+    r.addColorStop(0,'rgba(255,252,240,1)');r.addColorStop(.3,'rgba(255,246,222,1)');
+    r.addColorStop(.36,'rgba(255,222,160,.8)');r.addColorStop(.55,'rgba(255,186,110,.25)');
+    r.addColorStop(1,'rgba(255,160,80,0)');
+    g.fillStyle=r;g.fillRect(0,0,S,S);
+    const t=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;
+  }
+  function ensureFlightSun(){
+    if(flightSun||!THREE||!scene)return flightSun;
+    flightSun=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture(),transparent:true,depthWrite:false,
+      depthTest:true,fog:false,toneMapped:false,opacity:0}));
+    flightSun.name='ArkFlightSun';flightSun.visible=false;flightSun.renderOrder=-1;scene.add(flightSun);
+    return flightSun;
+  }
+  function paintFlightSun(event){
+    const k=reduced()||window.__arkNoFlightSun?0:(lastSoloView?.flight||0);
+    const d=k>0&&event?actors[event.defender]:null;
+    if(!d||!filmCamera){if(flightSun)flightSun.visible=false;return;}
+    const sun=ensureFlightSun();if(!sun)return;
+    const c=d.joint?.get('RigSpine2')||d.joint?.get('RigChest');
+    const sc=cinematics.SOLO_SCALE?.[d.id]||1;
+    const at=c?c.getWorldPosition(new THREE.Vector3()):d.pivot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.9*sc,0));
+    const dir=at.sub(filmCamera.position).normalize(),up=new THREE.Vector3(0,1,0).applyQuaternion(filmCamera.quaternion);
+    // far behind it, a touch high: the body crosses the lower half of the disc
+    sun.position.copy(filmCamera.position).addScaledVector(dir,46).addScaledVector(up,1.4);
+    sun.scale.setScalar(13);sun.material.opacity=k;sun.visible=true;
+  }
   let poundRock=null;
   function paintPound(view,attacker,defender,direction){
     const g=view?.gold,on=g?.ending==='crush'&&g.phase==='pound'&&attacker&&defender;
@@ -3842,7 +3899,12 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // the victim-alone shot: the attacker's own clip waits off screen
     const ht=sequence&&!sequence.finished&&sequence.solo?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
     const held=Boolean(ht?.victim)&&sequence.elapsed>=ht.actionLead+ht.pauseAt&&sequence.elapsed<ht.actionLead+ht.contact;
-    for(const actor of actors)actor?.tick(stopped||(held&&actor===actors[sequence.event.attacker])?0:dt);
+    // a thrown swimmer (no Splay clip of its own) holds ONE stiff pose in the
+    // air: its swim clip and S-wave stop (the arcade shark 54.8-57.03 s)
+    const thrownL=sequence?.solo&&!sequence.finished?lastSoloView?.launch:null;
+    const thrown=thrownL&&!thrownL.landed?actors[sequence.event.defender]:null;
+    const stiff=thrown?.swim&&!thrown.asset?.clips?.splay?thrown:null;
+    for(const actor of actors)actor?.tick(stopped||(held&&actor===actors[sequence.event.attacker])||actor===stiff?0:dt);
     if(sequence?.attackStarted&&!sequence.finished){
       const {event}=sequence;
       const guide=cinematics.blocking(event,sequence.elapsed,nativeLength(event));
@@ -3970,6 +4032,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     try{
       const cam=filmCamera||camera,fake={glint:1,impact:1,ring:1,contact:0,fire:1,launch:null};
       step(()=>{for(const a of actors)a.setAura?.(0,0,0);});
+      step(()=>{const s=ensureFlightSun();if(s){s.visible=true;s.material.opacity=1;}});
       step(()=>paintGlint(fake,actors[0],0));step(()=>paintImpact(fake,actors[1]));
       step(()=>paintLaunchShadow({launch:{landed:false,y:1,drift:0,u:.5}},actors[1]));
       step(()=>{
@@ -3990,7 +4053,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       renderer.compile(scene,cam);
       for(const o of hidden)o.visible=false;
       setStage(0,'red');
-      for(const o of [glint,impactStar,impactRing,blob,fireVoid,mirPillar?.group,mirLoom?.sprite,mirBlast?.group,goldOrbs?.group,crashFx?.group])if(o)o.visible=false;
+      for(const o of [glint,impactStar,impactRing,blob,fireVoid,mirPillar?.group,mirLoom?.sprite,mirBlast?.group,goldOrbs?.group,crashFx?.group,flightSun])if(o)o.visible=false;
       step(()=>{for(const a of actors)snapPortrait(a);});
       // the volley stage: build and compile every volley these two can throw
       step(()=>{

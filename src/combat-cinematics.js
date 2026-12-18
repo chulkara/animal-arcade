@@ -88,6 +88,9 @@ function createOverlay(){
   '<div class="ark-barrage" aria-hidden="true"><i style="--d:0;--y:22%;--s:1.2"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.08;--y:60%;--s:1.6"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.16;--y:40%;--s:1"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.24;--y:76%;--s:1.3"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.32;--y:10%;--s:0.9"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.42;--y:50%;--s:1.8"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.52;--y:30%;--s:1.1"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.62;--y:68%;--s:1.4"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i><i style="--d:0.72;--y:16%;--s:1.2"><svg viewBox="0 0 100 60"><use href="#ark-bar-fish"/></svg></i></div>'+
   '<div class="ark-cinema-lines"></div>'+
   '<div class="ark-cinema-streak"></div>'+
+  // the thrown victim, small against the sky: radial speed lines and a lens
+  // ring round it (2026-12-18 reference pass; centred on the projected victim)
+  '<div class="ark-flight" aria-hidden="true"><i class="ark-flight-lines"></i><i class="ark-flight-ring"></i></div>'+
   '<div class="ark-cinema-slash"><i></i><i></i><i></i></div>'+
   '<div class="ark-cinema-win-stamp" data-ark-cinema-winner></div>'+
   '<div class="ark-cinema-vic-dark"></div><div class="ark-cinema-outro"></div>'+
@@ -238,6 +241,11 @@ function draw(time){
  overlay.style.setProperty('--solo-flash',live?solo.flash.toFixed(3):'0');
  overlay.style.setProperty('--solo-burst',live?solo.burst.toFixed(3):'0');
  overlay.style.setProperty('--solo-streak',live?solo.streak.toFixed(3):'0');
+ overlay.style.setProperty('--flight',live?(solo.flight||0).toFixed(3):'0');
+ if(live&&solo.flight>0){
+   const hit=window.NoahsArena3D?.getHitAnchor?.();
+   if(hit&&Number.isFinite(hit.x)){overlay.style.setProperty('--fl-x',(hit.x*100).toFixed(1)+'%');overlay.style.setProperty('--fl-y',(hit.y*100).toFixed(1)+'%');}
+ }
  overlay.style.setProperty('--solo-slash',live?solo.slash.toFixed(3):'0');
  overlay.dataset.strike=solo?.strike||'';
  overlay.dataset.pops=solo?.active?String(solo.pops):'0';

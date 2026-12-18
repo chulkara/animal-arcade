@@ -213,7 +213,7 @@
     if(!urls.length)throw Error('No packed model for '+id);
     notify('Loading the '+id+' model…');
     const files=await Promise.all(urls.map(async url=>{
-      const r=await fetch(encodeURI(url));
+      const r=await fetch(encodeURI(url),{cache:'no-cache'}); // revalidate: rekeyed clips keep their names
       if(!r.ok){if(/\/clips\//.test(url))return null;throw Error('Missing '+url+' ('+r.status+')');}
       return new File([await r.blob()],url.split('/').pop());
     }));

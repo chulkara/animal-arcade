@@ -248,6 +248,22 @@ const THROUGH_MS=Object.freeze({fly:650,land:2300,redFade:200,start:-2.2,far:7.5
 // shot of the attacker with the smoke rising in the distance (the HUD's
 // drain plays here). far/side: the outcrop past the victim's mark (m).
 const CRASH_MS=Object.freeze({fly:560,boom:2200,watch:1800});
+// A thrown victim is ONE rigid held pose turning slowly as a whole about its
+// own length (2026-12-18 reference pass: the lion belly-up 42.55-44.85 s, the
+// shark straight and stiff 54.8-57.03 s, b3bxmwXJmkw): never a multi-turn
+// roll and never a yaw spin on top. rate = the most it ever turns (rad/s,
+// ~115°/s); end = on its side as it comes down (the Down pose lies there).
+const LAUNCH_TURN=Object.freeze({rate:2.0,end:-Math.PI/2});
+// spin over a flight of `ms`: a constant slow drift ONTO its side, from more
+// upright (from=+1) or from nearer belly-up (from=-1); at most a quarter turn
+function rigidTurn(u,ms,from){
+  const sweep=Math.min(Math.PI/2,LAUNCH_TURN.rate*Math.max(0,ms)/1000);
+  return LAUNCH_TURN.end+from*sweep*(1-clamp(u,0,1));
+}
+// The flight seen from far below: the victim small (~12-15% of the frame)
+// against the sky and the sun, radial speed lines round it (arcade 82.1-82.6,
+// 91.1-92.35, 43.6-44.2 s). dist/low/back in victim heights.
+const FLIGHT_CAM=Object.freeze({dist:13,low:.25,back:3,centre:.9});
 const CRASH_AT=Object.freeze({far:24,side:-5});
 // Inside a Miracle film's launch: the victim blown away in the blast, then
 // the aftermath far above (the flash spreading over the world) → white.
@@ -602,13 +618,14 @@ function comboPhase(t,timing){
 // - before the blow, alone on screen, it BRACES: crouched low, head tucked
 //   and turned away, trembling (the arcade bear under the Archaeopteryx,
 //   the elephant before the tiger's first blow)
-// - a blow it stays up for drives it back: it STAGGERS, head whipped aside,
-//   stumbling back, dazed (the elephant at 23.4-24.8)
+// - a blow it stays up for: it SQUASHES low under it and holds (the lion under
+//   the tail slam, b3bxmwXJmkw 41.65 s); no head shaking, no stepping - the
+//   2026-12-18 pass found no stagger in any reference, so no film asks for one
 // - NO burn on a hit (measured pass, 2026-12-16): the orange fire seen on a
 //   struck animal is its own trait aura from before the film (the Hornbill,
 //   with no trait, never burns); REACT_MS.burn 0 keeps the hook switched off
-// - flung through the air it SPLAYS: back arched, head thrown back, limbs
-//   flung wide (the bear at 270.75, 272.0, 279.75), never a tucked ball
+// - flung through the air it is ONE rigid held pose (Splay), turning slowly
+//   as a whole (LAUNCH_TURN), limbs still (the lion belly-up 42.55-44.85 s)
 // - it lands and LIES there through the landing shot; the next shot has it
 //   back on its mark (the Hornbill 194.3-196.4). Only a Resurrection gets up
 //   on screen.
@@ -647,8 +664,10 @@ function victimReaction(event,elapsed,nativeMs){
   else if(cph){
     const hit=cph.hit!=null&&cph.local>=cph.hit;
     const P={
-      'launcher:up':hit?'splay':'stagger','launcher:sky':'splay','launcher:smash':'splay',
-      'rush:stagger':'stagger','rush:hit2':null,'rush:look':null,'rush:final':hit?'splay':null,'rush:burst':'splay',
+      // (2026-12-18: never a stagger - it squashes low under a blow and holds,
+      // it cowers before the next one, it is ONE rigid pose in the air)
+      'launcher:up':hit?'splay':'recoil','launcher:sky':'splay','launcher:smash':'splay',
+      'rush:stagger':'recoil','rush:hit2':hit?'recoil':'brace','rush:look':'brace','rush:final':hit?'splay':'brace','rush:burst':'splay',
       'passes:dive':'brace','passes:brace':'brace','passes:slam1':hit?'splay':'brace','passes:toss':'splay',
       'passes:slam2':'splay','passes:carry':'splay'}[cph.kind+':'+cph.name]??null;
     pose=P;air=P==='splay';
@@ -656,7 +675,7 @@ function victimReaction(event,elapsed,nativeMs){
     // the Gold art: braced as the art comes at it, reeling under each volley
     let a=timing.titleIn;
     for(const [nm,d] of timing.goldBeats||GOLD_FILM){
-      if(t<a+d){if(nm==='cower')pose='brace';else if(nm==='hit'||nm==='cross')pose=t<a+d*.25?'brace':'stagger';
+      if(t<a+d){if(nm==='cower')pose='brace';else if(nm==='hit'||nm==='cross')pose=t<a+d*.25?'brace':'recoil';
         else if(nm==='pound'||nm==='burst')pose='down';break;}
       a+=d;}
   }else if(timing.miracle&&t<timing.launchAt){
@@ -756,7 +775,7 @@ function soloView(event,elapsed,nativeMs){
   const timing=duration(event,nativeMs),sp=soloSpec(event);
   const none=Object.freeze({active:false,showAttacker:true,showDefender:true,
     flash:0,aura:0,fire:0,glint:0,burst:0,streak:0,slash:0,impact:0,redSky:0,lunge:0,
-    shake:0,launch:null,pops:0,roar:0,stage:null,strike:null,contact:0,flinch:0,ring:0});
+    shake:0,launch:null,pops:0,roar:0,stage:null,strike:null,contact:0,flinch:0,ring:0,flight:0});
   if(!timing.solo||!sp)return none;
   const t=clamp(Number(elapsed)||0,0,timing.total);
   if((t>=(timing.miracleAt||0)&&t<(timing.miracleAt||0)+timing.miracleLead)||t>=Math.min(timing.finish,timing.victoryStart))return none;
@@ -868,7 +887,7 @@ function soloView(event,elapsed,nativeMs){
     if(t<timing.landAt){
       const u=clamp((t-timing.crashAt)/CRASH_MS.fly,0,1);
       launch=Object.freeze({u,landed:false,y:3.2-2.3*u,drift:away*(L+(CRASH_AT.far-L)*u),z:CRASH_AT.side*u,
-        spin:-Math.PI/2-2.6*u,axis:'x',yaw:(event.attacker===0?1:-1)*(1.2+1.4*u)});
+        spin:rigidTurn(u,CRASH_MS.fly,-1),axis:'x',yaw:0});
     }
   }else if(t>=timing.launchAt&&t<timing.returnAt){
     const L=sp.distance;
@@ -876,20 +895,19 @@ function soloView(event,elapsed,nativeMs){
       // the drop into the landing shot: in from above the top of the frame,
       // on its side, accelerating onto the ground (arcade 193.575-194.075 s)
       const v=clamp((t-timing.fallAt)/Math.max(1,timing.landAt-timing.fallAt),0,1),Hd=SOLO_SCALE[event.defenderId]||1;
-      const yawEnd=(event.attacker===0?1:-1)*(sp.launch==='roll'?2.4:sp.launch==='blast'?1.2:0);
       launch=Object.freeze({u:1,landed:false,falling:v,y:2.5*Hd*(1-v*v),drift:(event.attacker===0?1:-1)*L,
-        spin:-Math.PI/2,axis:'x',yaw:yawEnd*(1-.4*v)});
+        spin:-Math.PI/2,axis:'x',yaw:0});
     }else if(timing.through&&t<timing.landAt){
       // over the lens and away: in at the top of the frame just in front of the
       // camera, falling onto the ground far off, rolling onto its side
       const u=clamp((t-timing.launchAt)/THROUGH_MS.fly,0,1),Hd=SOLO_SCALE[event.defenderId]||1;
-      const yawEnd=(event.attacker===0?1:-1)*(sp.launch==='roll'?2.4:sp.launch==='blast'?1.2:.6);
-      const start=sp.launch==='blast'?-Math.PI:0;
+      // (one rigid held pose: from nearly belly-up, drifting slowly onto its side)
       launch=Object.freeze({u,landed:false,y:THROUGH_MS.high*Hd*(1-Math.pow(u,1.7)),
         drift:away*(THROUGH_MS.start+(THROUGH_MS.far-THROUGH_MS.start)*Math.pow(u,.85)),
-        spin:start+(-Math.PI/2-start)*ease(Math.min(1,u/.9)),axis:'x',yaw:yawEnd*ease(u)});
+        spin:rigidTurn(u,THROUGH_MS.fly,-1),axis:'x',yaw:0});
     }else if(t<timing.landAt){
-      const u=clamp((t-timing.launchAt)/((timing.crashAt??timing.fallAt??timing.landAt)-timing.launchAt),0,1);
+      const flyMs=(timing.crashAt??timing.fallAt??timing.landAt)-timing.launchAt;
+      const u=clamp((t-timing.launchAt)/flyMs,0,1);
       // Every launch is a roll about the body's own length that ENDS lying on
       // its side (-90°), so the cut to the landing matches its pose; never an
       // end-over-end flip that balances it on its antlers.
@@ -899,14 +917,14 @@ function soloView(event,elapsed,nativeMs){
         // horizontal speed), tipping onto its side; it never hangs in the air.
         y=4*.7*u*(1-u);
         drift=.2+(L-.2)*u;
-        spin=side*ease(u);
+        spin=rigidTurn(u,flyMs,1);
       }else if(sp.launch==='roll'){
         // Technique: mid-height arc from where it stood in the contact
         // two-shot, rolling ONE way onto its flank (never back through
         // upright) while it spins flat about the vertical for the tumble.
         y=1.5*Math.sin(Math.PI*u)*(1-.35*u);
         drift=.15+(L-.15)*Math.pow(u,.8);
-        spin=side*ease(u);yaw=(event.attacker===0?1:-1)*2.4*ease(u);
+        spin=rigidTurn(u,flyMs,1);
       }else{
         // Power: high; starts upside-down, turns 1.5 times and is on its side before it lands.
         // Power (reference 19.9): already high and upside-down on the first
@@ -917,7 +935,8 @@ function soloView(event,elapsed,nativeMs){
         drift=.3+(L-.3)*Math.pow(u,.8);
         // upside-down → on its side in one direction only (the 1½-turn roll
         // passed back through upright mid-air and read as a reversal)
-        spin=-Math.PI+(Math.PI/2)*ease(Math.min(1,u/.85));yaw=(event.attacker===0?1:-1)*1.2*ease(u);
+        // (2026-12-18: a rigid held pose drifting slowly from belly-up toward its side)
+        spin=rigidTurn(u,flyMs,-1);
       }
       launch=Object.freeze({u,landed:false,y,drift:away*drift,spin,axis,yaw});
     }else{
@@ -947,7 +966,12 @@ function soloView(event,elapsed,nativeMs){
   // The blow lands in a two-fighter shot: both animals on screen, rigs
   // frozen for the hit-stop, crisp flash, Dutch tilt and shake.
   const contact=t>=contactAt&&t<timing.launchAt?1:0;
-  return Object.freeze({active:true,roar,stage,strike:sp.strike,through:Boolean(timing.through),
+  // the victim alone in the air, small against the sky: the DOM draws radial
+  // speed lines and a lens ring round it, the runtime a sun behind it
+  const flyEnd=timing.crashAt??timing.fallAt??timing.landAt;
+  const flight=timing.miracle?0:t>=timing.launchAt&&t<flyEnd?Math.min(1,(t-timing.launchAt)/60):
+    timing.through&&t>=timing.landAt&&t<timing.landAt+250?1-(t-timing.landAt)/250:0;
+  return Object.freeze({active:true,roar,stage,strike:sp.strike,through:Boolean(timing.through),flight,
     showAttacker:!(t>=timing.launchAt&&t<(crashing?timing.watchAt:timing.returnAt)),
     // (the attacker's pre-title shot is the attacker alone: arcade 43.43 s)
     showDefender:!(t>=(timing.miracleAt||timing.titleIn)-CLASH_MS.intro&&t<(timing.miracleAt||timing.titleIn))&&!(t>=timing.titleIn&&t<contactAt)&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,ring:contactK,crash,
@@ -972,7 +996,7 @@ function endingView(event,t,timing,sp,none){
     const crash=Object.freeze({age,far:spot,side:0,rocks:false,watch});
     let launch,dread=null;
     if(t<timing.dreadAt){const u=clamp(L/QUAKE_MS.drop,0,1);
-      launch=Object.freeze({u,landed:false,y:.9*Hd*(1-u*u),drift:away*spot,spin:side*(.6+.4*u),axis:'x',yaw:away*.4});}
+      launch=Object.freeze({u,landed:false,y:.9*Hd*(1-u*u),drift:away*spot,spin:side,axis:'x',yaw:0});}
     else if(t<timing.landAt){
       // on its feet where it was driven down, braced and looking about; the
       // ground cracks open under it in the second half
@@ -982,7 +1006,7 @@ function endingView(event,t,timing,sp,none){
     else if(age<QUAKE_MS.throw){
       // the ground erupts under it and throws it up, rolling onto its side
       const u=age/QUAKE_MS.throw;
-      launch=Object.freeze({u,landed:false,y:2.3*Hd*Math.sin(Math.PI*u),drift:away*(spot+.5*Hd*u),spin:side*ease(u),axis:'x',yaw:away*.5*u});}
+      launch=Object.freeze({u,landed:false,y:2.3*Hd*Math.sin(Math.PI*u),drift:away*(spot+.5*Hd*u),spin:rigidTurn(u,QUAKE_MS.throw,1),axis:'x',yaw:0});}
     else{
       // it lies in the crater through the watch, like every landing (the
       // arcade never shows a survivor getting up)
@@ -1021,7 +1045,11 @@ function comboView(event,t,timing,sp,ph,none){
     flash:Math.max(cut*.6,spike(at+8,8,40+30*size)),
     shake:a>=0&&a<260+80*size?size*Math.sin(a*.19)*Math.exp(-a/(110+30*size)):0,
     impact:a>=0&&a<220+40*size?1-a/(220+40*size):0}};
-  const L8=(y,drift,spin,yaw,tag,u=k)=>Object.freeze({u,landed:false,combo:tag,y:y*Hd,drift:away*drift,spin:side*spin,axis:'x',yaw:away*yaw});
+  // spin in quarter turns (×side); the victim is ONE rigid pose turning
+  // slowly about its length, never faster than LAUNCH_TURN.rate and never
+  // with a yaw spin on top (2026-12-18 reference pass): the yaw argument is
+  // kept for the call sites' shape but the body no longer turns flat
+  const L8=(y,drift,spin,yaw,tag,u=k)=>{void yaw;return Object.freeze({u,landed:false,combo:tag,y:y*Hd,drift:away*drift,spin:side*spin,axis:'x',yaw:0});};
   let launch=null,showAttacker=true,showDefender=true,fire=0,glint=0,streak=0,flash=cut*.6,shake=0,impact=0,ring=0,flinch=0,lift=0,strikeK=0,aY=0,aAt='contact',burst=0,fireKind='fire';
   const hitFx=size=>{const f=blowFx(ph.hit,size);flash=f.flash;shake=f.shake;impact=f.impact;ring=f.impact;};
   const after=ph.hit!=null?clamp((L-ph.hit)/Math.max(1,ph.ms-ph.hit),0,1):0;
@@ -1030,13 +1058,14 @@ function comboView(event,t,timing,sp,ph,none){
     // a wider two-shot: the attacker's second swipe lands at `hit` and
     // throws the victim up out of the top of the frame
     if(L<ph.hit)flinch=1;
-    launch=L8(2.6*Math.pow(after,.8),base+.35*after,.55*ease(after),.6*ease(after),'up',after);
+    launch=L8(2.6*Math.pow(after,.8),base+.35*after,.5*after,0,'up',after);
     hitFx(1);
   }else if(name==='launcher:sky'||name==='passes:toss'){
     // the victim alone, tumbling up into the sky, the camera low under it
     const e=1-Math.pow(1-k,2),toss=ph.kind==='passes';
-    showAttacker=false;streak=k<.85?1:1-(k-.85)/.15;
-    launch=toss?L8(2.4+3.2*e,base+.4+.3*k,.8+1.4*k,.8+1.1*k,'sky'):L8(2.6+4.4*e,base+.35+.5*k,.55+1.6*k,.6+1.4*k,'sky');
+    // (small against the sky, the flight's own speed lines: soloView `flight`)
+    showAttacker=false;streak=0;
+    launch=toss?L8(2.4+3.2*e,base+.4+.3*k,.6+.7*k,0,'sky'):L8(2.6+4.4*e,base+.35+.5*k,.5+1.1*k,0,'sky');
   }else if(name==='launcher:gather'){
     // the attacker alone in the fire void, rearing up as it gathers itself;
     // the glint flares on its paw at the top
@@ -1046,11 +1075,11 @@ function comboView(event,t,timing,sp,ph,none){
     // the attacker's second blow, which sends it off to the rocks (heights
     // are the pivot's: the roll about the body centre lifts it ~0.9 m more)
     const S=ph.hit;strikeK=clamp(L/S,0,1);
-    if(L<S){const u=L/S;launch=L8(6.0-5.6*u*u,base+.2,2.15+.9*u,2+.6*u,'fall',u);}
+    if(L<S){const u=L/S;launch=L8(6.0-5.6*u*u,base+.2,1.6+.3*u,0,'fall',u);}
     // a quake ending: the blow knocks it only a little way off the ground; the
     // ending's own cut drives it down
-    else if(timing.ending==='quake')launch=L8(.4+.5*ease(after),base+.2+.3*after,3.05+.4*after,2.6+.2*after,'down',after);
-    else launch=L8(.4+1.6*after,base+.2+5.5*ease(after),3.05+1.2*after,2.6+1.4*after,'away',after);
+    else if(timing.ending==='quake')launch=L8(.4+.5*ease(after),base+.2+.3*after,1.9+.1*after,0,'down',after);
+    else launch=L8(.4+1.6*after,base+.2+5.5*ease(after),1.9+.3*after,0,'away',after);
     hitFx(1.3);
   }else if(name==='rush:stagger'){
     // the victim alone, reeling back from the first blow
@@ -1067,12 +1096,12 @@ function comboView(event,t,timing,sp,ph,none){
   }else if(name==='rush:final'){
     // the last blow bursts white around the victim and throws it up and away
     if(L<ph.hit)flinch=.5;
-    launch=L8(1.9*Math.pow(after,.7),base+.5+2.6*ease(after),.7*ease(after),.15+.8*ease(after),'away',after);
+    launch=L8(1.9*Math.pow(after,.7),base+.5+2.6*ease(after),.6*after,0,'away',after);
     hitFx(1.5);burst=after>0?Math.min(1,after*4):0;
   }else if(name==='rush:burst'){
     // wide: a white cloud blooms where it was hit, the victim flung out of it
     burst=1-ease(k)*.85;flash=Math.max(flash,.55*(1-k));streak=0;
-    launch=L8(1.9+1.6*k,base+3.1+4*ease(k),.7+1.4*k,.95+.8*k,'away');
+    launch=L8(1.9+1.6*k,base+3.1+4*ease(k),.6+.8*k,0,'away');
   }else if(name==='passes:rise'){
     // the attacker launches itself up out of the arena into the sky
     showDefender=false;aAt='mark';aY=7*Math.pow(ease(clamp((k-.15)/.85,0,1)),1.5);streak=k>.6?(k-.6)/.4:0;
@@ -1085,20 +1114,20 @@ function comboView(event,t,timing,sp,ph,none){
     // it comes down out of the sky onto the victim, which is thrown up
     aY=L<ph.hit?6*Math.pow(1-L/ph.hit,1.6):0;
     if(L<ph.hit)flinch=.3;
-    launch=L8(2.6*Math.pow(after,.8),base+.3*after,.6*ease(after),.6*ease(after),'up',after);
+    launch=L8(2.6*Math.pow(after,.8),base+.3*after,.6*after,0,'up',after);
     hitFx(1.3);
   }else if(name==='passes:slam2'){
     // the victim drops back onto the attacker's blow
     const S=ph.hit;
-    if(L<S){const u=L/S;launch=L8(5.0-4.6*u*u,base+.5,2.2+.8*u,1.9+.5*u,'fall',u);}
-    else launch=L8(.4+.6*after,base+.5+.4*after,3+.6*after,2.4+.4*after,'away',after);
+    if(L<S){const u=L/S;launch=L8(5.0-4.6*u*u,base+.5,1.3+.4*u,0,'fall',u);}
+    else launch=L8(.4+.6*after,base+.5+.4*after,1.7+.3*after,0,'away',after);
     hitFx(1.4);
   }else if(name==='passes:carry'){
     // wide and low: the attacker rises again with the victim pinned above it
     const e=Math.pow(ease(k),1.3);aAt='under';aY=6.5*e;streak=k>.5?(k-.5)/.5:0;
     // carried up belly-up, limbs hanging (the arcade bear at 279.75 s): upside
     // down, so the splayed limbs read as flung (upright they read as standing)
-    launch=L8(1.6+6.5*e,base+.5,2.0+.25*k,2.8+.4*k,'carry');
+    launch=L8(1.6+6.5*e,base+.5,2.0+.1*k,0,'carry');
   }
   // the heaviest blows bury the victim in a dust explosion that hides it while
   // the numbers burst on the cloud (arcade 335.27-335.73 s, the storm 132.4-133.5 s)
@@ -1107,6 +1136,7 @@ function comboView(event,t,timing,sp,ph,none){
     combo:Object.freeze({kind:ph.kind,phase:ph.name,k,local:L,lift,strike:strikeK,aY,aAt,burst,
       hitAt:ph.hit}),
     showAttacker,showDefender,flash,fire,fireKind,glint,streak,shake,impact,ring,flinch,launch,
+    flight:name==='launcher:sky'||name==='passes:toss'?Math.min(1,L/60,(ph.ms-L)/60):0,
     aura:1,skyKind:'red',redSky:0,slash:0,contact:0,tilt:0,pops:0});
 }
 // The arcade's damage tally (2026-11-30, from the user's Shark reference
@@ -1381,9 +1411,10 @@ function camera(event,elapsed,nativeMs){
         // victim as it is thrown up out of the frame
         x=mid-away*2.6;y=.62*Hd;z=6.4*Math.max(H,Hd);targetX=mid+away*.3;
         targetY=(1.0+1.5*ease(clamp(c.k*1.5-.3,0,1)))*Hd;
-      }else if(beat.shot==='comboSky'){
-        // from the ground under it, looking up at it against the sky
-        x=vx-away*2.2*Hd;y=.7*Hd;z=4.6*Hd;targetX=vx+away*.2;targetY=vy;
+      }else if(beat.shot==='comboSky'||beat.shot==='comboToss'){
+        // from far below it, the lens following it up: small against the sky
+        // (arcade 82.1-82.6 s, 91.1-92.35 s; FLIGHT_CAM)
+        x=vx-away*FLIGHT_CAM.back*Hd;y=FLIGHT_CAM.low*Hd;z=FLIGHT_CAM.dist*Hd;targetX=vx;targetY=vy+FLIGHT_CAM.centre*Hd;
       }else if(beat.shot==='comboGather'){
         // as the strike's fire shot, pushing in slowly
         const p=ease(c.k||0);
@@ -1420,8 +1451,6 @@ function camera(event,elapsed,nativeMs){
       }else if(beat.shot==='comboSlam1'){
         // wide and low, room above for the attacker coming down
         x=mid-away*1.8;y=.6*Hd;z=8.0*Math.max(H,Hd);targetX=mid+away*.2;targetY=1.9*Math.max(H,Hd);
-      }else if(beat.shot==='comboToss'){
-        x=vx-away*2.2*Hd;y=.7*Hd;z=4.6*Hd;targetX=vx+away*.2;targetY=vy;
       }else{
         // comboCarry: very wide and low, both rising into the sky
         x=mid;y=.45*Hd;z=12*Math.max(H,Hd);targetX=mid+away*.6;targetY=Math.max(2,.6*vy+1.2);
@@ -1434,10 +1463,19 @@ function camera(event,elapsed,nativeMs){
       // The victim alone, tumbling; horizon low so the red sky fills the frame.
       // Fixed camera behind the victim's start, looking along its flight:
       // it drops in from the top of the frame and recedes (reference 19.9–20.5).
-      const away=event.attacker===0?1:-1;
-      // (pulled back: at 4.4 the first frames were one huge upside-down head)
-      x=defenderX-away*6.4;y=1.75*Hd;z=1.7;
-      targetX=defenderX+away*4.2;targetY=.85*Hd;zoom=1.0;
+      const away=event.attacker===0?1:-1,l=view.launch;
+      if(T.miracle||!l){
+        // (pulled back: at 4.4 the first frames were one huge upside-down head)
+        x=defenderX-away*6.4;y=1.75*Hd;z=1.7;
+        targetX=defenderX+away*4.2;targetY=.85*Hd;zoom=1.0;
+      }else{
+        // 2026-12-18 reference pass: the thrown victim is SMALL, a rigid
+        // silhouette against the sky and the sun (~12-15% of the frame), seen
+        // from low and far off on the lens side; the lens follows it out and
+        // down to where it lands far off (the throw stays one shot)
+        x=defenderX-away*FLIGHT_CAM.back*Hd;y=FLIGHT_CAM.low*Hd;z=FLIGHT_CAM.dist*Hd;
+        targetX=defenderX+(l.drift||0);targetY=(l.y||0)+FLIGHT_CAM.centre*Hd*(l.landed?.5:1);zoom=1.0;
+      }
     }else if(beat.shot==='crash'||beat.shot==='watch'){
       // far crash: a long lens on the outcrop past the victim's mark; then
       // over the attacker's shoulder, it big at the frame's edge, the smoke far off
@@ -1721,5 +1759,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn});
 });

@@ -261,3 +261,36 @@ Engine sim, 3,000 solo runs (`/tmp/sim.cjs`, player aiming 50): 5.5 / 4.6 / 4.2 
 bout (arcade 3 / 4 / 8); Gold art 28% + Miracle 11% of hits; CPU lands 27-34% of hits.
 Verdict: a round is not slower than the arcade's; a bout is, because every animal resurrects
 every bout, ✦ comes up ~3x as often, and the difficulty runs backwards (bout 1 longest).
+
+### After the pacing rules (2026-12-18, full 3-bout solo run on the packed rigs, bot locks perfectly)
+Rookie 2 rounds / 46 s, rival 3 rounds / 60 s, boss 6 rounds / ~160 s (one boss Resurrection);
+rounds 19-32 s. ✦ was on the player's reel on 3 of 11 rounds; the CPU's reel never showed one.
+Arcade: 3 / 4 / 8 rounds, 100 / 140 / 263 s. Shape now matches (boss bout longest); the whole
+run is shorter (265 s vs 505 s) because the bot never lost a clash: the bear took no damage.
+Sim (scripts/pace-sim.cjs, imperfect players): 3.0 / 3.5 / 5.0 rounds per bout.
+
+## Reference pass: victims never flail (2026-12-18; user's three videos)
+Watched frame by frame in the built-in browser (in-page contact sheets at 4-15 fps):
+Animal Kaiser+ official Lion vs Shark b3bxmwXJmkw (Lion Lv.2 Super TECK 52.6-63.6 s, montage
+78.6-93 s); Great White Shark all attacks OOwmlvMGHi4 (Assault-burn 16-30 s, Tail Slug 36-50 s,
+Grand Mole 62-90 s, its Gold Change 104-136 s); Giant Panda all attacks pbzFslAMQBY
+(leap 15.5-29.5 s, boulder throw 34-50.8 s, boulder ride 56-78 s).
+VICTIM, in every attack:
+- Before the blow: a HELD cower - low, head down or looking UP at what is coming, ears back
+  (snow leopard 22.75-23.25 / 68.8-69.2, lion in the sand 72-73.5). No head shaking, no stepping.
+- The blow: no limb reaction. The flash/explosion covers it, and the camera is usually on the
+  ATTACKER in a flash close-up (lion's face 54.6-54.67 and 56.17-56.3), or the victim is engulfed
+  (dust/explosion) and seen only as a dark curled silhouette (shark Grand Mole 76-78, 119-120.8).
+  At a tail slam the lion just squashes low under it (41.65).
+- Thrown: ONE rigid held pose, turning slowly as a whole: the lion belly-up, paws raised and bent,
+  head back (42.55-44.85); the shark straight and stiff (54.8-55.2, 56.43-57.03); the panda's
+  victim curled. Shown SMALL - a silhouette against the sky or the sun, radial speed lines,
+  a lens ring (82.1-82.6, 91.1-92.35, 43.6-44.2) - for 0.5-1.5 s. Never limbs moving.
+- Landing: far away inside a big explosion that holds 2-3 s (46.5-49.75, 23.75-27.5, 85-88),
+  or lying still on its back, limbs out, in a crater (76.8-78).
+ATTACK grammar (Lv.3): title over the attacker in a white ray burst ~2 s → white → a HELD showcase
+shot of the attacker doing one big readable thing (summons a school 19-24 s, lifts a boulder
+overhead 36.1-40 s, face close-up then rides a boulder 56.8-62 s, coils) → travel (leaps into the
+sky, dives through its own mouth 39.0, rides) → POV of the tiny victim looking up in radial speed
+lines + FOCUS!! cut-in → impact flash + numbers → victim small in flight, or a distant explosion
+2-3 s → the attacker stands in front of the smoke while the HUD comes back.
