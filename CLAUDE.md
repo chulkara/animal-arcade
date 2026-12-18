@@ -988,6 +988,39 @@ only the boss resurrected. Ours was 5.4 / 4.7 / 4.2 with Gold arts on 29% of hit
 - `scripts/pace-sim.cjs [aim50|skilled|all] [runs] [seed]`: 3.0 / 3.5 / 5.0 rounds per bout;
   Gold arts ~15% of a skilled player's hits, 0 by the CPU; skilled clear ~48%, aim50 ~60%.
 
+## Impact ripple: secondary motion (2026-12-18; idea from Shopify's 2026 BFCM skate game)
+Cheap vertex-shader weight, restrained. Pure parts in `src/impact-ripple-core.js`
+(`NoahsImpactRipple`, tests `tests/impact-ripple.test.mjs`): the impact queue (`createQueue`,
+`add` merges a twin thud within .8 m / 90 ms, MAX 4 live, full → replaces the one with least
+energy left, `expire` after `WAVE.life` 3 s, `pack` → vec4 (x,z,start s,strength)), `STRENGTH`
+by kind (blow .55, landing .85, stomp .7, quake 1.25, crash 1.4), and `wave`/`lean`/`shiver` in JS
+mirroring the GLSL strings (`FOLIAGE_PARS`/`FOLIAGE_PROJECT`, `SHIVER_PARS`/`SHIVER_VERTEX`).
+- GRASS: `forest-arena.js` `sway(mat,base)` patches the tuft/bush/street-crown materials
+  (forest tufts, plains tufts + bushes, city crowns at base 1.3; the ruins have no foliage, so
+  nothing moves there): `<project_vertex>` is replaced by a world-space bend weighted by uv.y²
+  and height above `base`: a tiny per-tuft wind (phase from its world position) + a ring at
+  11 m/s that bends tufts away (falloff 1/(1+(r/7)²)), springs back with a damped ~2 Hz wobble.
+  One shared uniform set (`foliageUniforms()`, `customProgramCacheKey` 'ark-sway').
+- COAT SHIVER: rides the aura's ONE onBeforeCompile (inside its `uniform float uAura;` guard):
+  after `<skinning_vertex>`, a radial ripple from the world contact point along the skinned
+  normal (1.6 cm × size, 6.5 m/s, wavelength .42 m, gone in ~300 ms) + a matching normal tilt
+  (the shading ripple is what reads). Uniforms `m.userData.arkShiv` (xyz, age) / `arkShivK`
+  (size, object units per metre, on), made with the aura's. MouthBag/teeth/ArkInk/ArkGlow/lip
+  materials are never in `tintMats`, so they never shiver. Checked on standard, gold, chrome,
+  porcelain, doodle (Bear) and the Shark. A mirror match shares one coat: the shiver is local
+  to the contact point, so the attacker only ripples where it touches.
+- FIRED in the runtime's `rippleTick()` (block `// ── impact ripple ──` before `frame()`, one
+  call after `applyCamera`): `victimBlows(timing)` crossings (blow / stomp in the crush's pound
+  beat / landAt = landing or quake), every new `sequence.thumpAt` (landings, slams, the pose
+  drop), the far crash at `crashFx.group` at landAt. Ripple clock = wall time (not the film
+  clock), so damage, rules and timings are untouched.
+- Off under reduced motion and `window.__arkNoRipple` (wind 0, queue cleared, no shiver).
+  Dev: `window.__arkRippleTest(x,z,strength)` (also shivers an animal within 3 m),
+  `window.__arkRippleTime` (s) pins the ripple clock for stills. Shaders compile with the
+  arena / the aura in `prewarm` (no new first-use compile). Rig check harness:
+  `/home/claude/rig/ripple/*.mjs` (manual rAF clock for film frames), stills in
+  `/home/claude/rig/out/ripple/`.
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
