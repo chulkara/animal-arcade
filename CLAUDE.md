@@ -1031,11 +1031,14 @@ bone happened to be. `src/contact-targets-core.js` (`NoahsContactTargets`, pure,
   strike tip, green on the spot; `__arkTargetMeasure` measures with targets off;
   `NoahsArena3D.getContactSolve()` / `measureContact()` give the numbers. Rig check stills:
   `/home/claude/rig/out/contact/` (sheet-*.png); harness scripts in `/home/claude/ct-tools/`.
-- Rig result (contact frame, strike tip → spot along the approach, before → after): Bear G 0.81 →
-  0.15, T 1.48 → 0.97 (guarded by the heads; the paw visibly lands on the shoulder), P 0.42 → 0.08,
-  S 0.39 → −0.04; Moose G 0.73 → 0.39, T 0.72 → 0.82 (guarded; antlers over the head instead of
-  in the air), P 1.42 → 0.36, S 1.42 → 0.70. Combo knock-ups still show air (victim pushed 0.9 m
-  back at the combo start by `comboView`'s base drift).
+- Rig result (contact frame, strike tip → spot along the approach, m, before → after; ±0.1 run to
+  run): Bear G 0.81 → 0.14, T 1.48 → 0.46, P 0.42 → 0.27, S 0.39 → −0.04; Moose G 0.73 → 0.39,
+  T 0.72 → 0.82 (guarded by the heads; the antlers now reach over the bear's head instead of the
+  air by its nose), P 1.42 → 0.36, S 1.42 → 0.91; Shark (vs Bear) G 1.75 → 1.54, T 1.57 → 0.74,
+  P 0.95 → 0.58, S 0.78 → 0.34. Remaining distance is mostly height (a paw high above a neck can't
+  be fixed by sliding on the ground). Combo knock-ups still show air (the victim jumps 0.9 m back at
+  the combo start: `comboView`'s base drift assumes the contact push moved it, the defender reset
+  undid that).
 
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
