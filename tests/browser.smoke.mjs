@@ -112,7 +112,7 @@ await run('binder-card-rules-1440x900',{width:1440,height:900},async page=>{
   await page.evaluate(()=>window.NoahsCards.open('BINDER'));
   const summary=await page.locator('.ark-deck-summary').innerText();
   assert.match(summary,/FANG STANDARD: POWER \+8/);
-  assert.match(summary,/FALLING STAR: A second ✦ on your power reel/);
+  assert.match(summary,/FALLING STAR: On a ✦ CHANCE spin, a second ✦ on your power reel/);
   assert.equal(await page.locator('.ark-deck-summary .ark-card-levels dd i.on').count(),12);
   assert.match(await page.locator('[data-card-id="miracle:meteor"] .ark-card-fit').innerText(),/MATCH · HEAVY/);
   assert.match(await page.locator('[data-card-id="miracle:dawn"] .ark-card-fit').innerText(),/NO MATCH · BEAR is HEAVY/);

@@ -127,6 +127,31 @@
     flow=flowApi.start({mode:s.mode,phase,seed:s.round*3+s.tieCharge,stepMs,lead});
     return flow;
   }
+  // "✦ CHANCE!" over a player's power reel as its spin goes live on a chance
+  // round (our own stamp, ~900 ms; reduced motion: the badge, still, briefly).
+  // Driven from the flow clock so a re-render mid-flash resumes it, not replays it.
+  const CHANCE_MS=900;
+  let chanceSeen={key:'',at:[null,null],cued:false};
+  function chanceFlash(s,i,chance,box){
+    if(chanceSeen.key!==flowKey)chanceSeen={key:flowKey,at:[null,null],cued:false};
+    const col=box.closest('.fight-col')||box.parentElement;
+    let el=col?.querySelector(':scope > .fight-chance');
+    // the first live frame of a fresh (not tiebreak) number spin
+    if(chance&&chanceSeen.at[i]==null&&flow.elapsed>=0&&!(s.tieCharge>0)){
+      chanceSeen.at[i]=performance.now();
+      if(!chanceSeen.cued){chanceSeen.cued=true;window.NoahsAudio?.cue('chance');}
+    }
+    const age=chanceSeen.at[i]==null?Infinity:performance.now()-chanceSeen.at[i];
+    if(!chance||age>=CHANCE_MS){el?.remove();return;}
+    if(!el&&col){
+      el=document.createElement('span');
+      el.className='fight-chance'+(reducedMotion()?' is-static':'');
+      el.setAttribute('role','status');
+      el.innerHTML='<i class="fight-chance-burst" aria-hidden="true"></i><b><em aria-hidden="true">✦</em>CHANCE!</b>';
+      el.style.setProperty('--age',`-${Math.round(age)}ms`);
+      col.append(el);
+    }
+  }
   function paintFlow(){
     const s=current();
     if(!flow||!s||!activeValues(0))return;
@@ -136,8 +161,14 @@
     for(const i of [0,1]){
       const box=ui.querySelector('[data-reel-player="'+i+'"]');
       if(!box)continue;
-      const values=activeValues(i),info=reelInfo(i),marks=info?.marks||[];
+      const values=activeValues(i),info=reelInfo(i),rawMarks=info?.marks||[];
+      // a CHANCE round (the ✦ is on this power strip this round): only when the
+      // engine says so; an older engine (no `chance` field) shows nothing
+      const chance=s.phase==='POWER'&&info?.chance===true;
+      const marks=rawMarks.map(m=>m==='chance'&&!chance?'':m);
       box.classList.toggle('is-jammed',Boolean(info?.jammed));
+      box.classList.toggle('is-chance',chance);
+      chanceFlash(s,i,chance,box);
       const v=flowApi.view({...flow,elapsed:Math.max(0,flow.elapsed)},i,values);
       const at=v.index%values.length;
       // Drum roll: each new symbol slides down into the window from above
@@ -154,8 +185,8 @@
       if(nxt){nxt.textContent=token(values[ni]);nxt.dataset.face=marks[ni]||'';}
       const colEl=box.closest('.fight-col');
       if(colEl){const u=colEl.querySelector('[data-nb-up]'),d=colEl.querySelector('[data-nb-down]');
-        if(u){u.textContent=token(values[pi]);u.dataset.v=String(values[pi]);}
-        if(d){d.textContent=token(values[ni]);d.dataset.v=String(values[ni]);}}
+        if(u){u.textContent=token(values[pi]);u.dataset.v=String(values[pi]);u.dataset.face=marks[pi]||'';}
+        if(d){d.textContent=token(values[ni]);d.dataset.v=String(values[ni]);d.dataset.face=marks[ni]||'';}}
       box.classList.toggle('is-shuttered',v.shutter);
       box.classList.toggle('is-spinning-live',v.spinning&&flow.elapsed>=0);
     }

@@ -28,7 +28,9 @@ function winSoloBout(session){
 }
 
 test('manual-verified solo expedition needs three wins, with HP carried forward',()=>{
-  const values=[0,0.8,0,0,0,0,0,0,0,0,0,0];
+  // the first value is the player's CHANCE SPIN for round 1 (the solo CPU
+  // never rolls one); the rest drive the CPU as before
+  const values=[0.9,0,0.8,0,0,0,0,0,0,0,0,0,0];
   const session=createMatch({mode:'SOLO',rng:()=>values.shift()??0});
   session.stop('G');session.stop(10); // CPU scores a hit first
   assert.equal(session.getState().lastEvent.attacker,1);

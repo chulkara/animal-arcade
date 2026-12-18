@@ -150,6 +150,8 @@
         tone(62,.75,'sawtooth',.07);tone(93,.5,'triangle',.06,.1);break;
       // comeback / ✦ cut-ins (original synth stings)
       case 'goldChange':[523.2,659.3,784,1046.5,1318.5].forEach((f,i)=>tone(f,.32,'triangle',.09,i*.055));tone(2093,.6,'sine',.04,.3);break;
+      // a CHANCE round: a quick rising twinkle under a soft shimmer
+      case 'chance':[987.8,1318.5,1975.5].forEach((f,i)=>tone(f,.16,'square',.035,i*.05));tone(2637,.42,'sine',.05,.15);burst(.18,.04,6200,.12);break;
       case 'focus':tone(880,.09,'square',.07);tone(1174.7,.14,'square',.06,.07);break;
       case 'focusGuard':tone(1568,.22,'sine',.08);tone(784,.3,'triangle',.07,.02);break;
       case 'resurrect':[392,493.9,587.3,784].forEach((f,i)=>tone(f,.7-i*.08,'sine',.08,i*.09));tone(196,.9,'triangle',.06);break;

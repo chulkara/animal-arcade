@@ -78,7 +78,7 @@
       description:'An echo that comes back louder.'},
     {id:'miracle:meteor',type:'miracle',name:'FALLING STAR',tag:'MIRACLE +10 · DOUBLE STAR',symbol:'✷',
       affinity:'forest',matchType:'HEAVY',bonusDamage:10,effects:[{kind:'reel',phase:'POWER',add:['MARK']}],
-      rules:['MIRACLE attack +10 (a MIRACLE face on your attack reel).','A second ✦ on your power reel.'],
+      rules:['MIRACLE attack +10 (a MIRACLE face on your attack reel).','On a ✦ CHANCE spin, a second ✦ on your power reel.'],
       description:'A comet passes over the canopy.'},
     {id:'miracle:dawn',type:'miracle',name:'DAWN CHORUS',tag:'MIRACLE +9 · MENDING',symbol:'☼',
       affinity:'highland',matchType:'MULTI',bonusDamage:9,effects:[{kind:'regen',hp:8,below:.5}],

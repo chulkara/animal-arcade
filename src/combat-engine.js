@@ -57,6 +57,17 @@
       text:'+15% damage while the opponent is below half health'})
   });
   const BASE_HP=180;
+  // Pacing (2026-12-18, measured on the arcade's solo run: 3 / 4 / 8 rounds
+  // a bout, Gold Change arts on ~13% of hits and only by the player, only the
+  // final boss resurrected). The solo CPU's max health by ladder tier:
+  const TIER_HP=Object.freeze({rookie:Math.round(BASE_HP*.75),rival:BASE_HP,boss:Math.round(BASE_HP*1.25)});
+  const MAX_HP_CAP=TIER_HP.boss;
+  // CHANCE SPIN: each round, each fighter's power reel carries its ✦ only with
+  // this chance (otherwise that slot is a 20). A skilled player aims at ✦
+  // whenever it is there (it ranks 60 and wins every clash), so its PRESENCE
+  // has to be rare. Picked by scripts/pace-sim.cjs (the session passes it).
+  const MARK_CHANCE=.22;
+  const MARK_SLOT=NUMBER_STRIP.indexOf('MARK'),MARK_OFF=20;
   const ATTACK_NAMES=Object.freeze({G:'GUTS',T:'TECHNIQUE',P:'POWER'});
   // Comeback layers (original rules, decided 2026-11-25 on top of G/T/P):
   // Focus Guard - the first HEAVY hit (Power, ✦, or >= 60) an animal takes at
@@ -160,19 +171,36 @@
       effects:cleanEffects(m?.effects)
     };
   }
-  function createBattle({mode='SOLO',picks=['bear','moose'],rng=Math.random,modifiers=[],initialHp=[BASE_HP,BASE_HP],cpuAim=0}={}){
+  // resurrect[p]: may player p's KO become a Resurrection (a 'revive' card
+  //   grants it regardless). cpuMark: may the SOLO CPU's power reel carry ✦.
+  // markChance: the per-round CHANCE SPIN that puts ✦ on a power reel.
+  // maxHp: each animal's max health (the solo CPU's ladder tier).
+  function createBattle({mode='SOLO',picks=['bear','moose'],rng=Math.random,modifiers=[],initialHp=[BASE_HP,BASE_HP],cpuAim=0,
+    resurrect=[true,true],cpuMark=true,markChance=1,maxHp=[BASE_HP,BASE_HP]}={}){
     assert(mode==='SOLO'||mode==='DUEL','Unsupported battle mode');
     assert(Array.isArray(picks)&&picks.length===2&&picks.every(id=>ROSTER_IDS.includes(id)),'Choose two valid animals');
     assert(typeof rng==='function','RNG must be a function');
+    assert(Array.isArray(maxHp)&&maxHp.length===2&&
+      maxHp.every(hp=>Number.isInteger(hp)&&hp>=1&&hp<=MAX_HP_CAP),'Invalid max HP');
     assert(Array.isArray(initialHp)&&initialHp.length===2&&
-      initialHp.every(hp=>Number.isInteger(hp)&&hp>=1&&hp<=BASE_HP),'Invalid initial HP');
+      initialHp.every((hp,i)=>Number.isInteger(hp)&&hp>=1&&hp<=maxHp[i]),'Invalid initial HP');
+    assert(Array.isArray(resurrect)&&resurrect.length===2,'Invalid resurrect flags');
+    assert(Number.isFinite(markChance)&&markChance>=0&&markChance<=1,'Invalid mark chance');
     const original=[...picks];
-    const initialHealth=[...initialHp];
+    const initialHealth=[...initialHp],maxHealth=[...maxHp];
+    const mayRevive=resurrect.map(Boolean);
+    // the solo CPU never lands a Gold Change art when cpuMark is off
+    const noMark=p=>p===1&&mode==='SOLO'&&!cpuMark;
+    // CHANCE SPIN: ✦ on this player's power reel this round? (no rng is spent
+    // when the answer is certain, so fixed-sequence rngs keep their meaning)
+    function rollChance(){
+      return [0,1].map(p=>noMark(p)?false:markChance>=1?true:markChance<=0?false:Number(rng())<markChance);
+    }
     const initialModifiers=[cleanModifier(modifiers?.[0]),cleanModifier(modifiers?.[1])];
     let state;
     function reset(){
       state={
-        mode,animals:original.map((id,i)=>({id,hp:initialHealth[i],maxHp:BASE_HP,player:i+1})),
+        mode,animals:original.map((id,i)=>({id,hp:initialHealth[i],maxHp:maxHealth[i],player:i+1})),
         round:1,phase:'ATTACK',actor:0,selected:[{technique:null,power:null},{technique:null,power:null}],
         tieCharge:0,lastEvent:null,winner:null,history:[],
         focusUsed:[false,false],revived:[false,false],regen:[null,null],
@@ -180,8 +208,11 @@
         // allBig = armed for this side's next number reel; doubleUsed /
         // surgeUsed are once a bout
         jammed:[false,false],allBig:[false,false],doubleUsed:[false,false],surgeUsed:[false,false],
-        modifiers:initialModifiers.map(m=>({...m,effects:m.effects.map(e=>({...e}))}))
+        modifiers:initialModifiers.map(m=>({...m,effects:m.effects.map(e=>({...e}))})),
+        // CHANCE SPIN, rolled at the start of every round (not on a tie reroll)
+        chance:[false,false]
       };
+      state.chance=rollChance();
       return getState();
     }
     function getState(){return JSON.parse(JSON.stringify(state));}
@@ -191,18 +222,31 @@
     // then the slot modifiers (Zero Reversal, All Big).
     function reelInfo(player,phase=state.phase){
       const p=player===1?1:0,a=state.animals[p];
-      let strip,marks;
+      let strip,marks,markAt=-1;
+      // no ✦ at all on the solo CPU's power reel when cpuMark is off
+      const finish=info=>{
+        if(phase!=='ATTACK'&&noMark(p))info.strip.forEach((v,i)=>{if(v==='MARK'){info.strip[i]=MARK_OFF;info.marks[i]=null;}});
+        return info;
+      };
       if(phase==='ATTACK'){
         strip=[...(TYPE_STRIPS[a.id]||DEFAULT_TYPE_STRIP)];
         // one MIRACLE face, across the strip from the start, when a Miracle card is set
         if(state.modifiers[p].miracleName)strip.splice(Math.floor(strip.length/2),0,MIRACLE);
       }else{
         const d=fx(p,'desperate').find(e=>a.hp>0&&a.hp<=a.maxHp*e.below);
-        if(d)return {strip:[...d.strip],marks:d.strip.map(()=>null),desperate:true,allBig:false,jammed:state.jammed[p]};
+        if(d)return finish({strip:[...d.strip],marks:d.strip.map(()=>null),desperate:true,allBig:false,
+          jammed:state.jammed[p],chance:Boolean(state.chance[p])});
         strip=[...NUMBER_STRIP];
+        // CHANCE SPIN: without it the strip's ✦ slot is a 20 (still 8 slots)
+        if(state.chance[p])markAt=MARK_SLOT;else strip[MARK_SLOT]=MARK_OFF;
       }
       for(const e of fx(p,'reel'))if(e.phase===phase)
-        for(const v of e.add)strip.splice(Math.ceil(strip.length/2)+(strip.length%2?0:1),0,v);
+        for(const card of e.add){
+          // a card's extra ✦ (FALLING STAR) only shows on a CHANCE spin; otherwise a 20 (same length)
+          const v=card==='MARK'&&phase!=='ATTACK'&&!state.chance[p]?MARK_OFF:card;
+          const at=Math.ceil(strip.length/2)+(strip.length%2?0:1);
+          strip.splice(at,0,v);if(markAt>=at)markAt++;
+        }
       marks=strip.map(()=>null);
       if(phase==='ATTACK'){
         // the special skill's faces carry its yellow frame; M is the Miracle
@@ -211,8 +255,10 @@
       }else{
         if(fx(p,'zero').length){const z=strip.indexOf(10);if(z>=0){strip[z]=0;marks[z]='zero';}}
         if(allBigNow(p))strip.forEach((v,i)=>{if(v===10||v===20){strip[i]=v+30;marks[i]='big';}});
+        if(markAt>=0&&strip[markAt]==='MARK'&&marks[markAt]===null)marks[markAt]='chance';
       }
-      return {strip,marks,desperate:false,allBig:phase!=='ATTACK'&&allBigNow(p),jammed:phase!=='ATTACK'&&state.jammed[p]};
+      return finish({strip,marks,desperate:false,allBig:phase!=='ATTACK'&&allBigNow(p),jammed:phase!=='ATTACK'&&state.jammed[p],
+        chance:phase!=='ATTACK'&&Boolean(state.chance[p])});
     }
     function allBigNow(p){return state.allBig[p]||(state.tieCharge>0&&fx(p,'bigOnTie').length>0);}
     function reel(player,phase=state.phase){return reelInfo(player,phase).strip;}
@@ -251,6 +297,8 @@
       }else if(state.phase==='POWER'){
         assert(FACES.includes(value),'Power slot accepts 0-50 or MARK');
         const actor=state.actor;
+        // ✦ only when it is on this reel (the CHANCE SPIN, a card, or the desperate strip)
+        assert(value!=='MARK'||reel(actor,'POWER').includes('MARK'),'No ✦ on this power reel this round');
         assert(state.selected[actor].power===null,'Power already stopped');
         state.selected[actor].power=value;
         if(mode==='DUEL'&&actor===0)state.actor=1;
@@ -324,6 +372,8 @@
       if(focusGuard)state.focusUsed[defender]=true;
       const g=fx(defender,'guard').find(e=>e.against===attack.technique||(e.against==='MARK'&&(mark||miracle)));
       const revive=fx(defender,'revive')[0]||null;
+      // Resurrection: only where the battle allows it (the solo boss) or a card grants it
+      const canRevive=!state.revived[defender]&&(mayRevive[defender]||Boolean(revive));
       // after Focus Guard and a guard card
       const land=r=>{
         let d=focusGuard?Math.round(r*(1-FOCUS_CUT)):r;
@@ -333,12 +383,12 @@
       let {damage,cut}=land(raw);
       // SUPER MIRACLE: a ✦ that finishes the bout hits at ×1.35
       let superMiracle=false;
-      if((mark||miracle)&&victim.hp-damage<=0&&state.revived[defender]){
+      if((mark||miracle)&&victim.hp-damage<=0&&!canRevive){
         superMiracle=true;mult.gold=SUPER_MULT;raw=rawAt(SUPER_MULT);({damage,cut}=land(raw));
       }
       const cardGuard=cut>0?{name:g.source,amount:cut}:null;
       let resurrected=false;
-      if(victim.hp-damage<=0&&!state.revived[defender]){
+      if(victim.hp-damage<=0&&canRevive){
         state.revived[defender]=true;resurrected=true;
         victim.hp=Math.max(1,Math.round(victim.maxHp*(revive?.share??REVIVE_SHARE)));
       }else victim.hp=Math.max(0,victim.hp-damage);
@@ -388,6 +438,7 @@
       state.phase='ATTACK';state.actor=0;
       state.tieCharge=0;
       state.selected=[{technique:null,power:null},{technique:null,power:null}];
+      state.chance=rollChance();
       // healing cards at the start of the new round
       state.regen=[0,1].map(p=>{
         const e=fx(p,'regen')[0],a=state.animals[p];
@@ -440,6 +491,6 @@
   }
   return Object.freeze({createBattle,hitStreak,STREAK_GLOW,traitOn,traitAwakens,TECHNIQUES,POWERS,FACES,BASE_HP,ATTACK_NAMES,
     MIRACLE,ATTACK_FACES,MIRACLE_BASE,MATCH_MULT,ULTIMATE_MULT,ANIMAL_TYPES,STAT_STEP,EFFECT_KINDS,cleanEffects,
-    NUMBER_STRIP,TYPE_STRIPS,BASE_ATTACK,LEVEL_MULT,GOLD_MULT,SUPER_MULT,slotPowerMult,tieMult,PASSIVES,
+    NUMBER_STRIP,TYPE_STRIPS,TIER_HP,MARK_CHANCE,MARK_SLOT,MARK_OFF,BASE_ATTACK,LEVEL_MULT,GOLD_MULT,SUPER_MULT,slotPowerMult,tieMult,PASSIVES,
     FOCUS_CUT,HEAVY_DAMAGE,REVIVE_SHARE,HIT_SHARES,splitHits});
 });

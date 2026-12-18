@@ -589,3 +589,60 @@
   background:radial-gradient(circle,transparent 48%,rgba(255,220,120,.95) 56%,rgba(255,90,10,.8) 64%,transparent 74%);animation:ark-aw-burst 1.9s ease-out both}
 @keyframes ark-aw-burst{0%,63%{transform:scale(.2);opacity:0}66%{opacity:1}86%{transform:scale(3.4);opacity:0}100%{opacity:0}}
 .game.reduce-motion .ark-awaken{display:none}
+
+/* ---------- ✦ CHANCE round (2026-12-18) ----------
+   The ✦ is on a player's power reel only on a CHANCE round (engine
+   reelInfo(p,'POWER').chance; the slot is a 20 otherwise). Our own cue:
+   the ✦ face burns gold with a twinkle, the reel's rim glows warm gold for
+   the round, and a "✦ CHANCE!" stamp punches in over the reel as its spin
+   goes live (combat-ui chanceFlash, 900 ms; --age resumes it after a re-render). */
+.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live.is-chance{
+  filter:drop-shadow(0 0 10px rgba(255,196,40,.95)) drop-shadow(0 0 22px rgba(255,120,10,.55)) drop-shadow(0 4px 0 rgba(0,0,0,.6));
+  animation:ark-chance-rim 1.1s ease-in-out infinite alternate}
+@keyframes ark-chance-rim{to{filter:drop-shadow(0 0 5px rgba(255,196,40,.7)) drop-shadow(0 0 12px rgba(255,120,10,.35)) drop-shadow(0 4px 0 rgba(0,0,0,.6))}}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-reel.is-live [data-reel-current][data-face="chance"]{
+  color:#ffd21a!important;-webkit-text-stroke:3px #6a2c00!important;paint-order:stroke fill;scale:1.3;
+  text-shadow:0 0 8px #fff2a0,0 0 18px #ffb21a,0 0 30px rgba(255,120,0,.8)!important;
+  background:radial-gradient(circle,rgba(255,236,150,.95) 0,rgba(255,190,40,.6) 30%,rgba(255,150,20,0) 62%);border-radius:50%;
+  animation:ark-chance-face .28s ease-in-out infinite alternate}
+@keyframes ark-chance-face{from{scale:1.3}to{scale:1.45}}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb[data-face="chance"]{
+  color:#ffd21a;-webkit-text-stroke:2px #6a2c00;text-shadow:0 0 8px #ffb21a,0 0 14px rgba(255,140,0,.7)}
+/* the stamp */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-chance{
+  position:absolute;left:50%;top:30%;z-index:7;pointer-events:none;translate:-50% -50%;
+  display:grid;place-items:center;width:max-content;
+  animation:ark-chance-stamp .9s cubic-bezier(.2,.9,.3,1) var(--age,0ms) both}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-chance b{
+  position:relative;display:flex;align-items:center;gap:.12em;white-space:nowrap;
+  font:900 clamp(20px,2.1vw,32px)/1 var(--ark-round);letter-spacing:.02em;font-style:italic;
+  color:#fff6c8;-webkit-text-stroke:6px #3a1400;paint-order:stroke fill;transform:skewX(-8deg) rotate(-6deg);
+  text-shadow:0 3px 0 #1a0800,0 0 14px rgba(255,170,30,.85)}
+/* the ✦ drawn as a four-point gold star (the round face has no ✦ glyph) */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-chance b em{display:block;flex:none;width:1.25em;height:1.25em;font-size:inherit;color:transparent;
+  -webkit-text-stroke:0;text-shadow:none;overflow:hidden;transform:skewX(8deg) rotate(6deg);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  background:radial-gradient(circle at 50% 50%,#fffbe0 0 14%,#ffd21a 34%,#e07a00 70%,#7a2c00 100%)}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-chance b::before{content:'';position:absolute;left:-.06em;top:50%;width:1.37em;height:1.37em;translate:0 -50%;
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);background:#3a1400;z-index:-1}
+/* a warm sunburst behind the word */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-chance-burst{
+  position:absolute;width:190%;aspect-ratio:1;left:50%;top:50%;translate:-50% -50%;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,226,120,.9) 0deg 8deg,transparent 8deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 12%,transparent 64%);mask:radial-gradient(circle,#000 12%,transparent 64%);
+  animation:ark-chance-rays .9s linear var(--age,0ms) both}
+@keyframes ark-chance-stamp{
+  0%{opacity:0;scale:2.2;filter:brightness(2.4)}
+  14%{opacity:1;scale:.92;filter:brightness(1.6)}
+  24%{opacity:1;scale:1.04;filter:none}
+  32%{opacity:1;scale:1}
+  78%{opacity:1;scale:1;translate:-50% -50%}
+  100%{opacity:0;scale:1.06;translate:-50% -95%}}
+@keyframes ark-chance-rays{0%{opacity:0;rotate:0deg;scale:.4}16%{opacity:1;scale:1}70%{opacity:.75}100%{opacity:0;rotate:40deg;scale:1.15}}
+/* reduced motion: no pulse, no punch-in; the badge just sits there briefly */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-chance.is-static,
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-chance.is-static .fight-chance-burst{animation:none!important;opacity:1}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-chance.is-static .fight-chance-burst{opacity:.6}
+@media (prefers-reduced-motion:reduce){
+  .game .ark-reference-layout .fight-deck :is(.combat-reel.is-chance,[data-face="chance"],.fight-chance,.fight-chance-burst){animation:none!important}}
+.game.reduce-motion .ark-reference-layout .fight-deck :is(.combat-reel.is-chance,[data-face="chance"],.fight-chance,.fight-chance-burst){animation:none!important}
