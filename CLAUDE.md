@@ -1067,6 +1067,58 @@ Bear + Moose only; the Shark is untouched.
   small on purpose (the two fighters face each other, so the offsets are a few degrees); feet
   are planted on the flat arena floor (y = layout), not on rubble or the crush boulder.
 
+## Authored contact targets (2026-12-18; idea from Shopify's BFCM skate game: predict the landing, snap it to a good spot)
+Every strike lands on an AUTHORED SPOT of the victim instead of wherever the clip's leading
+bone happened to be. `src/contact-targets-core.js` (`NoahsContactTargets`, pure, tests in
+`tests/contact-targets.test.mjs`), runtime hooks in blocks marked `// ── authored contact targets ──`.
+- TABLE per animal × G/T/P/S: strike part(s) → victim part, `sink` (press-in), optional `fwd`
+  cap. Bear G jaws/paws → neck, T right paw → shoulder, P leading paw → HEAD (the neck sits behind
+  the antlers: reaching it buried the heads; `fwd` .15), S right hook → head; Moose G antlers/brow →
+  chest, T antlers → shoulder, P forehooves → back, S antlers → back; Shark G jaws → flank, T tail →
+  flank, P jaws → back, S jaws → neck. `COMBO_BLOWS` maps every combo beat with a hit to the combo
+  move that lands it (`comboSpec`); falling/tossed victims are `aerial` (spark only).
+- PARTS are mesh SURFACES, not bones: vertices whose dominant skin weight is one of the part's
+  bones (≤300 per part, sampled once per actor in bone space by `ctParts`); the Moose's antlers
+  are the rigid mesh `Chifre_Moose` hung on RigHead (no antler bones on the rig). Per species
+  (Moose neck = its 3-bone neck, high; Shark = DEF-* bones).
+- Solve (`place`): strike tip = the part point leading along the attack; landing spot = the first
+  victim-part point met in line with it; offset = spot − tip (+ sink), ALONG THE APPROACH ONLY
+  (±0.9 m × scale; sideways slides let one head pass behind the other, which read as buried from
+  the 3/4 lens; never vertical); > 2.2 m = measuring error → fallback (old placement).
+- Guard (`guard`/`backOff`): head/neck/chest SURFACES (`GUARD_PARTS`; a bite drops the head)
+  may not pass the victim's in line (`BAND` .4 m × scale) deeper than `SEPARATION` .05 m. If the
+  old placement was already deeper, the attacker backs off. During the pressure beat `backOff`
+  runs every frame (absolute, from the solved pivot). Bone-to-bone distances missed the muzzles
+  (~0.6 m past the head bones) and closest-distance reads 0 for a touch and a burial alike.
+- Runtime: `ctApplyContact` (applyBlocking contact branch) solves each frame while the attacker
+  enters, freezes at the contact frame into an ABSOLUTE pivot that follows the victim's own
+  travel (replaces the blind `PUSH_BACK` push for the attacker), and puts `sequence.contactPoint`
+  (spark/ring) on the landing spot. Combos (`ctComboBlow`): the blow's contact pose is PREDICTED
+  at the beat start by sampling its clip at the contact time on a throw-away mixer (Bear clips,
+  Moose authored clips; bones restored), the attacker steps in ≤ `LIMITS.combo` .45 m over the
+  wind-up; the spark goes on the spot measured at the hit. Damage, rules and film timings unchanged.
+- Fixes found on the way: (1) the old extent placement measured bones with LAST frame's pivot
+  matrices (model.updateMatrixWorld doesn't refresh parents) and trailed itself; fixed when
+  targets are on. (2) Attached SkinnedMesh.bindMatrixInverse only refreshes in updateMatrixWorld,
+  so `pivot.updateWorldMatrix(true,true)` + mesh×bindInverse×bone gave stale skin points: use
+  bone.matrixWorld × (boneInverse×bindMatrix×v) for attached skins. (3) Noted, NOT changed: the
+  victim's pivot flinch/shove in the contact branch is undone later in applyBlocking (the
+  defender reset), so only its bone-level flinch renders.
+- When the guard/limits leave the strike > .35 m short, the spark goes on the victim skin point
+  nearest the strike instead (Shark G: on the bear's neck where the jaws meet it, not its far flank).
+- Dev: `window.__arkNoTargets` = the old placement exactly; `__arkTargetDebug` = red marker on the
+  strike tip, green on the spot; `__arkTargetMeasure` measures with targets off;
+  `NoahsArena3D.getContactSolve()` / `measureContact()` give the numbers. Rig check stills:
+  `/home/claude/rig/out/contact/` (sheet-*.png); harness scripts in `/home/claude/ct-tools/`.
+- Rig result (contact frame, strike tip → spot along the approach, m, before → after; ±0.1 run to
+  run): Bear G 0.81 → 0.14, T 1.48 → 0.46, P 0.42 → 0.27, S 0.39 → −0.04; Moose G 0.73 → 0.39,
+  T 0.72 → 0.82 (guarded by the heads; the antlers now reach over the bear's head instead of the
+  air by its nose), P 1.42 → 0.36, S 1.42 → 0.91; Shark (vs Bear) G 1.75 → 1.54, T 1.57 → 0.74,
+  P 0.95 → 0.58, S 0.78 → 0.34. Remaining distance is mostly height (a paw high above a neck can't
+  be fixed by sliding on the ground). Combo knock-ups still show air (the victim jumps 0.9 m back at
+  the combo start: `comboView`'s base drift assumes the contact push moved it, the defender reset
+  undid that).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
