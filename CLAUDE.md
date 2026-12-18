@@ -971,6 +971,23 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
   `ArkPoundRock` from `NoahsArtStage.rockGeometry`, attacker pivot on top with a z-rear; the
   pivot rotation resets when the pound ends. The Moose's and Shark's arts keep the sky ending.
 
+## Pacing rules (2026-12-18; user said yes after the bout-pacing measurement, docs/arcade-shot-log.md "Bout pacing")
+The arcade run was 3 / 4 / 8 rounds per bout, Gold arts only by the player (~13% of hits),
+only the boss resurrected. Ours was 5.4 / 4.7 / 4.2 with Gold arts on 29% of hits, both sides.
+- Resurrection: `createBattle({resurrect})` (default [true,true]); the session passes SOLO
+  [false, bout===3] (the boss only), DUEL [false,false]; a 'revive' card still grants it.
+- Solo CPU never has ✦ on its power reel (`cpuMark:false`; every ✦ there becomes 20).
+- ✦ CHANCE spins: `state.chance[p]` rolled from the battle rng each new round (not on a tie
+  reroll), `MARK_CHANCE` .22; without it the strip's ✦ slot (`MARK_SLOT`) is 20 (8 slots kept)
+  and FALLING STAR's extra ✦ is a 20 too. `reelInfo().chance`, mark 'chance' on the slot.
+  UI: `.is-chance` gold rim, gold ✦ face (`data-face="chance"`), "✦ CHANCE!" stamp 900 ms on the
+  first live frame of a fresh number spin (`chanceFlash`), audio 'chance'. ECLIPSE OATH's
+  desperation strip keeps its ✦.
+- CPU max health by tier `TIER_HP` rookie 135 / rival 180 / boss 225; CPU aim ramp
+  `cpuAim×AIM_RAMP` [0, 1/6, 1/3]. `stop('MARK')` throws when ✦ isn't on that reel.
+- `scripts/pace-sim.cjs [aim50|skilled|all] [runs] [seed]`: 3.0 / 3.5 / 5.0 rounds per bout;
+  Gold arts ~15% of a skilled player's hits, 0 by the CPU; skilled clear ~48%, aim50 ~60%.
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
