@@ -3281,9 +3281,17 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const sa=cinematics.SOLO_SCALE?.[attacker.id]||1,sd=cinematics.SOLO_SCALE?.[defender.id]||1;
     const r=CT.place({parts,targetPoints:ctWorld(D[s.target.name]),dir,sink:s.sink,scale:sa,victimScale:sd,limits:s.limits,
       cores:{attacker:ctCore(attacker,s.guard),victim:ctCore(defender)}});
-    const ref=D[s.target.name]?.ref||null;
-    const spotLocal=r.spot&&ref?ref.worldToLocal(new THREE.Vector3(r.spot.x,r.spot.y,r.spot.z)):null;
-    return {...r,spec:s,ref,spotLocal,move};
+    let ref=D[s.target.name]?.ref||null,spark=r.spot;
+    // when the guard or the limits leave the strike well short of its spot,
+    // the spark goes where the strike actually meets the victim (its nearest
+    // skin point), not on a spot the blow never reached
+    if(r.tip&&r.spot&&r.gapAfter>.35*sd){
+      const at={x:r.tip.x+r.offset.x,y:r.tip.y+r.offset.y,z:r.tip.z+r.offset.z};let best=Infinity;
+      for(const name of [s.target.name,...(CT.GUARD_PARTS||[])])for(const p of ctWorld(D[name])){
+        const d=Math.hypot(p.x-at.x,p.y-at.y,p.z-at.z);if(d<best&&D[name]?.ref){best=d;spark=p;ref=D[name].ref;}}
+    }
+    const spotLocal=spark&&ref?ref.worldToLocal(new THREE.Vector3(spark.x,spark.y,spark.z)):null;
+    return {...r,spec:s,ref,spotLocal,move,spark};
   }
   // The contact two-shot: solved once at the contact frame (until then, while
   // the attacker's clip is held entering the victim shot, every frame), then
