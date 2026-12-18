@@ -988,6 +988,52 @@ only the boss resurrected. Ours was 5.4 / 4.7 / 4.2 with Gold arts on 29% of hit
 - `scripts/pace-sim.cjs [aim50|skilled|all] [runs] [seed]`: 3.0 / 3.5 / 5.0 rounds per bout;
   Gold arts ~15% of a skilled player's hits, 0 by the CPU; skilled clear ~48%, aim50 ~60%.
 
+## Procedural post-animation layer: grounding IK, look-at, jaw caps (2026-12-18)
+Idea from Shopify's BFCM skate game (IK + procedural lean on authored clips). Pure math in
+`src/procedural-pose-core.js` (`NoahsProceduralPose`, tests `tests/procedural-pose.test.mjs`);
+runtime in the `// ── procedural layer (grounding IK) ──` blocks of `arena3d-runtime.js`:
+`setupProcedural` (per actor, at the end of `makeActor`), `captureClipFeet` (in `tick()`, right
+after the mixer + root anchors, before the strike/react/roar/flinch accents), `proceduralLayer(dt)`
+(in `frame()`, after applyBlocking / applyTieClash / groundHindFeet, before applyCamera).
+Bear + Moose only; the Shark is untouched.
+- FEET. Chains `LEGS[id]` = [upper, mid, end, tip]: Bear Leg1/Leg2/Ankle/Digit11, Moose
+  Leg1/Leg2/Leg3/Ankle (the end bone keeps its world angle; the tip is the contact). Rest tip
+  heights are sampled from the idle clip at load. Stance = tip within `IK.hOn` of its rest height
+  AND the CLIP's own foot (model frame, before accents) slower than `vOn` (hysteresis hOff/vOff),
+  then a world latch; release ramps out (`blendOut` 130 ms). Body motion (pivot, orientation lean,
+  spine/chest accents) is undone; the clip's own LIFT is followed (vertical only: its horizontal
+  creep in stance is foot-skate and stays locked). A latch further than `replant` (.16 L) from the
+  clip's foot re-plants with a 150 ms arcing step. Solve: analytic two-bone (`twoBone`), bend plane
+  of the current pose (knees never flip), ≤ 98.5% reach. Floor: a foot never goes below its rest
+  height while the gate is on (the Bull Rush gallop sank its paws ~30 cm into the dirt).
+  Hands off (gate 0): airborne / lying clips (`IK_OFF_KEYS` splay, tumble, knockout, down,
+  groundHit, getup, rise, jump), a body tilted > ~18°, lifted > .12 L, the Moose's victory rear,
+  a body moving > `fast` 2.5 L/s (the attacker's slide-in); per foot: an accent posing that leg
+  (`posed`: final tip vs clip tip in the girdle frame > .05 L: flinch forelegs, swat, rake),
+  a clip snap (`snap` .2 L in one frame) and a cut (`teleport` .3 L body jump) re-latch in place.
+- LOOK-AT: `NECKS[id]` (Bear Neck1/Neck2/Head, Moose Neck1-3/Head, shares), additive yaw/pitch
+  from the body's facing toward a target, clamped (`LOOK_LIMITS`), critically damped (`lookStep`).
+  Targets (`lookPlan`): between rounds each other's head (weight .35), in a film the other
+  fighter (.6, ×.4 under a strike clip / Moose strike), the winner the lens until its howl
+  starts, then the authored roar owns the head. Off under roar/recoil/stagger/splay/KO/… clips,
+  roarLevel / flinch / lookUp / hit react. Snaps on a cut.
+- JAW: `jawCap(species,ctx)` replaces the inline cap in tick() (same values: Bear roar .55,
+  howl .34, clip .21; Moose .12; Shark none) and `proceduralLayer` clamps EVERY driver at the
+  species' hard cap (`jawHardCap`: Bear .55, Moose .12) after the victory gestures. Visible
+  change: the Moose's victory bugle opened RigJaw1 .32 rad past its .12 cap; now .12.
+- Measured on the packed rigs (review GTP, virtual 30 fps; planted-foot world path with the layer
+  off → on): Moose victim pushed back by the Bear G 64.8 → 0.2 cm, T 35.1 → 0.2 cm; Bear victim
+  pushed by the Moose G 49.3 → 1.8 cm, T 81.4 → 0.8 cm; Bear victory hold 198.6 → 1.0 cm (its
+  front paws skated ±15 cm under the howl's chest lean); Moose victory 113.6 → 5.8 cm. Stills:
+  `/home/claude/rig/out/ik/` (contact sheet), drivers `/home/claude/ikwork/run.mjs`, `same.mjs`,
+  `slide.py`.
+- Dev: `window.__arkNoIK`, `window.__arkNoLook` (both off = the old look), `window.__arkIKDebug`
+  (red markers on latched feet, yellow while stepping), `window.__arkIKTrace=[]` (per-frame foot
+  samples: clip vs output world positions, contact, weight, step).
+- Caveats: CI has no rigs, so the layer only runs on the packed models; look-at weights are
+  small on purpose (the two fighters face each other, so the offsets are a few degrees); feet
+  are planted on the flat arena floor (y = layout), not on rubble or the crush boulder.
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
