@@ -1025,6 +1025,8 @@ bone happened to be. `src/contact-targets-core.js` (`NoahsContactTargets`, pure,
   bone.matrixWorld × (boneInverse×bindMatrix×v) for attached skins. (3) Noted, NOT changed: the
   victim's pivot flinch/shove in the contact branch is undone later in applyBlocking (the
   defender reset), so only its bone-level flinch renders.
+- When the guard/limits leave the strike > .35 m short, the spark goes on the victim skin point
+  nearest the strike instead (Shark G: on the bear's neck where the jaws meet it, not its far flank).
 - Dev: `window.__arkNoTargets` = the old placement exactly; `__arkTargetDebug` = red marker on the
   strike tip, green on the spot; `__arkTargetMeasure` measures with targets off;
   `NoahsArena3D.getContactSolve()` / `measureContact()` give the numbers. Rig check stills:
