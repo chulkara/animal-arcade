@@ -261,3 +261,10 @@ Engine sim, 3,000 solo runs (`/tmp/sim.cjs`, player aiming 50): 5.5 / 4.6 / 4.2 
 bout (arcade 3 / 4 / 8); Gold art 28% + Miracle 11% of hits; CPU lands 27-34% of hits.
 Verdict: a round is not slower than the arcade's; a bout is, because every animal resurrects
 every bout, ✦ comes up ~3x as often, and the difficulty runs backwards (bout 1 longest).
+
+### After the pacing rules (2026-12-18, full 3-bout solo run on the packed rigs, bot locks perfectly)
+Rookie 2 rounds / 46 s, rival 3 rounds / 60 s, boss 6 rounds / ~160 s (one boss Resurrection);
+rounds 19-32 s. ✦ was on the player's reel on 3 of 11 rounds; the CPU's reel never showed one.
+Arcade: 3 / 4 / 8 rounds, 100 / 140 / 263 s. Shape now matches (boss bout longest); the whole
+run is shorter (265 s vs 505 s) because the bot never lost a clash: the bear took no damage.
+Sim (scripts/pace-sim.cjs, imperfect players): 3.0 / 3.5 / 5.0 rounds per bout.
