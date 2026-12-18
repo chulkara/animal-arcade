@@ -1823,7 +1823,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     if(k<=.01||!defender||reduced()){impactStar.visible=false;impactRing.visible=false;return;}
     const sc=(cinematics.SOLO_SCALE?.[defender.id]||1);
     const c=defender.joint?.get('RigSpine2')||defender.joint?.get('RigChest')||defender.joint?.get('RigSpine1');
-    const v=view.contact&&sequence?.contactPoint?sequence.contactPoint.clone():
+    // ── authored contact targets ── (combo blows land on their solved spot)
+    const v=view.combo&&sequence?.ctComboPoint?sequence.ctComboPoint.clone():
+    // ── end authored contact targets ──
+    view.contact&&sequence?.contactPoint?sequence.contactPoint.clone():
       c?c.getWorldPosition(new THREE.Vector3()):defender.pivot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.9*sc,0));
     const r=view.ring||0;
     if(r>.01){const u=1-r;impactRing.position.copy(v);impactRing.scale.setScalar(sc*(.6+4.2*u));
@@ -1933,6 +1936,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     paintGlint(view,attacker,time||0);
     paintLaunchShadow(view,defender);
     paintImpact(view,defender);
+    ctDebugMarks(); // ── authored contact targets ── (dev markers)
     const cam=filmCamera||camera;
     const kind=view?.fire?(view.fireKind||'fire'):null;
     const subject=kind?attacker:defender;
@@ -2819,11 +2823,20 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const sa=cinematics.SOLO_SCALE?.[attacker.id]||1,sd=cinematics.SOLO_SCALE?.[defender.id]||1;
       attacker.pivot.position.x=defender.pivot.position.x-direction*(bodyHalf(attacker)+bodyHalf(defender));
       attacker.pivot.position.z=0;
+      // ── authored contact targets ── (fix) measure from THIS frame's pivot: the
+      // bones' world matrices still held last frame's pivot, so the placement fed
+      // back on itself one frame late (the attacker trailed its own placement)
+      // (__arkNoTargets keeps the old placement exactly, lag included)
+      if(ctOn()){attacker.pivot.updateWorldMatrix(true,true);defender.pivot.updateWorldMatrix(true,true);}
+      // ── end authored contact targets ──
       // world x of the attacker's leading tip and the victim's nearest tip;
       // margins point along the attack direction (sign matters for slot 1)
       const front=extent(attacker,direction,'max')+direction*REACH[attacker.id]*sa;
       const near=extent(defender,direction,'min')-direction*REACH_D[defender.id]*sd;
       attacker.pivot.position.x+=near-front;
+      // ── authored contact targets ── (offset on top of the extent placement)
+      ctApplyContact(event,attacker,defender,direction);
+      // ── end authored contact targets ──
       // the victim snaps into a flinch: nose-up about its hind feet, shoved back
       // entering the victim shot: it closes the last stretch from the lens side
       if(view.enter!=null&&view.enter<1){const u=1-view.enter;attacker.pivot.position.x-=direction*(1.4*sa)*u*u;}
@@ -2838,9 +2851,15 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         const pb=(view.push||0)*(cinematics.PUSH_BACK||0)*sd;
         defender.pivot.position.x+=direction*pb;attacker.pivot.position.x+=direction*pb;
       }
+      // ── authored contact targets ── (keeps its solved spot on the victim instead of the blind push)
+      if(ctOn()&&sequence.ct?.applied&&sequence.ct.keep!=null)attacker.pivot.position.x=sequence.ct.keep;
+      // ── end authored contact targets ──
       // where the blow lands: between the leading bone and the victim's nearest bone, chest high
       const ca=leadPoint(attacker,direction,'max'),cd=leadPoint(defender,direction,'min');
       sequence.contactPoint=ca.add(cd).multiplyScalar(.5);
+      // ── authored contact targets ── the spark on the solved landing spot
+      if(ctOn()&&sequence.ct?.applied&&sequence.ct.point)sequence.contactPoint=sequence.ct.point.clone();
+      // ── end authored contact targets ──
       // (the combo's blows land from the same spot)
       sequence.contactX=attacker.pivot.position.x;
     }else{if(defender)defender.flinchLevel=view?.combo?view.flinch||0:0;if(sequence)sequence.contactPoint=null;}
@@ -2858,6 +2877,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       attacker.pivot.position.set(ax,(c.aY||0)*sc,0);
       attacker.orientation.rotation.z=0;
     }
+    // ── authored contact targets ── combo blows: the spark on the landing spot
+    if(view?.combo&&attacker&&defender)ctComboBlow(event,view,timing,attacker,defender,direction);
+    // ── end authored contact targets ──
     // Gold Change art: the victim jolts under each wave of the art
     if(view?.gold&&defender)defender.flinchLevel=view.flinch||0;
     paintCracks(view,defender);
@@ -3184,6 +3206,210 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     for(const p of pts)if(which==='max'?p.x*dir>best.x*dir:p.x*dir<best.x*dir)best=p;
     return best.clone();
   }
+  // ── authored contact targets ── (src/contact-targets-core.js)
+  // Each move's strike part (paw / jaws / antlers / hooves / tail) lands on an
+  // authored spot of the victim (neck / shoulder / chest / back ...) instead of
+  // wherever the clip's leading bone happens to be. Parts are surfaces of the
+  // skinned mesh (vertices mostly bound to the part's bones; the Moose's
+  // antlers are a rigid mesh on RigHead), sampled once per actor (≤300 points
+  // each) in bone space and moved with the live bones. Dev:
+  // window.__arkNoTargets = old extent placement; window.__arkTargetDebug =
+  // markers at the strike tip (red) and the landing spot (green).
+  const CT=window.NoahsContactTargets;
+  const ctOn=()=>Boolean(CT)&&!window.__arkNoTargets;
+  function ctParts(actor){
+    if(actor.ctParts)return actor.ctParts;
+    const table=CT?.PARTS?.[actor.id]||{},out={},meshes=[];
+    actor.model.updateMatrixWorld(true);
+    actor.model.traverse(o=>{if(o.isMesh&&!/^(MouthBag|ArkInk|ArkGlow)$/.test(o.name))meshes.push(o);});
+    for(const [name,part] of Object.entries(table)){
+      const pts=[];
+      if(part.mesh){
+        const m=meshes.find(o=>o.name===part.mesh&&!o.isSkinnedMesh);
+        if(m){const P=m.geometry.attributes.position,step=Math.max(1,Math.floor(P.count/300));
+          for(let i=0;i<P.count;i+=step)pts.push({obj:m,skin:null,local:new THREE.Vector3().fromBufferAttribute(P,i)});}
+      }else{
+        const want=new Set(part.bones);
+        for(const m of meshes){
+          const g=m.geometry,P=g.attributes.position,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight;
+          if(!m.isSkinnedMesh||!SI||!SW)continue;
+          const idx=[];
+          for(let i=0;i<P.count;i++){let bj=0,bw=-1;
+            for(let k=0;k<4;k++){const w=SW.getComponent(i,k);if(w>bw){bw=w;bj=SI.getComponent(i,k);}}
+            if(want.has(m.skeleton.bones[bj]?.name))idx.push(i,bj);}
+          const n=idx.length/2,step=Math.max(1,Math.floor(n/300));
+          for(let j=0;j<n;j+=step){const i=idx[2*j],bj=idx[2*j+1];
+            pts.push({obj:m.skeleton.bones[bj],skin:m,local:new THREE.Vector3().fromBufferAttribute(P,i)
+              .applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[bj])});}
+        }
+      }
+      out[name]={pts,ref:actor.joint.get(part.ref)||null};
+    }
+    return (actor.ctParts=out);
+  }
+  function ctWorld(part){
+    const out=[],cache=new Map();
+    for(const p of part?.pts||[]){
+      let M=cache.get(p.obj);
+      // attached skins (the FBX/GLB rigs) render at bone.matrixWorld × local: their
+      // bindMatrixInverse only refreshes in updateMatrixWorld(), so never trust it here
+      if(!M){M=p.skin&&p.skin.bindMode!=='attached'?new THREE.Matrix4().multiplyMatrices(p.skin.matrixWorld,p.skin.bindMatrixInverse).multiply(p.obj.matrixWorld):p.obj.matrixWorld;cache.set(p.obj,M);}
+      const v=p.local.clone().applyMatrix4(M);out.push({x:v.x,y:v.y,z:v.z});
+    }
+    if(!out.length&&part?.ref){const v=part.ref.getWorldPosition(new THREE.Vector3());out.push({x:v.x,y:v.y,z:v.z});}
+    return out;
+  }
+  // the body masses for the separation guard: head / neck / chest skin (≤100
+  // points each), or the core bones when no surface can be sampled
+  function ctCore(actor,names=CT.GUARD_PARTS){
+    const parts=ctParts(actor),out=[];
+    for(const name of names||[]){const pts=ctWorld(parts[name]),step=Math.max(1,Math.ceil(pts.length/100));
+      for(let i=0;i<pts.length;i+=step)out.push(pts[i]);}
+    if(out.length>8)return out;
+    return (CT.CORE[actor.id]||[]).map(n=>actor.joint.get(n)).filter(Boolean)
+      .map(b=>{const v=b.getWorldPosition(new THREE.Vector3());return {x:v.x,y:v.y,z:v.z};});
+  }
+  // Solve one blow on the live rigs (no rig is moved): the offset to add to the
+  // attacker's current pivot, the strike tip and the landing spot.
+  function ctSolve(attacker,defender,move,dir,spec){
+    const s=spec||CT?.spec(attacker.id,move,defender.id);
+    if(!s||!attacker?.model||!defender?.model)return null;
+    // whole chain (pivot → orientation → model): the pivot was just moved this frame
+    attacker.pivot.updateWorldMatrix(true,true);defender.pivot.updateWorldMatrix(true,true);
+    const A=ctParts(attacker),D=ctParts(defender);
+    const parts=s.strike.map(p=>({name:p.name,points:ctWorld(A[p.name])}));
+    const sa=cinematics.SOLO_SCALE?.[attacker.id]||1,sd=cinematics.SOLO_SCALE?.[defender.id]||1;
+    const r=CT.place({parts,targetPoints:ctWorld(D[s.target.name]),dir,sink:s.sink,scale:sa,victimScale:sd,limits:s.limits,
+      cores:{attacker:ctCore(attacker,s.guard),victim:ctCore(defender)}});
+    const ref=D[s.target.name]?.ref||null;
+    const spotLocal=r.spot&&ref?ref.worldToLocal(new THREE.Vector3(r.spot.x,r.spot.y,r.spot.z)):null;
+    return {...r,spec:s,ref,spotLocal,move};
+  }
+  // The contact two-shot: solved once at the contact frame (until then, while
+  // the attacker's clip is held entering the victim shot, every frame), then
+  // the same offset rides on top of the old per-frame placement through the
+  // pressure beat. Runs before the victim's flinch is applied (applyBlocking
+  // resets the defender's pivot later in the frame: this is the rendered pose).
+  function ctApplyContact(event,attacker,defender,dir){
+    if(!CT||!THREE||!sequence)return;
+    const measure=ctOn()||window.__arkTargetDebug||window.__arkTargetMeasure;
+    if(!measure){sequence.ct=null;return;}
+    let r=sequence.ct?.key===event.key&&sequence.ct.frozen?sequence.ct:null;
+    if(!r){
+      const s=ctSolve(attacker,defender,event.move,dir);
+      if(!s){sequence.ct=null;return;}
+      r={...s,key:event.key,frozen:Boolean(sequence.contact),applied:ctOn()&&s.ok};
+      sequence.ct=r;
+    }
+    if(r.applied){
+      if(r.absX==null){
+        // solved pivot, absolute (no per-frame re-measure: the limb moves, the body doesn't skate)
+        r.absX=attacker.pivot.position.x+r.offset.x;r.absZ=attacker.pivot.position.z+r.offset.z;
+        r.defX=defender.pivot.position.x;
+      }
+      if(!r.frozen){attacker.pivot.position.x+=r.offset.x;attacker.pivot.position.z+=r.offset.z;r.absX=null;r.keep=null;}
+      else{
+        // through the pressure beat it keeps on the victim as the victim is driven back
+        r.keep=r.absX+(defender.pivot.position.x-r.defX);
+        attacker.pivot.position.x=r.keep;attacker.pivot.position.z=r.absZ;
+        // the clips keep moving through the pressure beat: never let the
+        // heads/chests sink in (backs off along the approach, absolute per frame)
+        const sa=cinematics.SOLO_SCALE?.[attacker.id]||1,sd=cinematics.SOLO_SCALE?.[defender.id]||1;
+        attacker.pivot.updateWorldMatrix(true,true);defender.pivot.updateWorldMatrix(true,true);
+        const thin=pts=>pts.filter((p,i)=>i%3===0);
+        const t=CT.backOff({attackerCore:thin(ctCore(attacker,r.spec?.guard)),victimCore:thin(ctCore(defender)),dir,scale:(sa+sd)/2});
+        if(t){r.keep-=dir*t;attacker.pivot.position.x=r.keep;}
+      }
+    }
+    defender.pivot.updateWorldMatrix(true,true);
+    r.point=r.spotLocal&&r.ref?r.ref.localToWorld(r.spotLocal.clone()):null;
+  }
+  // Combo blows. The attacker's strike pose at a beat's hit is its move's own
+  // contact pose (the runtime starts each blow's clip so its contact lands on
+  // the hit), so that pose is PREDICTED at the beat's first frame by sampling
+  // the clip at its contact time on a throw-away mixer (bones restored; nothing
+  // visible moves). Ground blows then step in (or back) by the solved amount,
+  // eased in over the wind-up before the hit; blows on a falling/tossed victim
+  // (`aerial`) are never slid under it. The spark sits on the landing spot
+  // measured at the hit frame.
+  function ctProbeTip(actor,spec,dir){
+    actor.ctProbe||={};const k=spec.move;
+    if(k in actor.ctProbe)return actor.ctProbe[k];
+    let clip=null,t=null;
+    if(actor.id==='bear'){clip=actor.asset?.clips?.[k];const c=cinematics.measuredContact?.('bear',k);
+      t=Number.isFinite(c)&&c>0?c/1000:clip?clip.duration*.45:null;}
+    else if(actor.id==='moose'){const w=MOOSE_AUTHORED[k];clip=w&&actor.asset?.clips?.[w.clip];
+      const c=cinematics.MOOSE_CONTACT?.[k];t=c?c/1000:null;}
+    if(!clip||t==null)return (actor.ctProbe[k]=null);
+    const saved=[...new Set(actor.joint.values())].map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
+    const probe=new THREE.AnimationMixer(actor.model),action=probe.clipAction(clip);
+    action.reset().play();probe.setTime(Math.max(0,Math.min(t,clip.duration-.001)));
+    for(const a of actor.rootAnchors||[]){a.bone.position.x=a.x;a.bone.position.z=a.z;}
+    actor.pivot.updateWorldMatrix(true,true);
+    const A=ctParts(actor),tips=spec.strike.map(p=>CT.strikeTip(ctWorld(A[p.name]),dir)),i=CT.leadingPart(tips,dir);
+    const pv=actor.pivot.getWorldPosition(new THREE.Vector3());
+    const res=i<0?null:{part:spec.strike[i].name,d:{x:tips[i].x-pv.x,y:tips[i].y-pv.y,z:tips[i].z-pv.z}};
+    action.stop();probe.uncacheAction(clip);
+    for(const [b,p,q,sc] of saved){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(sc);}
+    actor.model.updateMatrixWorld(true);
+    return (actor.ctProbe[k]=res);
+  }
+  function ctComboBlow(event,view,timing,attacker,defender,dir){
+    if(!CT||!THREE||!sequence||!view?.combo)return;
+    const c=view.combo,beat=c.kind+':'+c.phase,key=event.key+'|'+beat;
+    if(c.hitAt==null||!view.showAttacker){sequence.ctComboPoint=null;return;}
+    const measure=ctOn()||window.__arkTargetDebug||window.__arkTargetMeasure;
+    if(!measure){sequence.ctComboPoint=null;return;}
+    let plan=sequence.ctPlan?.key===key?sequence.ctPlan:null;
+    if(!plan){
+      const spec=CT.comboSpec(attacker.id,beat,timing?.comboMoves,defender.id);
+      plan={key,beat,spec,dx:0};
+      const sa=cinematics.SOLO_SCALE?.[attacker.id]||1,sd=cinematics.SOLO_SCALE?.[defender.id]||1;
+      const tip=spec&&!spec.aerial?ctProbeTip(attacker,spec,dir):null;
+      if(tip){
+        attacker.pivot.updateWorldMatrix(true,true);defender.pivot.updateWorldMatrix(true,true);
+        const pv=attacker.pivot.getWorldPosition(new THREE.Vector3());
+        const at={x:pv.x+tip.d.x,y:pv.y+tip.d.y,z:pv.z+tip.d.z};
+        const spot=CT.landingSpot(ctWorld(ctParts(defender)[spec.target.name]),at,dir,.12*sd);
+        const r=spot?CT.solve({strike:at,target:spot,dir,sink:spec.sink,scale:sa,
+          limits:{fwd:CT.LIMITS.combo,back:CT.LIMITS.combo,lateral:0}}):null;
+        if(r?.ok){
+          const g=CT.guard({offset:r.offset,attackerCore:ctCore(attacker,spec.guard),victimCore:ctCore(defender),dir,scale:(sa+sd)/2,back:CT.LIMITS.combo});
+          plan.dx=g.offset.x;plan.predicted={gap:r.gapBefore,along:(spot.x-at.x)*dir};
+        }
+      }
+      sequence.ctPlan=plan;
+    }
+    // step in over the wind-up, then hold (absolute from the beat's clock)
+    if(ctOn()&&plan.dx){const u=Math.min(1,Math.max(0,c.local/Math.max(1,c.hitAt)));
+      attacker.pivot.position.x+=plan.dx*u*u*(3-2*u);}
+    if(c.local<c.hitAt){sequence.ctComboPoint=null;return;}
+    if(sequence.ctCombo?.key!==key){
+      const s=plan.spec?ctSolve(attacker,defender,plan.spec.move,dir,plan.spec):null;
+      sequence.ctCombo=s?{...s,key,beat}:{key,beat,ok:false};
+      (sequence.ctLog||=[]).push({beat,move:plan.spec?.move,aerial:plan.spec?.aerial,part:s?.part,step:+plan.dx.toFixed(3),
+        gap:s?.gapBefore!=null?+s.gapBefore.toFixed(3):null,along:s?.alongBefore!=null?+s.alongBefore.toFixed(3):null});
+    }
+    const r=sequence.ctCombo;
+    sequence.ctComboPoint=ctOn()&&r.spotLocal&&r.ref?r.ref.localToWorld(r.spotLocal.clone()):null;
+  }
+  let ctMarks=null;
+  function ctDebugMarks(){
+    if(!scene||!THREE)return;
+    const r=sequence?.ct,on=Boolean(window.__arkTargetDebug)&&r&&lastSoloView?.contact;
+    if(!ctMarks&&on){
+      ctMarks=[0xff2020,0x20ff40].map(c=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),
+        new THREE.MeshBasicMaterial({color:c,depthTest:false,fog:false}));m.renderOrder=40;scene.add(m);return m;});
+    }
+    if(!ctMarks)return;
+    ctMarks.forEach(m=>m.visible=false);
+    if(!on)return;
+    const a=actors[sequence.event.attacker];
+    if(a){const s=ctSolve(a,actors[sequence.event.defender],sequence.event.move,sequence.event.attacker===0?1:-1);
+      if(s?.tip){ctMarks[0].position.set(s.tip.x,s.tip.y,s.tip.z);ctMarks[0].visible=true;}}
+    if(r.point){ctMarks[1].position.copy(r.point);ctMarks[1].visible=true;}
+  }
+  // ── end authored contact targets ──
   // Half body length (nose to tail along the facing axis), measured once in
   // the idle stance from the live skeleton bounds.
   function bodyHalf(actor){
@@ -3777,6 +4003,17 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       v.project(filmCamera);return {x:(v.x+1)/2,y:(1-v.y)/2};
     },
     getPortrait:(id)=>portraits[id]||null,
+    // ── authored contact targets ── dev/harness: the last solve (numbers only)
+    getContactSolve:()=>{const r=sequence?.ct,f=o=>o?{x:+o.x.toFixed(3),y:+o.y.toFixed(3),z:+o.z.toFixed(3)}:null;
+      return r?{move:r.move,ok:r.ok,reason:r.reason,applied:r.applied,frozen:r.frozen,part:r.part,target:r.spec?.target?.name,
+        offset:f(r.offset),tip:f(r.tip),spot:f(r.spot),gapBefore:r.gapBefore,gapAfter:r.gapAfter,
+        alongBefore:r.alongBefore,alongAfter:r.alongAfter,guardK:r.guardK,combo:sequence.ctLog||[]}:{combo:sequence?.ctLog||[]};},
+    // ...and the strike-to-spot gap as rendered right now (re-measured, nothing moved)
+    measureContact:(move)=>{if(!sequence||!CT||!THREE)return null;const e=sequence.event,a=actors[e.attacker],d=actors[e.defender];
+      const s=ctSolve(a,d,move||e.move,e.attacker===0?1:-1);if(!s)return null;
+      const core=CT.penetration(ctCore(a),ctCore(d),e.attacker===0?1:-1,{x:0,y:0,z:0},CT.BAND*((cinematics.SOLO_SCALE?.[a.id]||1)+(cinematics.SOLO_SCALE?.[d.id]||1))/2);
+      return {part:s.part,target:s.spec.target.name,gap:+(s.gapBefore??NaN).toFixed(3),along:+(s.alongBefore??NaN).toFixed(3),
+        tip:s.tip&&[s.tip.x,s.tip.y,s.tip.z].map(n=>+n.toFixed(2)),spot:s.spot&&[s.spot.x,s.spot.y,s.spot.z].map(n=>+n.toFixed(2)),depth:Number.isFinite(core)?+core.toFixed(3):null};},
     // The live 3D film clock, so the DOM overlay and the rigs share one time.
     getSequence:()=>sequence&&renderer&&!document.hidden?{key:sequence.event.key,elapsed:sequence.elapsed}:null,
     // Diagnostic only: materials/programs of an actor (debugging renders).
