@@ -646,3 +646,150 @@
 @media (prefers-reduced-motion:reduce){
   .game .ark-reference-layout .fight-deck :is(.combat-reel.is-chance,[data-face="chance"],.fight-chance,.fight-chance-burst){animation:none!important}}
 .game.reduce-motion .ark-reference-layout .fight-deck :is(.combat-reel.is-chance,[data-face="chance"],.fight-chance,.fight-chance-burst){animation:none!important}
+
+/* ===== Slots pass (2026-12-19; docs/arcade-shot-log.md "Slots pass 2026-12-19") =====
+   Measured on Don Bison pyfDUI6MCqE 7.1-13 s and Asiatic Black Bear lDg1uRG3rrM 12-22 s.
+   Layout, motion and timing from the arcade; every shape, colour ramp and word is ours.
+   - reels ~1/6 of the screen wide, the tiles above/below nearly as wide as the window
+   - the drum turns DOWNWARD and continuously (--roll, set per frame by combat-ui paintFlow)
+   - a shutter that splits open on its seam when a reel goes live
+   - a locked attack is an emblem bigger than its frame (.fight-emblem)
+   - the cabinet button is a puck seen from the player's side with an arrow bobbing over it */
+.game.painted-enabled .ark-reference-layout .fight-deck{--reel:clamp(112px,13vw,196px)}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot{
+  width:var(--reel)!important;height:var(--reel)!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot::before{inset:calc(var(--reel)*.085)!important}
+/* neighbour tiles: whole tiles of the drum, cut off by the frame */
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb{
+  width:calc(var(--reel)*.74);height:calc(var(--reel)*.4);font-size:calc(var(--reel)*.27);
+  translate:0 calc(var(--roll,0)*var(--reel)*.5);clip-path:none;border-radius:0}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb-up{margin-bottom:calc(var(--reel)*-.1);
+  clip-path:polygon(20% 0,80% 0,100% 34%,100% 100%,0 100%,0 34%);padding-bottom:calc(var(--reel)*.07);
+  -webkit-mask:linear-gradient(180deg,rgba(0,0,0,.25),#000 70%);mask:linear-gradient(180deg,rgba(0,0,0,.25),#000 70%)}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb-down{margin-top:calc(var(--reel)*-.1);
+  clip-path:polygon(0 0,100% 0,100% 66%,80% 100%,20% 100%,0 66%);padding-top:calc(var(--reel)*.07);
+  -webkit-mask:linear-gradient(0deg,rgba(0,0,0,.25),#000 70%);mask:linear-gradient(0deg,rgba(0,0,0,.25),#000 70%)}
+.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-col-attack .fight-nb[data-v="M"]{
+  background:linear-gradient(180deg,#8fe6ff,#0a62e0);color:#04142e}
+/* the drum: three whole tiles ride the window (next above, last below) */
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live::before{
+  background:linear-gradient(180deg,#0c0f14 0%,#39414c 30%,#5a6470 50%,#39414c 70%,#0c0f14 100%)!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live :is([data-reel-current],.combat-reel-neighbor,.fight-drum-cell){
+  position:absolute!important;inset:calc(var(--reel)*.085)!important;top:calc(var(--reel)*.085)!important;bottom:calc(var(--reel)*.085)!important;
+  display:grid!important;place-items:center;margin:0!important;padding:0!important;opacity:1!important;
+  clip-path:var(--oct);transform:none!important;scale:1!important;border-radius:0!important;animation:none!important;filter:none!important;
+  font:900 calc(var(--reel)*.42)/1 var(--ark-round)!important;letter-spacing:-.02em!important;
+  color:#111!important;-webkit-text-stroke:2px rgba(255,255,255,.8)!important;paint-order:stroke fill;text-shadow:0 2px 0 rgba(255,255,255,.35)!important;
+  background:linear-gradient(180deg,#fdfefe 0%,#dfe4ea 18%,#a7b0bc 46%,#7c8592 54%,#c9d0d8 80%,#f4f6f8 100%)!important;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.55);
+  translate:0 calc((var(--roll,0) + var(--cell,0))*102%)}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live :is([data-reel-next],[data-drum-next]){--cell:-1}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live :is([data-reel-prev],[data-drum-prev]){--cell:1}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-live :is([data-reel-current],.combat-reel-neighbor,.fight-drum-cell){
+  background:radial-gradient(circle at 50% 36%,#ffd38a 0,#ff9a2a 42%,#ef6a0a 76%,#b84402 100%)!important;
+  -webkit-text-stroke:2px rgba(255,240,210,.85)!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-live :is([data-reel-current],.combat-reel-neighbor,.fight-drum-cell)[data-face="special"]{
+  background:radial-gradient(circle at 50% 36%,#fffbd0 0,#ffe45a 40%,#e9b60c 76%,#a87400 100%)!important;box-shadow:inset 0 0 0 3px #6a4a00}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-live :is([data-reel-current],.combat-reel-neighbor,.fight-drum-cell)[data-face="miracle"]{
+  background:radial-gradient(circle at 50% 36%,#d8fbff 0,#49d2ff 40%,#0a62e0 78%,#06307a 100%)!important;
+  color:#04142e!important;-webkit-text-stroke:2px rgba(220,250,255,.85)!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live :is([data-reel-current],.combat-reel-neighbor,.fight-drum-cell)[data-face="chance"]{
+  background:radial-gradient(circle at 50% 40%,#fff6c0 0,#ffcf3a 36%,#c97800 74%,#6a3a00 100%)!important;
+  color:#fff7c8!important;-webkit-text-stroke:3px #6a2c00!important;text-shadow:0 0 10px #fff2a0,0 0 20px #ffb21a!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live :is([data-reel-current],.combat-reel-neighbor,.fight-drum-cell)[data-face="big"]{
+  background:linear-gradient(180deg,#fff9d6,#ffd84a 50%,#d79a00)!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live :is([data-reel-current],.combat-reel-neighbor,.fight-drum-cell)[data-face="zero"]{
+  background:linear-gradient(180deg,#31404e,#0e1a26)!important;color:#5ff6ff!important;-webkit-text-stroke:2px #021018!important}
+/* the solo CPU's drum: no glow of a live control */
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-drum.is-cpu{
+  filter:drop-shadow(2px 0 0 #0b1206) drop-shadow(-2px 0 0 #0b1206) drop-shadow(0 2px 0 #0b1206) drop-shadow(0 -2px 0 #0b1206) drop-shadow(0 5px 0 rgba(0,0,0,.45))!important}
+/* the shutter over a live drum: two leaves that part on the wavy seam when the spin goes live */
+.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live:not(.is-shuttered) .fight-shutter{
+  display:block;position:absolute;inset:calc(var(--reel)*.085);clip-path:var(--oct);z-index:2;font-size:0;pointer-events:none;
+  background:none;box-shadow:none;animation:none}
+.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live:not(.is-shuttered) .fight-shutter::before,
+.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live:not(.is-shuttered) .fight-shutter::after{
+  content:"";position:absolute;left:0;right:0;height:50%;transition:translate .14s cubic-bezier(.5,0,.9,.6);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237d94b4'/%3E%3Cstop offset='.5' stop-color='%2356709a'/%3E%3Cstop offset='1' stop-color='%233c5378'/%3E%3C/linearGradient%3E%3CradialGradient id='r' cx='.4' cy='.35' r='.7'%3E%3Cstop offset='0' stop-color='%23c9d6e8'/%3E%3Cstop offset='1' stop-color='%232c3e5c'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url%28%23a%29'/%3E%3Cg fill='url%28%23r%29' stroke='%231d2a40' stroke-width='1.2'%3E%3Ccircle cx='30' cy='24' r='4.6'/%3E%3Ccircle cx='50' cy='24' r='4.6'/%3E%3Ccircle cx='70' cy='24' r='4.6'/%3E%3Ccircle cx='30' cy='76' r='4.6'/%3E%3Ccircle cx='50' cy='76' r='4.6'/%3E%3Ccircle cx='70' cy='76' r='4.6'/%3E%3C/g%3E%3Cpath d='M0 47 Q8 40 16 47 T32 47 T48 47 T64 47 T80 47 T96 47 T112 47' fill='none' stroke='%23e9f0fa' stroke-width='3.2'/%3E%3Cpath d='M0 54 Q8 47 16 54 T32 54 T48 54 T64 54 T80 54 T96 54 T112 54' fill='none' stroke='%231d2a40' stroke-width='3.2'/%3E%3C/svg%3E") no-repeat;
+  background-size:100% 200%}
+.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live:not(.is-shuttered) .fight-shutter::before{top:0;background-position:0 0}
+.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live:not(.is-shuttered) .fight-shutter::after{bottom:0;background-position:0 100%}
+.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live.is-spinning-live:not(.is-shuttered) .fight-shutter::before{translate:0 -102%}
+.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live.is-spinning-live:not(.is-shuttered) .fight-shutter::after{translate:0 102%}
+/* a locked attack: the emblem */
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem{position:absolute;left:50%;top:50%;z-index:3;pointer-events:none;
+  width:calc(var(--reel)*1.26);height:calc(var(--reel)*1.26);translate:-50% -50%;display:grid;place-items:center;font-style:normal;
+  filter:drop-shadow(0 5px 0 rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,226,90,.55));
+  animation:ark-emblem-pop .3s cubic-bezier(.2,.9,.3,1.25) both}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem svg{grid-area:1/1;width:100%;height:100%;overflow:visible}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem-edge{fill:#140a02;stroke:#140a02;stroke-width:13;stroke-linejoin:round}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem-fill{fill:#ff8a1a;stroke:#ffd98a;stroke-width:2.5;stroke-linejoin:round;paint-order:fill stroke}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem[data-emblem="G"] .fight-emblem-fill{fill:#f4641a;stroke:#ffc27a}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem[data-emblem="T"] .fight-emblem-fill{fill:#ffb01e;stroke:#fff0a8}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem[data-emblem="P"] .fight-emblem-fill{fill:#ff9212;stroke:#ffe08a}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem[data-emblem="M"] .fight-emblem-fill{fill:#1a7af0;stroke:#bff4ff}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem-ring{fill:#6fdcff;stroke:#04245a;stroke-width:5}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem b{grid-area:1/1;position:relative;font:900 calc(var(--reel)*.5)/1 var(--ark-round);
+  color:#120a04;-webkit-text-stroke:3px rgba(255,236,190,.9);paint-order:stroke fill;text-shadow:0 3px 0 rgba(255,255,255,.3)}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem[data-emblem="P"] b{translate:2% 0;font-size:calc(var(--reel)*.44)}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem[data-emblem="G"] b{translate:0 8%}
+.game.painted-enabled .ark-reference-layout .fight-deck .fight-emblem[data-emblem="M"] b{color:#04142e;-webkit-text-stroke:3px rgba(220,250,255,.9)}
+@keyframes ark-emblem-pop{0%{scale:.5;filter:brightness(2.6)}55%{scale:1.22;filter:brightness(1.5)}100%{scale:1}}
+/* under the emblem the frame holds its dark window; the tile's own letter is the emblem's */
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-col.has-emblem .fight-slot-attack.is-locked::before{
+  background:radial-gradient(circle,#fff6b0 0,#b9f06a 45%,#3f9c14 100%)!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-col.has-emblem .fight-slot-attack.is-locked b{opacity:0!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-col.has-emblem .fight-slot-attack.is-locked{animation:none!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-col.has-emblem .fight-slot-attack.is-locked::after{z-index:4}
+/* a locked number: chrome plate in a heavy black ring, the frame flaring once */
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-power.is-locked::before{
+  box-shadow:inset 0 0 0 calc(var(--reel)*.035) #111,inset 0 0 0 calc(var(--reel)*.05) #fff}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot.is-locked b{font-size:calc(var(--reel)*.42)!important}
+/* the cabinet button: a puck seen at an angle, an arrow bobbing over it; its words stay for readers */
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop{
+  width:clamp(104px,11.5vw,172px)!important;height:clamp(50px,5.4vw,82px)!important;min-width:0!important;border-radius:50%!important;
+  font-size:0!important;color:transparent!important;text-shadow:none!important;border:3px solid #06210a!important;overflow:visible!important;position:relative;
+  background:radial-gradient(ellipse at 50% 34%,#f1ffd0 0,#a6f25a 26%,#43c41c 62%,#1f8a0c 100%)!important;
+  box-shadow:0 calc(var(--reel)*.09) 0 #0f5a08,0 calc(var(--reel)*.09) 0 3px #06210a,0 calc(var(--reel)*.16) 14px rgba(0,0,0,.45)!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop.combat-yellow{
+  border-color:#3a2400!important;background:radial-gradient(ellipse at 50% 34%,#fffbe0 0,#ffe45a 26%,#f2a90c 62%,#b06a00 100%)!important;
+  box-shadow:0 calc(var(--reel)*.09) 0 #8a5200,0 calc(var(--reel)*.09) 0 3px #3a2400,0 calc(var(--reel)*.16) 14px rgba(0,0,0,.45)!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop:active{translate:0 calc(var(--reel)*.05);transform:none!important;
+  box-shadow:0 calc(var(--reel)*.04) 0 #0f5a08,0 calc(var(--reel)*.04) 0 3px #06210a!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop::before{content:""!important;display:block!important;position:absolute!important;
+  inset:auto!important;left:50%!important;bottom:calc(100% + var(--reel)*.04)!important;width:calc(var(--reel)*.34)!important;height:calc(var(--reel)*.36)!important;
+  translate:-50% 0;border-radius:0!important;opacity:1!important;transform:none;
+  clip-path:polygon(28% 0,72% 0,72% 46%,100% 46%,50% 100%,0 46%,28% 46%);
+  background:linear-gradient(180deg,#e9ffc2,#6fe02a 55%,#1f9a0c)!important;box-shadow:none!important;
+  filter:drop-shadow(0 0 0 #06210a);animation:ark-stop-arrow .62s ease-in-out infinite alternate!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop.combat-yellow::before{background:linear-gradient(180deg,#fffbd0,#ffd21e 55%,#e08a00)!important}
+@keyframes ark-stop-arrow{from{translate:-50% -22%}to{translate:-50% 6%}}
+@media (prefers-reduced-motion:reduce){
+  .game .ark-reference-layout .fight-deck :is(.fight-emblem,.combat-stop::before){animation:none!important}
+  .game .ark-reference-layout .fight-deck .fight-shutter::before,.game .ark-reference-layout .fight-deck .fight-shutter::after{transition:none!important}
+  .game .ark-reference-layout .fight-deck .combat-stop::before{animation:none!important}}
+.game.reduce-motion .ark-reference-layout .fight-deck :is(.fight-emblem,.combat-stop::before){animation:none!important}
+.game.reduce-motion .ark-reference-layout .fight-deck .combat-stop::before{animation:none!important}
+.game.reduce-motion .ark-reference-layout .fight-deck .fight-shutter::before,.game.reduce-motion .ark-reference-layout .fight-deck .fight-shutter::after{transition:none!important}
+@media(max-width:650px){.game.painted-enabled .ark-reference-layout .fight-deck{--reel:64px}
+  .game.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop{width:88px!important;height:46px!important}}
+@media(max-height:520px){.game.painted-enabled .ark-reference-layout .fight-deck{--reel:56px}
+  .game.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop{width:76px!important;height:40px!important}
+  .game.game.game.painted-enabled .ark-reference-layout .fight-deck .combat-stop::before{display:none!important}}
+/* the frame ring is drawn OVER the rolling tiles (the caption element, emptied): the window cuts them */
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live .fight-slot-cap{
+  display:block!important;position:absolute!important;inset:0!important;z-index:3;font-size:0!important;color:transparent!important;pointer-events:none;
+  margin:0!important;padding:0!important;text-shadow:none!important;
+  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,26.76% 8.5%,73.24% 8.5%,91.5% 26.76%,91.5% 73.24%,73.24% 91.5%,26.76% 91.5%,8.5% 73.24%,8.5% 26.76%,26.76% 8.5%);
+  background:linear-gradient(180deg,#fff27a 0%,#ffd21e 30%,#f29a0c 70%,#b85c02 100%);
+  box-shadow:none}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-attack.is-live .fight-slot-cap{
+  background:linear-gradient(180deg,#c6ff6a 0%,#6fdc22 30%,#2f9c0c 70%,#1a6a05 100%)}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck :is(.combat-reel,.fight-drum).is-live:not(.is-jammed)::after{display:none!important}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb-up{margin-bottom:calc(var(--reel)*-.15)}
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-nb-down{margin-top:calc(var(--reel)*-.15)}
+/* both numbers in: the plates flare once (arcade 11.2-11.4 s), then sit in their black rings */
+.game.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-power.is-locked{animation:ark-num-lock .34s ease-out both!important}
+@keyframes ark-num-lock{0%{filter:brightness(2.6) drop-shadow(0 0 16px #fff6a0)}100%{filter:drop-shadow(2px 0 0 #0b1206) drop-shadow(-2px 0 0 #0b1206) drop-shadow(0 2px 0 #0b1206) drop-shadow(0 -2px 0 #0b1206) drop-shadow(0 5px 0 rgba(0,0,0,.45))}}
+@media (prefers-reduced-motion:reduce){.game .ark-reference-layout .fight-deck .fight-slot-power.is-locked{animation:none!important}}
+.game.reduce-motion.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-power.is-locked{animation:none!important}

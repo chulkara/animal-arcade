@@ -159,16 +159,18 @@
     // the tie clash: coin and its line stay away until the reroll starts
     ui.querySelector('.combat-panel')?.toggleAttribute('data-tie-lead',Boolean(flowApi.inStakes?.(flow))&&s.tieCharge>0);
     for(const i of [0,1]){
-      const box=ui.querySelector('[data-reel-player="'+i+'"]');
+      const box=ui.querySelector('[data-reel-player="'+i+'"]')||ui.querySelector('[data-reel-cpu="'+i+'"]');
       if(!box)continue;
+      // the solo CPU's reel is the same drum, painted from the same clock (no locks, no stamps)
+      const cpuDrum=box.hasAttribute('data-reel-cpu');
       const values=activeValues(i),info=reelInfo(i),rawMarks=info?.marks||[];
       // a CHANCE round (the ✦ is on this power strip this round): only when the
       // engine says so; an older engine (no `chance` field) shows nothing
       const chance=s.phase==='POWER'&&info?.chance===true;
       const marks=rawMarks.map(m=>m==='chance'&&!chance?'':m);
       box.classList.toggle('is-jammed',Boolean(info?.jammed));
-      box.classList.toggle('is-chance',chance);
-      chanceFlash(s,i,chance,box);
+      if(!cpuDrum){box.classList.toggle('is-chance',chance);
+        chanceFlash(s,i,chance,box);}
       const v=flowApi.view({...flow,elapsed:Math.max(0,flow.elapsed)},i,values);
       const at=v.index%values.length;
       // Drum roll: each new symbol slides down into the window from above
@@ -177,18 +179,28 @@
         const first=box.dataset.at===undefined;box.dataset.at=String(at);
         if(!first&&v.spinning){box.classList.remove('is-rolling');void box.offsetWidth;box.classList.add('is-rolling');}
       }
-      const cur=box.querySelector('[data-reel-current]');
+      const cur=box.querySelector('[data-reel-current],[data-drum-current]');
       if(cur){cur.textContent=token(values[at]);cur.dataset.mark=values[at]==='MARK'?'true':'false';cur.dataset.v=String(values[at]);cur.dataset.face=marks[at]||'';}
-      const prev=box.querySelector('[data-reel-prev]'),nxt=box.querySelector('[data-reel-next]');
+      const prev=box.querySelector('[data-reel-prev],[data-drum-prev]'),nxt=box.querySelector('[data-reel-next],[data-drum-next]');
       const pi=(at+values.length-1)%values.length,ni=(at+1)%values.length;
       if(prev){prev.textContent=token(values[pi]);prev.dataset.face=marks[pi]||'';}
       if(nxt){nxt.textContent=token(values[ni]);nxt.dataset.face=marks[ni]||'';}
       const colEl=box.closest('.fight-col');
+      // the drum turns DOWNWARD (arcade: the tile above is the next one), so the
+      // tile over the window is the next symbol and the one under it the last
       if(colEl){const u=colEl.querySelector('[data-nb-up]'),d=colEl.querySelector('[data-nb-down]');
-        if(u){u.textContent=token(values[pi]);u.dataset.v=String(values[pi]);u.dataset.face=marks[pi]||'';}
-        if(d){d.textContent=token(values[ni]);d.dataset.v=String(values[ni]);d.dataset.face=marks[ni]||'';}}
-      box.classList.toggle('is-shuttered',v.shutter);
-      box.classList.toggle('is-spinning-live',v.spinning&&flow.elapsed>=0);
+        if(u){u.textContent=token(values[ni]);u.dataset.v=String(values[ni]);u.dataset.face=marks[ni]||'';}
+        if(d){d.textContent=token(values[pi]);d.dataset.v=String(values[pi]);d.dataset.face=marks[pi]||'';}}
+      // continuous roll: where this step is in its cell (-.5 … +.5; the symbol is
+      // centred mid-step, so the one nearest the middle is the one a stop takes)
+      const stepMs=flow.stepMs?.[i]||flowApi.STEP_MS,live=v.spinning&&flow.elapsed>=0;
+      // eased so the symbol dwells near the middle of the window and hurries across the frame
+      const lin=live&&!reducedMotion()?(Math.max(0,flow.elapsed)%stepMs)/stepMs-.5:0;
+      const roll=Math.sign(lin)*Math.pow(Math.abs(2*lin),1.7)/2;
+      box.style.setProperty('--roll',roll.toFixed(3));
+      if(colEl)colEl.style.setProperty('--roll',roll.toFixed(3));
+      if(!cpuDrum)box.classList.toggle('is-shuttered',v.shutter);
+      box.classList.toggle('is-spinning-live',live);
     }
   }
   function lockPlayer(player){
@@ -619,6 +631,13 @@
     // The other side's reel is spinning while this phase is open (CPU or the waiting player).
     if(s.phase===type){
       const strip=(battle?.reel?.(i,type)||(type==='ATTACK'?api.TECHNIQUES:api.POWERS)).map(token);
+      // the solo CPU's reel: the same drum as the player's, under its own names
+      // (.combat-reel / [data-reel-current] stay unique to the player's control)
+      if(flowApi)return `<div class="fight-drum fight-slot fight-slot-${kind} is-live is-cpu${type==='POWER'&&s.jammed?.[i]?' is-jammed':''}" aria-hidden="true" data-reel-cpu="${i}">
+        <span class="fight-drum-cell" data-drum-prev>—</span>
+        <span class="fight-drum-cell" data-drum-current>—</span>
+        <span class="fight-drum-cell" data-drum-next>—</span>
+        <span class="fight-shutter"></span><em class="fight-slot-cap">${cap}</em></div>`;
       return `<div class="fight-slot fight-slot-${kind} is-spinning${type==='POWER'&&s.jammed?.[i]?' is-jammed':''}" aria-hidden="true">
         <span class="fight-strip">${[...strip,...strip].map(v=>`<i>${v}</i>`).join('')}</span><em class="fight-slot-cap">${cap}</em></div>`;
     }
@@ -631,13 +650,27 @@
     if(val===null||val===undefined)return ['',''];
     const strip=battle?.reel?.(i,type)||(type==='ATTACK'?api.TECHNIQUES:api.POWERS);
     const at=strip.indexOf(val);if(at<0)return ['',''];
-    return [token(strip[(at+strip.length-1)%strip.length]),token(strip[(at+1)%strip.length])];
+    return [token(strip[(at+1)%strip.length]),token(strip[(at+strip.length-1)%strip.length])];
+  }
+  // A locked attack is an emblem that bursts out of its frame (arcade: the tile
+  // turns into a big bolt / star / ring, Don Bison pyfDUI6MCqE 8.28-8.55 s).
+  // Our own shapes, the HUD's: G ember, T star, P bolt, M orb.
+  const EMBLEM_SHAPE={
+    G:'<path d="M50 4c7 9 5 15 13 16 9 1 9-7 16-6-2 9 3 14 9 18 6 5 9 12 8 21-2 22-21 40-46 40S5 76 4 53c0-9 3-16 9-21 5-4 9-8 8-17 7 0 8 7 15 6 9-1 6-8 14-17z"/>',
+    T:'<path d="M50 2l11 23 24-9-9 24 23 10-23 10 9 24-24-9-11 23-11-23-24 9 9-24L1 50l23-10-9-24 24 9z"/>',
+    P:'<path d="M66 2L14 54h27L30 98l56-58H57z"/>',
+    M:'<circle cx="50" cy="50" r="45"/>'};
+  function emblem(val){
+    const shape=EMBLEM_SHAPE[val];if(!shape)return '';
+    return `<i class="fight-emblem" data-emblem="${val}" aria-hidden="true"><svg viewBox="-8 -8 116 116" focusable="false">
+      <g class="fight-emblem-edge">${shape}</g><g class="fight-emblem-fill">${shape}</g>${val==='M'?'<circle class="fight-emblem-ring" cx="50" cy="50" r="33"/>':''}</svg><b>${val}</b></i>`;
   }
   function col(s,i,type){
     const kind=type==='ATTACK'?'attack':'power';
     const [up,down]=neighbours(s,i,type);
-    return `<span class="fight-col fight-col-${kind}" data-col-player="${i}" data-col-type="${type}">
-      <i class="fight-nb fight-nb-up" data-nb-up aria-hidden="true" data-v="${up}">${up}</i>${slot(s,i,type)}<i class="fight-nb fight-nb-down" data-nb-down aria-hidden="true" data-v="${down}">${down}</i></span>`;
+    const locked=type==='ATTACK'?emblem(s.selected[i].technique):'';
+    return `<span class="fight-col fight-col-${kind}${locked?' has-emblem':''}" data-col-player="${i}" data-col-type="${type}">
+      <i class="fight-nb fight-nb-up" data-nb-up aria-hidden="true" data-v="${up}">${up}</i>${slot(s,i,type)}<i class="fight-nb fight-nb-down" data-nb-down aria-hidden="true" data-v="${down}">${down}</i>${locked}</span>`;
   }
   function side(s,i){
     return `<div class="fight-side fight-side-${i}${i===1?' ark-reel-opponent':''}${(flowApi?!(s.mode==='SOLO'&&i===1):s.actor===i)&&['ATTACK','POWER'].includes(s.phase)?' is-active':''}" aria-label="${actorName(s,i)} slots">
