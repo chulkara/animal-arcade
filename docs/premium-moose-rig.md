@@ -74,6 +74,9 @@ and exits non-zero if the table is wrong.
   `--rig moose_free` keys the same intents on the free rig into a scratch folder: Brace, BraceUp,
   Recoil, Stagger and Splay come out identical to reactions.py's clips (bone heads within 0.05 cm),
   which checks the layer. It also prints the head targets below.
+- `tools/blender/premium_moose.py` — the re-skin onto the free moose armature (see "Re-skin").
+- `tools/premium-moose-three/check.mjs` (+ `view.html`, `sheet.py`) — every free clip on the re-skinned
+  paid moose vs the free one in three.js r180, close-ups, jaw at the cap; skeleton difference check.
 - `tools/blender/premium_moose_sheet.py [Brace,...] [clips_dir]` — contact sheets on the paid model
   (Workbench, textured; 3/4 + side; lying poses from above on both sides). Each clip is re-imported
   and drives the model through the clip armature's bone matrices, so a sheet is also an FBX
@@ -124,7 +127,122 @@ rigid rack no longer passes through the ground (the take buries it ~30 cm). Then
 Hooves sit ~2 cm deeper than at idle in the planted poses (CCD tolerance); the runtime's grounding
 IK handles feet in the game. Rise (get-up) was not made.
 
-## To use it in the game (not done)
+## Re-skin onto the free moose (H10, 2026-12-18): the paid moose in the game, every clip unchanged
+
+Option 2 below, done: `tools/blender/premium_moose.py` puts the paid mesh on the FREE pack moose's
+armature, so the game loads it exactly like the paid bear (`PREMIUM` / `premiumPlan` / `loadPacked`)
+and plays every existing moose clip, film, reaction, IK/look-at/jaw rule and contact target as is.
+The re-keyed paid-rig clips above are not needed for this path.
+
+### Why the mesh is conformed (and the free skeleton kept exactly)
+
+Every free moose clip keys a TRANSLATION on every bone (the free bone offsets), so in three.js the
+skeleton always takes the free proportions whatever the model's bind pose says. Moving free bones to
+the paid joints would be undone by the first clip frame (and would change foot heights, IK rest
+heights, contact parts). So the free rest pose stays bit-for-bit and the paid mesh is moved onto it:
+
+- Both rigs import in the same world frame (Z up, muzzle -Y; checked by the script). Each mapped paid
+  bone gets an affine map T_b: its head to the free joint, its direction (head -> next joint) turned
+  onto the free one, stretched ALONG the bone to the free length, a single girth scale ACROSS it
+  (0.778 = the length-weighted mean of the trunk/leg stretches, so the paid build's thickness ratio
+  is kept on average). Every vertex moves by its own skin weights' blend of those maps (LBS from the
+  paid rest to the free rest).
+- The head is rigid (girth scale only, turned so its muzzle line head -> tongue tip lies on the free
+  one); jaw, tongue, ears, eyes, lids, nose, beard and the antlers ride the head's map. The free jaw /
+  ear / lid joints then sit 5.6-7.5 cm off the paid mesh's own hinges: at the moose's 0.12 rad jaw
+  cap that moves the lips < 1 cm (close-jaw.png: clean at .12 and .24, no tearing).
+- Hooves: the cannon's turn, girth across, and the height ankle -> sole solved (two passes over the
+  skinned result) so the lowest skinned point lands on the free mesh's sole height (-0.0023 m).
+- Stretches (free/paid length): neck x1.46-1.63 (the free neck is long and high, the paid one short
+  and low), spine x0.63-0.65, collarbone x0.37, legs x0.62-0.97, pelvis x0.83, chest x0.86.
+  The paid moose thus takes the free moose's proportions (longer neck, head carried higher).
+- Weights: paid groups renamed onto free bones - Root -> RigPelvis, Jaw -> RigJaw1, Tongue1-4 ->
+  RigTongue1-3, EarX1-3 -> RigXEar1, Eyelid* -> RigXEyelid, eyes/nose/nostrils/beard -> RigHead,
+  NeckFix1 (withers hump) + ChestL/R -> RigChest, NeckFix2 (throat) -> RigNeck1, hoof digits ->
+  the ankles; summed, top 4, normalised (no vertex had more than 4). 36 free groups used.
+- Antlers: the paid `Antler_Moose` (rigid, 436 verts) is moved by the head map, renamed
+  `Chifre_Moose` (the name contact-targets-core's `PARTS.moose.antlers.mesh` and the runtime's
+  `ctParts` look for: NO runtime change needed), parented to the RigHead BONE, stored in the free
+  rack's own object frame, and scaled about the head joint (x0.974) so its top is the free rack's top.
+  The game fits each model to the stage by its bounding box (makeActor: height 2.75, length 3.1),
+  antlers included, so the rack height decides the model scale.
+- ROOT MIRROR: the free base's RigRoot is MIRRORED (FBX Lcl Rotation (0,-180,-180) x Lcl Scaling
+  (-1,-1,-1) = scale (-1,1,1) in three.js). Blender's importer drops it, three.js keeps it, so in the
+  game every free clip plays mirrored relative to Blender. Without the same mirror the paid moose
+  played turns/sweeps the other way round (Trans_Lying_to_Stand came up facing the other way). The
+  script mirrors the armature object before export, so RigRoot is scale (-1,1,1) in three.js too.
+  Checked: every bone of the paid and free skeletons at the same clip time, in three.js, all 22 clips
+  x 5 frames: worst difference 0.00000 m. (The paid BEAR export has RigRoot +1 while the free bear's
+  is probably -1 the same way: worth the same check on SK_Bear_Ark.fbx; not done here.)
+- Blender re-imports the exported base wrongly (LIMBNODE root: the importer makes the Moose_Animated
+  empty the armature and lays the mesh on its side); three.js loads it right. So all checks run in
+  three.js r180, the game's own loader path.
+
+### Run
+
+```
+python3 tools/blender/premium_moose.py [path/to/SK_Moose.fbx]       # ~20 s
+node tools/premium-moose-three/check.mjs all 5 --close              # ~45 s, needs /home/claude/rig/harness.mjs
+```
+
+`$PAID_MOOSE_FBX` (default `/home/claude/private-assets/premium-moose-src/SK_Moose.fbx`),
+`$PREMIUM_MOOSE_DIR` (output, default `/home/claude/private-assets/premium-moose/wildmesh-moose/`),
+`$MOOSE_BODY_4K=1` puts the 4096 body texture in the manifest instead of the 2048 copy,
+`$MOOSE_NO_MIRROR=1` skips the root mirror (debug only). Both scripts refuse paths inside the repo;
+check.mjs serves a scratch folder outside the repo (`$PREMIUM_MOOSE_WWW`, `/tmp/premium-moose-www`) on
+`$PORT` (4198) and stops the server when done.
+
+### Output (private, never commit)
+
+`$PREMIUM_MOOSE_DIR`:
+- `SK_Moose_Ark.fbx` (~0.66 MB): one skinned mesh `MoosePremium` (7,534 verts, material `M_Moose`,
+  UV set 1 only) + rigid `Chifre_Moose` (material `M_Moose_Antler`) on the free armature (37 bones
+  incl. RigRoot as a LimbNode, the free `_end` empties), exported like SK_Bear_Ark.fbx.
+- `T_Moose_Body.png` 4096x4096 RGBA, 25.5 MB (as supplied); `T_Moose_Body_2k.png` 2048x2048, 9.0 MB
+  (the manifest's default; alpha is all 255); `T_Moose_Antler.png` 2560x2560 RGB, 4.9 MB.
+- `manifest.json`: `{id:'moose', base:'SK_Moose_Ark.fbx', textures:{body,antler},
+  materials:{M_Moose:{role:'body',map:'body'}, M_Moose_Antler:{role:'body',map:'antler'}}, clips:{}}`
+  - no `mouth:'native'` on purpose: the jaw stays capped at the moose's 0.12 rad.
+- `build.json`: girth, antler scale, per-bone stretches, hinge offsets, sizes.
+- `sheets/`: `three-<Clip>.png` for all 22 clips, `close-body.png`, `close-jaw.png`,
+  `game-moose-G.png` (the Moose's Guts film in the real game renderer).
+
+### Wiring it into the game (lead)
+
+1. `src/arena3d-core.js`:
+
+```diff
+-  const PREMIUM=Object.freeze({bear:Object.freeze({dir:'./private-assets/wildmesh/bear/',manifest:'manifest.json'})});
++  const PREMIUM=Object.freeze({bear:Object.freeze({dir:'./private-assets/wildmesh/bear/',manifest:'manifest.json'}),
++    moose:Object.freeze({dir:'./private-assets/wildmesh/moose/',manifest:'manifest.json'})});
+```
+
+   That is the whole source change: `premiumPlan('moose',…)` accepts the manifest (no
+   `PREMIUM_CLIPS.moose` needed - clips is empty), `packedFiles` adds the free moose clips, the
+   loader binds the two materials through `premiumBinding`, and every bear-only premium branch in the
+   runtime (`setPremium`, `roarQuad`, `mouth==='native'`) is id- or clip-guarded. Tested in a scratch
+   copy (not a worktree): the console shows `[arena3d] moose premium model SK_Moose_Ark.fbx 0 extra
+   clips`, 22 clips, meshes `MoosePremium` + `Chifre_Moose`, the IK finds 4 legs, and the full Guts
+   film plays (sheets/game-moose-G.png). `window.__arkNoPremium=true` still forces the free moose.
+   A test like tests/premium-bear.test.mjs could check `premiumPlan('moose', <that manifest>)`.
+2. Copy the private files (FBX, the two PNGs the manifest names, manifest.json) to
+   `private-assets/wildmesh/moose/` (git-ignored) - on the Mac with device_commit_files, never pushed.
+
+### Still off / known differences
+
+- The paid moose wears the free moose's proportions (longer, higher neck; shorter-legged, longer body
+  than the WildMesh sculpt). The sheets read as a natural moose, but it is not the paid sculpt's own
+  silhouette; the neck carries the biggest stretch (up to x1.63 along, girth x0.78 across).
+- Stage fit: three.js boxes the rigid rack by its local box's corners, which differ from the free
+  rack's; the paid moose fits 0.7% smaller (scale .01178 vs .01186) and sits 2.5 cm / 1.6 cm off the
+  free one's centring. IK rest heights 0.154/0.152/0.159/0.159 vs free 0.155/0.153/0.160/0.160.
+- Clips that open the jaw past the cap (Splay) show the paid mouth open; the runtime's hard cap
+  (0.12 rad) applies in the game.
+- The tail is short (the paid tail is tiny; x0.66 on the free tail bones).
+- Eyelids follow RigL/REyelid; if a clip blinks, the paid lids pivot 6 cm off their own hinge.
+
+## Re-keying on the paid rig (option 1, NOT done)
+
 
 The bear premium path (`PREMIUM`/`premiumPlan`/`loadPacked`) works because the paid bear was
 re-skinned onto the FREE bear armature, so every free clip and every `Rig*` bone rule applies. The
@@ -142,3 +260,5 @@ paid moose is a different rig, so either:
    proportioned differently), so the free skeleton would first be fitted to the paid mesh (move bone
    heads to the paid joints, keep names) and the free clips checked for stretching. Probably the
    cheaper path to see the paid moose in a fight; the clips made here are then not needed.
+   DONE (see "Re-skin" above), but the other way round: the free skeleton is kept exactly and the
+   MESH is conformed to it, because the clips' translation keys would undo moved bones.
