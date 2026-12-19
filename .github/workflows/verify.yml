@@ -63,6 +63,29 @@ jobs:
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 --directory public > /tmp/arkade-server.log 2>&1 &
           node tests/browser.smoke.mjs
+      # Performance budget on the packed Bear + Moose rigs (virtual clock,
+      # deterministic draw-call / triangle / shader / leak metrics + loose CPU
+      # budgets). ~15-20 min under SwiftShader. Non-blocking until it has a
+      # few green CI runs behind it; see docs/perf-budget.md.
+      - name: Performance budget (packed rigs, cinematic review)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          ARKADE_URL: http://127.0.0.1:4173/
+          ARK_PERF_JSON: test-results/perf.json
+        run: |
+          mkdir -p test-results
+          curl -sf -o /dev/null http://127.0.0.1:4173/ || (python3 -m http.server 4173 --bind 127.0.0.1 --directory public > /tmp/arkade-server.log 2>&1 &)
+          sleep 1
+          node tests/perf.smoke.mjs
+      - name: Upload performance samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-budget-samples
+          path: test-results/perf.json
+          if-no-files-found: ignore
       - name: Upload screenshots (even if tests fail)
         if: always()
         uses: actions/upload-artifact@v4
