@@ -12,6 +12,142 @@
       .catch(error=>{dependencies=null;throw error;});
     return dependencies;
   }
+  // ── KTX2 textures (H2) ──
+  // The FREE packed coats also ship as Basis Universal KTX2 (ETC1S, mipmaps,
+  // sRGB, encoded bottom-up so flipY=false matches the FBX UVs): transcoded
+  // to the GPU's own compressed format they take ~1/8 of the RGBA memory.
+  // Only the packed free model uses them; the paid/premium path and folders
+  // picked in the 3D setup are untouched (always PNG). Any failure (no
+  // WebGL2 / no compressed format, transcoder or file missing, bad file)
+  // falls back to the PNG. window.__arkNoKTX2=true forces the PNGs.
+  // Pixel readers (finish repaints, runtime finishMap) get a canvas of the
+  // decoded texels in the SAME row order as the GPU data, so the CanvasTexture
+  // that copies flipY=false lines up. The Bear head stays PNG: the lip paint
+  // (paintInnerLips) samples it top-down, assuming the PNG's orientation.
+  const KTX2=(function(){
+    const PATH='https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/basis/';
+    const FILES=Object.freeze({
+      bear:Object.freeze(['bear body 2.png','bear teef.png']),
+      moose:Object.freeze(['moose body.png','moose head.png','moose horn.png','moose body warm.png','moose head warm.png'])
+    });
+    const base=u=>String(u||'').split('/').pop().trim().toLowerCase();
+    // pure: which packed urls are fetched as .ktx2 (the rest unchanged)
+    function plan(id,urls,{premium=null,disabled=false}={}){
+      const allow=!premium&&!disabled&&Object.hasOwn(FILES,id)?FILES[id]:[];
+      return urls.map(url=>{
+        const ok=/\.png$/i.test(url)&&!/\/clips\//.test(url)&&allow.includes(base(url));
+        return Object.freeze({url,ktx2:ok?url.replace(/\.png$/i,'.ktx2'):null});
+      });
+    }
+    // pure: from the extension list, the loader's worker config, or null
+    // (no compressed RGB format = no gain: use the PNG)
+    function support(ext){
+      const has=n=>ext.includes(n);
+      const cfg={astcSupported:has('WEBGL_compressed_texture_astc'),astcHDRSupported:false,
+        // the coats are sRGB: three uploads ETC1 data as SRGB8_ETC2 (needs the
+        // ETC2 extension) and BC1 only through the s3tc_srgb extension
+        etc1Supported:has('WEBGL_compressed_texture_etc1')&&has('WEBGL_compressed_texture_etc'),
+        etc2Supported:has('WEBGL_compressed_texture_etc'),
+        dxtSupported:has('WEBGL_compressed_texture_s3tc')&&has('WEBGL_compressed_texture_s3tc_srgb'),bptcSupported:has('EXT_texture_compression_bptc'),
+        pvrtcSupported:has('WEBGL_compressed_texture_pvrtc')||has('WEBKIT_WEBGL_compressed_texture_pvrtc')};
+      // ETC1S carries ETC1-grade colour: its 4-bit/texel targets (ETC1/ETC2
+      // RGB, BC1) hold it all, and transcode fastest. The loader's own order
+      // would pick BC7/ASTC (8 bit/texel, twice the memory, slower) first.
+      if(cfg.etc1Supported||cfg.etc2Supported||cfg.dxtSupported){cfg.astcSupported=false;cfg.bptcSupported=false;}
+      cfg.pvrtcSupported=false;   // PVRTC needs power-of-two sizes (1536 is not)
+      return cfg.astcSupported||cfg.etc1Supported||cfg.etc2Supported||cfg.dxtSupported||cfg.bptcSupported?cfg:null;
+    }
+    // pure: the mip level handed to pixel readers - the smallest one still
+    // >= min(1024, full size) (finishMap draws at <= 1024 px anyway)
+    function pixelLevel(w,h,levels){
+      const want=Math.min(1024,Math.max(w,h));let pick=0;
+      for(let l=1;l<levels;l++){if(Math.max(w>>l,h>>l)>=want)pick=l;else break;}
+      return pick;
+    }
+    // placeholder Files (named like the PNG so planFiles binds them) -> record
+    const stubs=new WeakMap();
+    const isStub=f=>stubs.has(f);
+    let probe;   // supported extensions, probed once on a throwaway context
+    function probeSupport(){
+      if(probe!==undefined)return probe;
+      probe=null;
+      try{
+        const c=document.createElement('canvas'),gl=c.getContext('webgl2');
+        if(gl){probe=support(gl.getSupportedExtensions()||[]);gl.getExtension('WEBGL_lose_context')?.loseContext();}
+      }catch{probe=null;}
+      return probe;
+    }
+    let deps=null,basis=null;
+    function loader(){
+      if(!deps)deps=Promise.all([import('three/addons/loaders/KTX2Loader.js'),getDeps()]).then(([m,d])=>{
+        const l=new m.KTX2Loader().setTranscoderPath(PATH).setWorkerLimit(2);
+        l.workerConfig=probe;   // = detectSupport(renderer) without a renderer
+        return {l,THREE:d.THREE};
+      }).catch(e=>{deps=null;throw e;});
+      return deps;
+    }
+    // main-thread transcoder for the pixel copy (one small level, RGBA32)
+    function basisModule(l){
+      if(!basis)basis=(async()=>{
+        await l.init();
+        const js=await (await fetch(PATH+'basis_transcoder.js')).text();
+        const BASIS=new Function(js+'\nreturn BASIS;')();
+        const mod={wasmBinary:l.transcoderBinary.slice(0)};
+        await new Promise((resolve,reject)=>{mod.onRuntimeInitialized=resolve;Promise.resolve(BASIS(mod)).catch(reject);});
+        mod.initializeBasis();
+        return mod;
+      })().catch(e=>{basis=null;throw e;});
+      return basis;
+    }
+    async function pixels(l,bytes){
+      const mod=await basisModule(l);
+      const f=new mod.KTX2File(new Uint8Array(bytes));
+      try{
+        if(!f.isValid()||!f.startTranscoding())throw Error('KTX2 pixel copy: bad file');
+        const lv=pixelLevel(f.getWidth(),f.getHeight(),f.getLevels()),info=f.getImageLevelInfo(lv,0,0);
+        const w=info.origWidth,h=info.origHeight,RGBA32=13;
+        const dst=new Uint8Array(f.getImageTranscodedSizeInBytes(lv,0,0,RGBA32));
+        if(!f.transcodeImage(dst,lv,0,0,RGBA32,0,-1,-1))throw Error('KTX2 pixel copy: transcode failed');
+        const c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(dst.buffer,0,w*h*4),w,h),0,0);
+        return c;
+      }finally{f.close();f.delete();}
+    }
+    // fetch the .ktx2 instead of the PNG; null = fetch the PNG as before
+    async function fetchStub(entry){
+      if(!entry.ktx2||!probeSupport())return null;
+      try{
+        const r=await fetch(encodeURI(entry.ktx2),{cache:'no-cache'});
+        if(!r.ok)return null;
+        const bytes=await r.arrayBuffer();
+        const file=new File([new Uint8Array(0)],entry.url.split('/').pop());
+        stubs.set(file,{bytes,png:entry.url,name:entry.ktx2.split('/').pop()});
+        return file;
+      }catch{return null;}
+    }
+    // the texture for a stub: KTX2, or the PNG if anything goes wrong
+    async function texture(file,notify){
+      const rec=stubs.get(file);
+      try{
+        const {l}=await loader();
+        const [tex,canvas]=await Promise.all([new Promise((ok,no)=>l.parse(rec.bytes.slice(0),ok,no)),pixels(l,rec.bytes)]);
+        tex.image=canvas;               // pixel readers; GPU upload uses tex.mipmaps
+        tex.name=rec.name;tex.userData.ktx2=true;
+        return tex;
+      }catch(error){
+        console.warn('[arena3d] KTX2 '+rec.name+' failed, using the PNG:',error);
+        notify('Loading '+base(rec.png)+' (PNG fallback)…');
+        const {THREE}=await getDeps();
+        const r=await fetch(encodeURI(rec.png),{cache:'no-cache'});
+        if(!r.ok)throw Error('Missing '+rec.png+' ('+r.status+')');
+        const url=URL.createObjectURL(await r.blob());
+        try{return await new THREE.TextureLoader().loadAsync(url);}finally{URL.revokeObjectURL(url);}
+      }
+    }
+    return Object.freeze({FILES,PATH,plan,support,pixelLevel,isStub,fetchStub,texture});
+  })();
+  window.NoahsArena3DKTX2=KTX2;
+  // ── end KTX2 textures (H2) ──
   async function load(id,files,notify=()=>{},options={}){
     const core=window.NoahsArena3DCore;
     // the paid Bear (private-assets only): its base/textures/extra clips
@@ -24,7 +160,8 @@
     const {THREE,FBXLoader,clone}=await getDeps();
     const textureUrls=new Map();
     const imageFiles=Array.from(files).filter(f=>/\.(png|jpg|jpeg|webp)$/i.test(f.name));
-    for(const f of imageFiles)textureUrls.set(core.basename(f.name),URL.createObjectURL(f));
+    // ── KTX2 textures (H2) ── a KTX2 stub has no PNG bytes: the FBX's own texture refs get the blank pixel
+    for(const f of imageFiles)textureUrls.set(core.basename(f.name),KTX2.isStub(f)?pixel:URL.createObjectURL(f));
     const manager=new THREE.LoadingManager();
     manager.setURLModifier(url=>{
       if(/^(blob:|data:)/.test(url))return url;
@@ -49,7 +186,7 @@
         notify('Loading '+id+' '+role+' diffuse texture…');
         const url=textureUrls.get(core.basename(file.name));
         if(!url)throw Error('Missing texture URL for '+file.name);
-        const texture=await loader.loadAsync(url);
+        const texture=KTX2.isStub(file)?await KTX2.texture(file,notify):await loader.loadAsync(url);   // ── KTX2 textures (H2) ──
         // a premium cut-out mask is data, not colour
         texture.colorSpace=premium&&!Object.values(premium.materials).some(m=>m.map===role)?THREE.NoColorSpace:THREE.SRGBColorSpace;
         texture.anisotropy=4;
@@ -269,7 +406,11 @@
   async function loadFrom(urls,id,notify,options){
     if(!urls.length)throw Error('No packed model for '+id);
     notify('Loading the '+id+' model…');
-    const files=await Promise.all(urls.map(async url=>{
+    // ── KTX2 textures (H2) ── free packed coats come as .ktx2 when it can be used
+    const ktx2=KTX2.plan(id,urls,{premium:options?.premium||null,disabled:Boolean(window.__arkNoKTX2)});
+    const files=await Promise.all(urls.map(async (url,i)=>{
+      const stub=await KTX2.fetchStub(ktx2[i]);
+      if(stub)return stub;
       const r=await fetch(encodeURI(url),{cache:'no-cache'}); // revalidate: rekeyed clips keep their names
       if(!r.ok){if(/\/clips\//.test(url))return null;throw Error('Missing '+url+' ('+r.status+')');}
       return new File([await r.blob()],url.split('/').pop());

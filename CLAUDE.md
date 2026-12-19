@@ -1167,6 +1167,18 @@ Moose P: showcase+POV+boom; Bear S: showcase+rush POV; Moose S: showcase+boom; S
 Shark S: boom. `event.pov/boom/showcase===false` opt out. Every red launch now takes the FULL
 red wash (the half wash read pink-violet).
 
+## KTX2 coat textures (H2, 2026-12-18; idea from Shopify's BFCM skate game) - docs/ktx2-textures.md
+The FREE packed coats also ship as Basis Universal KTX2 (ETC1S, mipmaps, sRGB, `-y_flip`):
+Bear Body 2 / Bear Teef, Moose Body / Head / Horn (+ Warm); every PNG stays as the fallback.
+`Bear Head 2.png` stays PNG only (paintInnerLips reads it top-down). Loader block
+`// ── KTX2 textures (H2) ──` (`NoahsArena3DKTX2`, tests/ktx2.test.mjs): `plan()` picks the
+files (never on the premium path or with `window.__arkNoKTX2`), `loadFrom` fetches the .ktx2
+as a stub File, `load()` transcodes via three's KTX2Loader (CDN three@0.180.0 libs/basis),
+preferring 4-bit BC1(+s3tc_srgb)/ETC2 over BC7/ASTC. Any failure → the PNG. `texture.image`
+is a canvas of one decoded mip (GPU row order) so `finishMap` (finishes, boss chrome) works.
+GPU texture memory 105 → 24 MB; texture bytes 4.7 → 3.2 MB (+0.64 MB transcoder); load time
+unchanged within noise. A re-encode of a coat must regenerate its .ktx2 (command in the doc).
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with
