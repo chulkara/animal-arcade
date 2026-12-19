@@ -1350,3 +1350,25 @@ A T-pose guard pulls any foreleg flung past the body's side back in. Sign
 convention: +θ about the body's forward axis pulls a RIGHT-side paw in, so
 key-pose armOutR is −θ and armOutL is +θ. Jaw cap: ~29° when our roar drives
 it, ~12° for source clips (wider stretches the lip mesh into a striped panel).
+
+## Retro skin + arcade flow (2026-12-18, helper/ui-restyle; user approved the style board)
+Board: claude.ai artifact BYihT5Qq8HtF1BkFa1ewfo (Design canvas; Main, Settings, Battle,
+Flow1–Flow9). Project doc `claude/ui-style-board-20261218.md`.
+- `src/retro-skin.css` loads LAST: Michroma for every word and number (user: "no more 8 bit
+  font"; it overrides Press Start 2P / Bartle / Play / Arka Round), Japanese subtitles in
+  Dela Gothic One (kana subset, `.ark-jp`), ink / cream / sunset gradient, clipped corners.
+  Menu panels sit in a right-hand column over the untouched painting; the battle HUD gets
+  sunset slanted bars and clipped strength plates (CSS only; combat files untouched).
+- After PLAY: `src/arcade-flow-core.js` (pure, tests/arcade-flow.test.mjs) +
+  `src/arcade-flow.js` (screen 'FLOW'): [PLAYERS] → STRENGTH (solo) → ANIMAL / STRONG /
+  MIRACLE from the binder (per player in versus; G picks, Y = keep / no card) → READY (OK!)
+  → ROUTE (solo) → OPPONENT → TUTORIAL → `NoahsCombat.start({mode,picks,cpuAim})`.
+  Enemy strength only sets `cpuAim` (.3 / .45); rules unchanged. The mode menu's 1P/2P skip
+  PLAYERS; post-match MODE SELECT opens the flow with PLAYERS.
+- Backdrop: one of `assets/stages/{city,jungle,beach}.mp4` (our own loops from the user's
+  stages folder, 1280×720, 8 s, no audio) per game, never the same twice in a row, held for
+  the whole flow (`#akf-backdrop`, outside #ui so it never restarts); poster under reduced
+  motion. The battle keeps the live 3D arena.
+- `window.__arkClassicFlow=true` restores the old animal-select path (the older smoke
+  journeys set it; `arcade-flow-1440x810` covers the new one).
+- Desktop layout only: the flow is a 16:9 stage scaled to fit, so phones get it letterboxed.

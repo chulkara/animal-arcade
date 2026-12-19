@@ -69,7 +69,7 @@
   function stopTimer(){
     if(interval!==null){cancelAnimationFrame(interval);interval=null;}
   }
-  function start({mode,picks}){
+  function start({mode,picks,cpuAim=.3}){
     // the solo CPU fights with its own fitting deck (cards-core CPU_DECKS)
     const modifiers=picks.map((animalId,i)=>
       mode==='SOLO'&&i===1?(window.ArkadeCardsCore?.cpuModifiers?.(animalId)||{}):
@@ -83,7 +83,7 @@
       const tier=ladder?.[bout-1]?.tier;
       return {...m,effects:(m.effects||[]).map(e=>e.kind==='stat'?{...e,...roster.tierStats(e,tier)}:e)};
     };
-    battle=matchApi.createMatch({mode,picks,modifiers,cpuAim:.3,
+    battle=matchApi.createMatch({mode,picks,modifiers,cpuAim,
       opponents:ladder?ladder.map(l=>l.id):null,modifiersFor:ladder?tiered:null});
     matchReward=null;rewardClaimed=false;
     slotIndex=0;
@@ -816,7 +816,7 @@
     }
     if(target.closest('[data-combat-quit]')){stopTimer();window.__arkade?.openScreen('BATTLE_STAGE');}
     // straight to the 1P vs CPU / 2P LOCAL choice
-    if(target.closest('[data-combat-mode-select]')){stopTimer();window.__arkade?.openScreen('MODE_MENU');}
+    if(target.closest('[data-combat-mode-select]')){stopTimer();if(window.NoahsFlow&&!window.__arkClassicFlow)window.NoahsFlow.begin({withPlayers:true});else window.__arkade?.openScreen('MODE_MENU');}
   });
   window.addEventListener('keydown',event=>{
     if(screen()!=='BATTLE_PLAY'||event.altKey||event.metaKey||event.ctrlKey||
