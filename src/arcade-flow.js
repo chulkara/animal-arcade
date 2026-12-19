@@ -111,7 +111,7 @@
     const noCard=type==='animal'?`YELLOW KEEPS THE ${esc(A(animalOf(p))?.name||'BROWN BEAR')}`:'NO CARD? PUSH YELLOW';
     const rule=chosen&&type!=='animal'?`<p class="akf-rule">${esc(chosen.rules?.[0]||chosen.description||'')}</p>`:`<p class="akf-rule">${type==='animal'?esc(a.legend||chosen?.description||''):'PICK ONE FROM YOUR BINDER.'}</p>`;
     return `<ol class="akf-rail" aria-hidden="true">${rail}</ol>
-      <section class="akf-left">${namePlate(id)}<div class="akf-portrait"><img src="${a.portrait||a.art||''}" alt=""></div>${movePlates(id)}</section>
+      <section class="akf-left">${namePlate(id)}${model(id,'hero')}${movePlates(id)}</section>
       <section class="akf-band akf-band-${type}">${who}<h1>${BAND[type]}</h1><p class="ark-jp">${JP[s.id]}</p>${rule}
 </section>
       <div class="akf-cards" role="listbox" aria-label="Your ${type} cards">${list.length?list.map((c,i)=>cardFace(c,i,type,p)).join(''):'<p class="akf-empty">NO CARDS OF THIS KIND YET</p>'}</div>
@@ -121,7 +121,7 @@
     const d=deck(0),id=animalOf(0);
     const chip=(t,c)=>c?`<span class="akf-chip akf-chip-${t}">${t==='strong'?'S':'✦'} ${esc(c.name)}</span>`:`<span class="akf-chip is-none">${t==='strong'?'S':'✦'} NO CARD</span>`;
     const extra=flow.mode==='DUEL'?`<div class="akf-p2">PLAYER 2 · ${esc(A(animalOf(1))?.name||'')}</div>`:'';
-    return `<section class="akf-left">${namePlate(id)}<div class="akf-portrait"><img src="${A(id)?.portrait||''}" alt=""></div>${movePlates(id)}
+    return `<section class="akf-left">${namePlate(id)}${model(id,'hero',{roar:true})}${movePlates(id)}
         <div class="akf-chips">${chip('strong',card(d.strong))}${chip('miracle',card(d.miracle))}</div>${extra}</section>
       <div class="akf-ok"><span class="akf-ok-band"></span><b>OK!</b><p class="ark-jp">${JP.READY}</p>${STAR}${STAR}</div>
       ${prompts('CONTINUE','','LOADOUT SET')}`;
@@ -129,7 +129,7 @@
   function bigCard(id,{label,me=false}={}){
     const a=A(id)||{},st=statsOf(id),best=roster()?.bestType?.(st)||'P';
     return `<div class="akf-silver${me?' is-me':''}"><b class="akf-silver-name">${esc(a.name||'')}</b>
-      <span class="akf-silver-art"><img src="${a.portrait||a.art||''}" alt=""></span>
+      <span class="akf-silver-art akf-3d" data-akf-model="${id}" data-akf-pose="${me?'hero':'opp'}"><img src="${a.portrait||a.art||''}" alt=""></span>
       <span class="akf-flame"><i>TOTAL STRENGTH</i><b>${strength(id)}</b></span>
       <span class="akf-best">${emblem(best,true)}<span><i>BEST ATTACK</i><b>${esc(a.moves?.[best]||'')}</b></span></span>${label?`<em class="akf-tag">${label}</em>`:''}</div>`;
   }
@@ -162,7 +162,9 @@
       <div class="akf-hex akf-hex-bottom" aria-hidden="true"></div>
       ${timer()}${prompts('FIGHT','BACK',flow.mode==='DUEL'?'VERSUS':'ROUND 1')}`;
   }
-  const plateArt=id=>`<span class="akf-opp-art"><img src="${A(id)?.portrait||A(id)?.art||''}" alt=""></span>`;
+  const plateArt=id=>`<span class="akf-opp-art akf-3d" data-akf-model="${id}" data-akf-pose="opp"><img src="${A(id)?.portrait||A(id)?.art||''}" alt=""></span>`;
+  // the live 3D animal (flow-models.js); the portrait stays as the fallback
+  const model=(id,pose,{roar=false}={})=>`<div class="akf-portrait akf-3d" data-akf-model="${id}" data-akf-pose="${pose}"${roar?' data-akf-roar="1"':''}><img src="${A(id)?.portrait||A(id)?.art||''}" alt=""></div>`;
   function tutorial(){
     if(watch)return `<div class="akf-guide">${banner('HOW TO PLAY',JP.TUTORIAL)}
       <ol><li>${btn('G','')} STOPS YOUR ATTACK REEL ON GUTS, TECHNIQUE OR POWER.</li>
@@ -214,6 +216,8 @@
   function begin({mode='SOLO',withPlayers=false}={}){
     flow=core.createFlow({mode,withPlayers,previousStage:lastStage});
     lastStage=flow.stage;picks[0]=picks[1]=null;
+    const me=animalOf(0);
+    window.NoahsFlowModels?.preload([me,...(roster()?.ladderOf?.(me)||[]).map(r=>r.id)]);
     show();
   }
   function goBack(){

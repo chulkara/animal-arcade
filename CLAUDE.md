@@ -1372,3 +1372,11 @@ Flow1–Flow9). Project doc `claude/ui-style-board-20261218.md`.
 - `window.__arkClassicFlow=true` restores the old animal-select path (the older smoke
   journeys set it; `arcade-flow-1440x810` covers the new one).
 - Desktop layout only: the flow is a 16:9 stage scaled to fit, so phones get it letterboxed.
+- LIVE 3D ANIMALS in the flow (user: "the actual 3d model animal ... like the actual game"):
+  `src/flow-models.js` (`NoahsFlowModels`) draws the real model into every `[data-akf-model]`
+  box (card steps' big hero, OK!, route and opponent cards, opponent rows): one transparent
+  canvas `#akf-3d` (z 15, above the UI, scissored per box), idle clip, slow sway, own lights;
+  the paid Bear roars on OK! (`data-akf-roar`, only with a native mouth). Loads through
+  `NoahsArena3DLoader.loadPacked/loadBundled` (its own copy, disposed when the battle
+  starts; preloaded from `begin()`). Off under ?no3d / `__arkNoPacked` / `__arkFlowNo3d` /
+  no WebGL: the portrait <img> stays. Pose 'hero' faces right, 'opp' left (turn ±.95 rad).
