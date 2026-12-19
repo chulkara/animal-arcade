@@ -1379,4 +1379,17 @@ Flow1–Flow9). Project doc `claude/ui-style-board-20261218.md`.
   the paid Bear roars on OK! (`data-akf-roar`, only with a native mouth). Loads through
   `NoahsArena3DLoader.loadPacked/loadBundled` (its own copy, disposed when the battle
   starts; preloaded from `begin()`). Off under ?no3d / `__arkNoPacked` / `__arkFlowNo3d` /
-  no WebGL: the portrait <img> stays. Pose 'hero' faces right, 'opp' left (turn ±.95 rad).
+  no WebGL: the portrait <img> stays. Pose 'hero' faces right, 'opp' left (turn ±.85 rad).
+- ARCADE CARD-SCREEN ANIMAL (2026-12-18, from the user's 2:38 PM recording 12-25 s, Bengal
+  Tiger; user: "analyze ... why their animal looks better on the menu"): the arcade shows
+  the animal BIG, floating, seen from HIGH ABOVE (~26-32 deg down), mostly side-on with the
+  head toward the lens, PROWLING (a slow walk in place, not an idle), lit flat and bright
+  from the front with no dark side or coloured rim. It arrives under a white scan flash,
+  red rings and sparks while Health/Strength count up from 0; while Strong/Miracle cards
+  are scanned it stands in a white glow that hugs its body. Ours: `ELEV` 26, `TURN` ±.85,
+  `GAIT` {bear: walk ×.55} (the Moose's pack walk rolls its body: idle), camera distance
+  solved from the turned model's box corners (96%), hemi 1.45 + white key 1.9 + top .8,
+  exposure 1.04; `data-akf-arrive` (scale .55→1 over 420 ms + `.akf-arrive` flare/rings/
+  sparks, ANIMAL step), `namePlate(id,true)` count-up (900 ms), `.has-aura` + a
+  drop-shadow glow on the `#akf-3d` canvas on STRONG/MIRACLE steps. Reduced motion: no
+  burst, no glow, no count-up, no sway.

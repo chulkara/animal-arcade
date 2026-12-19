@@ -62,9 +62,18 @@
     const a=A(id)||{},st=statsOf(id);
     return `<ol class="akf-moves">${['G','T','P'].map(t=>`<li>${emblem(t)}<span class="akf-move"><small>${({G:'GUTS',T:'TECHNIQUE',P:'POWER'})[t]}<em class="akf-pips">${'<b></b>'.repeat(st[t]||0)}${'<u></u>'.repeat(5-(st[t]||0))}</em></small>${esc(a.moves?.[t]||'')}</span></li>`).join('')}</ol>`;
   }
-  function namePlate(id){
-    const a=A(id)||{};
-    return `<div class="akf-plate"><b>${esc(a.name||'')}</b><span>HEALTH <em>${healthOf(id)}</em></span><span>STRENGTH <em>${strength(id)}</em></span></div>`;
+  // count: the arcade counts Health and Strength up from 0 as the animal arrives
+  function namePlate(id,count=false){
+    const a=A(id)||{},n=v=>count&&!reduced()?`<em data-akf-count="${v}">0</em>`:`<em>${v}</em>`;
+    return `<div class="akf-plate"><b>${esc(a.name||'')}</b><span>HEALTH ${n(healthOf(id))}</span><span>STRENGTH ${n(strength(id))}</span></div>`;
+  }
+  function countUp(){
+    const els=[...document.querySelectorAll('[data-akf-count]')];if(!els.length)return;
+    const t0=performance.now(),D=900;
+    const step=now=>{const k=Math.min(1,(now-t0)/D);
+      for(const el of els){const v=Number(el.dataset.akfCount)||0;el.textContent=String(Math.round(v*k/2)*2);}
+      if(k<1&&els[0].isConnected)requestAnimationFrame(step);};
+    requestAnimationFrame(step);
   }
 
   // ── screens ──
@@ -111,7 +120,7 @@
     const noCard=type==='animal'?`YELLOW KEEPS THE ${esc(A(animalOf(p))?.name||'BROWN BEAR')}`:'NO CARD? PUSH YELLOW';
     const rule=chosen&&type!=='animal'?`<p class="akf-rule">${esc(chosen.rules?.[0]||chosen.description||'')}</p>`:`<p class="akf-rule">${type==='animal'?esc(a.legend||chosen?.description||''):'PICK ONE FROM YOUR BINDER.'}</p>`;
     return `<ol class="akf-rail" aria-hidden="true">${rail}</ol>
-      <section class="akf-left">${namePlate(id)}${model(id,'hero')}${movePlates(id)}</section>
+      <section class="akf-left">${namePlate(id,type==='animal')}${model(id,'hero',{arrive:type==='animal',aura:type!=='animal'})}${movePlates(id)}</section>
       <section class="akf-band akf-band-${type}">${who}<h1>${BAND[type]}</h1><p class="ark-jp">${JP[s.id]}</p>${rule}
 </section>
       <div class="akf-cards" role="listbox" aria-label="Your ${type} cards">${list.length?list.map((c,i)=>cardFace(c,i,type,p)).join(''):'<p class="akf-empty">NO CARDS OF THIS KIND YET</p>'}</div>
@@ -164,7 +173,9 @@
   }
   const plateArt=id=>`<span class="akf-opp-art akf-3d" data-akf-model="${id}" data-akf-pose="opp"><img src="${A(id)?.portrait||A(id)?.art||''}" alt=""></span>`;
   // the live 3D animal (flow-models.js); the portrait stays as the fallback
-  const model=(id,pose,{roar=false}={})=>`<div class="akf-portrait akf-3d" data-akf-model="${id}" data-akf-pose="${pose}"${roar?' data-akf-roar="1"':''}><img src="${A(id)?.portrait||A(id)?.art||''}" alt=""></div>`;
+  // arrive: the scan flash, red rings and sparks the arcade plays as the animal appears;
+  // aura: the white bloom behind it while Strong/Miracle cards are being picked
+  const model=(id,pose,{roar=false,arrive=false,aura=false}={})=>`<div class="akf-portrait akf-3d${aura?' has-aura':''}" data-akf-model="${id}" data-akf-pose="${pose}"${roar?' data-akf-roar="1"':''}${arrive?' data-akf-arrive="1"':''}>${aura?'<i class="akf-aura" aria-hidden="true"></i>':''}${arrive?'<i class="akf-arrive" aria-hidden="true"><b></b><b></b><b></b><s></s><s></s><s></s><s></s><s></s><s></s></i>':''}<img src="${A(id)?.portrait||A(id)?.art||''}" alt=""></div>`;
   function tutorial(){
     if(watch)return `<div class="akf-guide">${banner('HOW TO PLAY',JP.TUTORIAL)}
       <ol><li>${btn('G','')} STOPS YOUR ATTACK REEL ON GUTS, TECHNIQUE OR POWER.</li>
@@ -286,6 +297,7 @@
     const on=e.detail?.screen==='FLOW'&&flow;
     if(!on){clear();showBackdrop(false);return;}
     showBackdrop(true);
+    countUp();
     const keep=step()&&core.cardType(step())&&tick;
     if(!keep)arm();
     const el=document.querySelector('.akf .is-sel');

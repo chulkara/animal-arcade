@@ -319,3 +319,26 @@
 .akf-3d.is-3d{background:none!important}
 .akf-3d.is-3d::before{display:none}
 .akf-card-animal .akf-portrait,.akf-ready .akf-portrait,.akf-animal .akf-portrait,.akf-strong .akf-portrait,.akf-miracle .akf-portrait{width:calc(var(--u)*34);height:calc(var(--u)*21);margin:calc(var(--u)*.4) 0 0 calc(var(--u)*-2)}
+
+/* arcade card-screen animal (user's recording 12-25 s): big, floating over the stage,
+   a scan flash + red rings + sparks as it arrives, a white bloom behind it while
+   Strong / Miracle cards are picked */
+.akf-animal .akf-portrait,.akf-strong .akf-portrait,.akf-miracle .akf-portrait,.akf-ready .akf-portrait{width:calc(var(--u)*36);height:calc(var(--u)*23);margin:0 0 0 calc(var(--u)*-3);position:relative;overflow:visible}
+.akf-portrait::before{display:none}
+.akf-aura{position:absolute;left:0;right:0;top:-6%;bottom:-8%;border-radius:50%;background:radial-gradient(closest-side,#fff 0%,#fff 48%,rgba(205,235,255,.75) 66%,rgba(160,210,255,0) 100%);filter:blur(calc(var(--u)*.4));animation:akf-aura 1.6s ease-in-out infinite alternate}
+@keyframes akf-aura{from{opacity:.8;transform:scale(.95)}to{opacity:1;transform:scale(1.04)}}
+.akf-arrive{position:absolute;inset:-20%;pointer-events:none}
+.akf-arrive::before{content:"";position:absolute;left:30%;top:22%;width:40%;height:56%;border-radius:50%;background:radial-gradient(closest-side,#fff 0%,#fff 35%,rgba(255,120,120,.7) 60%,rgba(232,35,28,0) 100%);animation:akf-flare .55s ease-out both}
+.akf-arrive b{position:absolute;left:50%;top:50%;width:calc(var(--u)*6);height:calc(var(--u)*6);margin:calc(var(--u)*-3);border-radius:50%;border:calc(var(--u)*.45) solid rgba(232,35,28,.75);animation:akf-ring 1s ease-out both}
+.akf-arrive b:nth-child(2){animation-delay:.18s}.akf-arrive b:nth-child(3){animation-delay:.36s}
+.akf-arrive s{position:absolute;left:50%;top:50%;width:calc(var(--u)*.9);height:calc(var(--u)*.9);border-radius:50%;background:radial-gradient(circle,#fff 0 30%,#ff6a6a 55%,transparent 72%);animation:akf-spark .9s ease-out both}
+.akf-arrive s:nth-of-type(1){--x:-14;--y:-9}.akf-arrive s:nth-of-type(2){--x:12;--y:-11}.akf-arrive s:nth-of-type(3){--x:-16;--y:6}
+.akf-arrive s:nth-of-type(4){--x:15;--y:8}.akf-arrive s:nth-of-type(5){--x:-5;--y:13}.akf-arrive s:nth-of-type(6){--x:6;--y:-14}
+@keyframes akf-flare{0%{opacity:0;transform:scale(.2)}25%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes akf-ring{0%{opacity:0;transform:scale(.4)}20%{opacity:.9}100%{opacity:0;transform:scale(5.5)}}
+@keyframes akf-spark{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x)*var(--u)),calc(var(--y)*var(--u))) scale(1)}}
+.reduce-motion .akf-arrive,.reduce-motion .akf-aura{animation:none;display:none}
+@media (prefers-reduced-motion:reduce){.akf-arrive,.akf-aura{display:none}}
+/* the bloom hugs the body like the arcade's: a white glow on the model canvas itself */
+#game:has(.akf-strong,.akf-miracle) #akf-3d{filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 18px rgba(210,238,255,.85)) drop-shadow(0 0 36px rgba(180,220,255,.55))}
+.reduce-motion #akf-3d{filter:none!important}

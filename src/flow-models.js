@@ -21,7 +21,17 @@
   const assets={};   // id -> Promise<asset>
   const ready={};    // id -> asset
   const views=new Map(); // id:pose -> view
-  const TURN=Object.freeze({hero:.95,opp:-.95});
+  const born=new WeakMap(); // slot element -> time it first drew
+  // Arcade card screens (user's recording 12-25 s, Bengal Tiger): the animal
+  // prowls TOWARD the lens in a slow walk-in-place, seen from high above
+  // (~32 deg down), turned only a little off the lens, big, lit flat and
+  // bright from the front with no dark side, and it pops in under a flash.
+  const TURN=Object.freeze({hero:.85,opp:-.85});
+  const ELEV=THREE_DEG(26);
+  function THREE_DEG(d){return d*Math.PI/180;}
+  const ARRIVE_MS=420;
+  // prowl speed per animal (the Moose's pack walk rolls its body: it stands in its idle)
+  const GAIT=Object.freeze({bear:.55});
 
   function reduced(){return game.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;}
   async function boot(){
@@ -33,7 +43,7 @@
         renderer.setClearColor(0x000000,0);
         renderer.outputColorSpace=THREE.SRGBColorSpace;
         renderer.toneMapping=THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure=1.08;
+        renderer.toneMappingExposure=1.04;
         renderer.setScissorTest(true);
       }catch(error){failed=true;console.warn('[flow 3d] unavailable',error);}
       return renderer;
@@ -61,7 +71,10 @@
     if(asset.bundled){model.updateMatrixWorld(true);model.traverse(o=>{if(o.isSkinnedMesh)o.boundingBox=null;});}
     const mixer=new THREE.AnimationMixer(model);
     const idle=asset.clips.idle||Object.values(asset.clips)[0];
-    if(idle)mixer.clipAction(idle).play();
+    // the prowl: the walk cycle played slowly in place (root pinned below)
+    const walk=pose==='hero'&&GAIT[id]?asset.clips.walk:null;
+    const base=walk||idle;
+    if(base){const a=mixer.clipAction(base);a.timeScale=walk?GAIT[id]:1;a.play();}
     mixer.update(0);
     const roots=[];
     model.traverse(n=>{
@@ -82,22 +95,33 @@
     box=new THREE.Box3().setFromObject(turn,true);
     size=box.getSize(new THREE.Vector3());
     const center=box.getCenter(new THREE.Vector3());
-    // warm sunset key from the lens side, cool sky, an orange rim behind
-    scene.add(new THREE.HemisphereLight(0xe4eeff,0x3a2e24,1.5));
-    const key=new THREE.DirectionalLight(0xfff0dc,2.0);key.position.set(pose==='opp'?-3:3,5,6);scene.add(key);
-    const rim=new THREE.DirectionalLight(0xffa060,1.3);rim.position.set(pose==='opp'?4:-4,3,-6);scene.add(rim);
-    const camera=new THREE.PerspectiveCamera(28,1,.05,200);
-    return {id,pose,scene,model,turn,mixer,roots,camera,size,center,asset,swing:0,roar:null};
+    // high-key, frontal: a white key from over the lens, a strong even sky,
+    // a soft top light so the back reads; no coloured rim, no dark side
+    scene.add(new THREE.HemisphereLight(0xffffff,0x7a6a58,1.45));
+    const key=new THREE.DirectionalLight(0xffffff,1.9);key.position.set(pose==='opp'?-1.5:1.5,6,7);scene.add(key);
+    const top=new THREE.DirectionalLight(0xfff6ea,.8);top.position.set(0,8,-2);scene.add(top);
+    const camera=new THREE.PerspectiveCamera(30,1,.05,200);
+    const corners=[];for(const x of[box.min.x,box.max.x])for(const y of[box.min.y,box.max.y])for(const z of[box.min.z,box.max.z])corners.push(new THREE.Vector3(x,y,z));
+    return {id,pose,scene,model,turn,mixer,base,roots,camera,size,center,corners,asset,swing:0,roar:null,fit:null};
   }
+  // camera high above the lens side looking down at ELEV; the distance is
+  // solved so the animal's (swaying) box just fills the slot (8% margin)
   function frame(view,aspect){
     const {camera,size,center}=view;
-    const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-    const h=size.y*1.12,w=Math.hypot(size.x,size.z)*1.0;
-    const dist=Math.max(h/(2*t),w/(2*t*aspect))+Math.max(size.x,size.z)*.18;
-    camera.aspect=aspect;
-    camera.position.set(center.x,center.y+size.y*.08,center.z+dist);
-    camera.lookAt(center.x,center.y-size.y*.02,center.z);
-    camera.updateProjectionMatrix();
+    camera.aspect=aspect;camera.updateProjectionMatrix();
+    const dir=new THREE.Vector3(0,Math.sin(ELEV),Math.cos(ELEV));
+    if(!view.fit||Math.abs(view.fit.aspect-aspect)>.01){
+      const pts=view.corners;
+      let dist=Math.max(size.x,size.y,size.z)*2.2;
+      for(let i=0;i<6;i++){
+        camera.position.copy(center).addScaledVector(dir,dist);camera.lookAt(center);camera.updateMatrixWorld();
+        let m=0;for(const p of pts){const v=p.clone().project(camera);m=Math.max(m,Math.abs(v.x),Math.abs(v.y));}
+        dist*=m/.96;
+      }
+      view.fit={aspect,dist};
+    }
+    camera.position.copy(center).addScaledVector(dir,view.fit.dist);
+    camera.lookAt(center);
   }
   // the paid Bear has a real mouth: it roars on OK!
   function roar(view){
@@ -131,10 +155,13 @@
       const x=r.left-gr.left,y=r.top-gr.top,w=r.width,h=r.height;
       if(w<4||h<4||x>gr.width||y>gr.height||x+w<0||y+h<0)continue;
       if(el.dataset.akfRoar&&!view.roared){view.roared=true;roar(view);}
+      // arrival: pops in from 55% under the DOM flare (the arcade's scan flash)
+      if(el.dataset.akfArrive){if(!born.has(el))born.set(el,now);const k=Math.min(1,(now-born.get(el))/ARRIVE_MS);const e=1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2);view.turn.scale.setScalar(k<1?.55+.45*e:1);}
+      else view.turn.scale.setScalar(1);
       view.mixer.update(still?0:dt);
       for(const a of view.roots){a.bone.position.x=a.x;a.bone.position.z=a.z;}
       // a slow sway toward the lens, never a full turntable
-      if(!still){view.swing+=dt;view.turn.rotation.y=(TURN[pose]??TURN.hero)+Math.sin(view.swing*.45)*.09;}
+      if(!still){view.swing+=dt;view.turn.rotation.y=(TURN[pose]??TURN.hero)+Math.sin(view.swing*.4)*.06;}
       frame(view,w/h);
       const by=gr.height-(y+h);
       renderer.setViewport(x,by,w,h);renderer.setScissor(x,by,w,h);
