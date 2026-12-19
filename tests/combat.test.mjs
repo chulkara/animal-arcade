@@ -90,7 +90,8 @@ test('valid slot inputs are strictly checked, state cannot be mutated externally
   assert.deepEqual(TECHNIQUES,['G','T','P']);
   assert.deepEqual(POWERS,[10,20,30,40,50,'MARK']);
   const b=createBattle();
-  assert.throws(()=>b.stop(10),/G, T, or P/);
+  assert.throws(()=>b.stop(10),/G, T, P/);
+  assert.throws(()=>b.stop('M'),/G, T, P/,'no Miracle card: no M face');
   const snapshot=b.getState();
   snapshot.animals[0].hp=0;
   assert.equal(b.getState().animals[0].hp,BASE_HP);
@@ -108,4 +109,20 @@ test('combat is wired after the prototype and preserves the approved painting',(
   assert.ok(proto.includes('data-prototype-fight'));
   assert.ok(ui.includes("arkade:screenchange"));
   assert.ok(readFileSync('src/painted-menu.js','utf8').includes("const ART='./assets/approved-menu.png'"));
+});
+
+test('hit streak: consecutive hits by one side, ties neither add nor break it',()=>{
+  const {hitStreak,STREAK_GLOW}=require('../src/combat-engine.js');
+  const H=a=>({kind:'HIT',attacker:a}),T={kind:'TIE'};
+  assert.equal(STREAK_GLOW,2);
+  assert.equal(hitStreak([],0),0);
+  assert.equal(hitStreak([H(0)],0),1);
+  assert.equal(hitStreak([H(1),H(0),T,H(0)],0),2);
+  assert.equal(hitStreak([H(0),H(0),H(0)],0),3);
+  assert.equal(hitStreak([H(0),H(0),H(1)],0),0);
+  assert.equal(hitStreak([H(0),H(0),H(1)],1),1);
+  // the runtime glows a streaking animal between strikes, gold rim, no tie glow
+  const rt=readFileSync(new URL('../src/arena3d-runtime.js',import.meta.url),'utf8');
+  assert.match(rt,/eng\.hitStreak\(stNow\.history,p\)/);
+  assert.doesNotMatch(rt,/tieGlow/);
 });
