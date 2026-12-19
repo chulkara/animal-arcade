@@ -805,14 +805,17 @@ test('victim reactions: brace before the blow, stagger, splay in the air, lie on
  // (every film opens on the loser shying after the plates meet: the first 'brace')
  // Bear Special (rush + pose ending): squashed under each blow, cowering
  // between them, then flung (never a stagger: 2026-12-18 reference pass)
- assert.deepEqual(seq(mk('bear','S')),['brace','recoil','brace','recoil','brace','splay']);
- // Bear Power (single strike): cowering under the POV, flung, then lies on the
+ assert.deepEqual(seq(mk('bear','S')),['brace','recoil','brace','recoil','brace','braceUp','splay']);
+ // Bear Power (single strike): cowering under the POV with its face turned up at the lens
+ // (braceUp), flung, then lies on the
  // landing; with the distant explosion it is gone into the fireball
- assert.deepEqual(seq(mk('bear','P',{boom:false})),['brace','brace','splay','down']);
- assert.deepEqual(seq(mk('bear','P')),['brace','brace','splay']);
- // Moose Special (passes): braced under the dive, flung, into the explosion
- assert.deepEqual(seq(mk('moose','S')),['brace','brace','splay']);
- assert.deepEqual(seq(mk('moose','S',{boom:false})),['brace','brace','splay','down']);
+ assert.deepEqual(seq(mk('bear','P',{boom:false})),['brace','braceUp','splay','down']);
+ assert.deepEqual(seq(mk('bear','P')),['brace','braceUp','splay']);
+ // Moose Special (passes): looking up at the dive until the slam, flung, into the explosion
+ assert.deepEqual(seq(mk('moose','S')),['brace','braceUp','splay']);
+ assert.deepEqual(seq(mk('moose','S',{boom:false})),['brace','braceUp','splay','down']);
+ // a rush with no POV beat keeps the plain cower
+ assert.deepEqual(seq(mk('moose','T')),['brace','brace','recoil','brace','recoil','brace','splay']);
  // measured: a hit never sets the victim alight (the fire is the trait aura)
  const e=mk('bear','P'),t=director.duration(e,3000),blows=director.victimBlows(t);
  assert.equal(blows[0],t.actionLead+t.contact);
@@ -929,7 +932,7 @@ test('Lv.3 attack grammar: showcase hold, the victim POV before the blow, the di
  assert.equal(director.shot(p,A+tp.contact+5,3000).shot,'contact');
  const pv=director.soloView(p,A+tp.povAt+300,3000);
  assert.equal(pv.showAttacker,false);assert.equal(pv.showDefender,true);assert.equal(pv.pov,1);assert.equal(pv.fire,0);
- assert.equal(director.victimReaction(p,A+tp.povAt+300,3000).pose,'brace','cowering, looking up');
+ assert.equal(director.victimReaction(p,A+tp.povAt+300,3000).pose,'braceUp','cowering, face turned up at the lens');
  const pc=director.camera(p,A+tp.povAt+300,3000);
  assert.ok(pc.y>4.5&&pc.y-pc.targetY>Math.abs(pc.x-pc.targetX)*1.1,'high above, looking down (~50°)');
  assert.ok(pc.x<pc.targetX,'from the attacker\'s side, so the victim looks up into the lens');
@@ -942,9 +945,10 @@ test('Lv.3 attack grammar: showcase hold, the victim POV before the blow, the di
  const w=director.povWindow(s);assert.equal(w[1]-w[0],director.POV_MS);
  assert.equal(director.shot(mk('bear','S'),w[0]+100,3000).shot,'comboPov');
  assert.equal(director.soloView(mk('bear','S'),w[0]+200,3000).pov,1);
- assert.equal(director.victimReaction(mk('bear','S'),w[0]+200,3000).pose,'brace');
+ assert.equal(director.victimReaction(mk('bear','S'),w[0]+200,3000).pose,'braceUp');
  // (the passes' dive is its POV)
  const ms=director.duration(mk('moose','S'),3000),dw=director.povWindow(ms);
+ assert.equal(director.victimReaction(mk('moose','S'),dw[0]+200,3000).pose,'braceUp','face up at the diving attacker');
  assert.equal(director.shot(mk('moose','S'),dw[0]+100,3000).shot,'comboDive');
  assert.equal(director.soloView(mk('moose','S'),dw[0]+200,3000).pov,1);
  // BOOM: thrown, then far off it comes down into a fireball that holds in a
@@ -970,4 +974,26 @@ test('Lv.3 attack grammar: showcase hold, the victim POV before the blow, the di
  // a knockout goes from the stand shot to the win
  const k=director.duration(mk('bear','P',{knockout:true,finished:true}),3000);
  assert.equal(k.victoryStart,k.returnAt-300);
+});
+
+test('POV beats: the victim turns its face UP at the lens (BraceUp), every POV window, held to the blow',()=>{
+ const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
+ for(const [id,mv] of [['bear','P'],['bear','S'],['moose','P'],['moose','S'],['shark','P'],['shark','S']]){
+  const e=mk(id,mv),t=director.duration(e,3000),w=director.povWindow(t);
+  assert.ok(w,id+mv+' has a POV window');
+  for(const ms of [w[0]+5,(w[0]+w[1])/2,w[1]-5])assert.equal(director.victimReaction(e,ms,3000).pose,'braceUp',id+mv+' @'+ms);
+  assert.notEqual(director.victimReaction(e,w[0]-60,3000).pose,'braceUp',id+mv+' not before the POV');
+ }
+ // a single strike's POV ends at the blow: thrown, never still looking up
+ const p=mk('bear','P'),tp=director.duration(p,3000);
+ assert.equal(director.victimReaction(p,tp.actionLead+tp.contact+5,3000).pose==='braceUp',false);
+ // POV off: the plain cower
+ const n=mk('bear','P',{pov:false}),tn=director.duration(n,3000);
+ assert.equal(tn.pov,0);
+ for(let ms=0;ms<tn.total;ms+=20)assert.notEqual(director.victimReaction(n,ms,3000).pose,'braceUp');
+ // the clip is an OPTIONAL key on both rigs and a held pose (no flinch / look-at layers on it)
+ for(const id of ['bear','moose'])assert.equal(arena.OPTIONAL[id].braceUp,'BraceUp.FBX');
+ const src=readFileSync(new URL('../src/arena3d-runtime.js',import.meta.url),'utf8');
+ assert.match(src,/const HELD_POSES=\[[^\]]*'braceUp'/);
+ assert.match(src,/pose==='braceUp'&&\(defender\.asset\?\.clips\?\.braceUp\|\|defender\.asset\?\.clips\?\.brace\)/,'falls back to the Brace');
 });

@@ -1167,6 +1167,37 @@ Moose P: showcase+POV+boom; Bear S: showcase+rush POV; Moose S: showcase+boom; S
 Shark S: boom. `event.pov/boom/showcase===false` opt out. Every red launch now takes the FULL
 red wash (the half wash read pink-violet).
 
+## Paid Bear films (2026-12-18; user: "I want the attacks to look like these")
+When the paid WildMesh Bear is loaded (asset.premium), its moves play its own takes
+(cinematics `PREMIUM_FILMS` / `PREMIUM_CLIP_MS`, contacts measured on the rig at 24 fps);
+the runtime registers the loaded clip keys with `setPremium('bear',keys)` in makeActor
+(null for the free Bear or `__arkNoPremium`), a move switches only if all its clips are
+there, `event.premium===false` opts out. Without it every free timing is unchanged.
+- G: showcase roarQuad 1500 → biteForward (from 300) → victim shot → launcher: up
+  swingClaws, gather/smash knockDown (rears tall, slams) → far crash.
+- T: showcase roarQuad 1500 → meleeLeft (rear + left paw down, from 200) → launcher: up
+  knockDownBite, blow swingForward (two-paw overhead slam) → quake.
+- P: showcase roarStand 2600 (camera ×1.3 back, aimed higher) → THE LEAP (`LEAP_MS`,
+  strike 'leap'): coil + spring (jumpStart, shot leapCoil) → up into the sky 13 m (shot
+  leapUp, lens tilts up after it) → POV of the victim → dive out of the sky in jumpDown's
+  pounce (2660→2917 ms over 420 ms, shot leapDive, victim on screen) → contact → boom.
+  soloView `leap` {phase,k,y,reach}; applyBlocking lifts the pivot; the POV hold ends at
+  `leap.diveAt`; lunge is 0 in a leap.
+- S: showcase roarStand 2600 → melee4 (from 900; first swipe = contact) → rush: hit2 =
+  melee4's 2nd+3rd swipes (`upContact` 2583), final = knockDown → pose: roarQuad (×.62).
+- timing.premium / showcaseClip / leap / comboContacts (combo contacts in clip ms; the
+  runtime's contactOf(move,role) reads them). Contact targets: the takes have their own
+  rows in contact-targets-core (keyed by clip). Victory roar and spin close-ups: roarQuad
+  (real mouth). Tests: tests/premium-films.test.mjs.
+
+## Victim looks up in the POV (2026-12-18)
+`BraceUp.FBX` (OPTIONAL `braceUp`, both animals, `tools/blender/reactions.py`
+`braceup_pose`): the held cower with the head turned UP at the lens. victimReaction gives
+'braceUp' in every POV window (P/S pov, rush pov, passes dive/brace/slam1 before the hit);
+the runtime falls back to 'brace' without the clip. POV key light: during the pov the focus
+light moves to the victim (lens side, 2.6 up, warm white, 22 cd, no range limit) so the
+face and antlers read from above; the Moose's back stays its own dark coat.
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

@@ -4,6 +4,11 @@
 # the Brace's one gentle look up and the Recoil's settle are the only motion).
 #
 #            MOOSE (3-bone legs and neck, RigJaw1)           BEAR
+# BraceUp  the Brace's low cower, chest a little up, the face TURNED UP at what is coming from
+#  (loop)  above and in front (the POV shot looks down on it; arcade snow leopard pbzFslAMQBY
+#          22.75-23.25 s, 68.8-69.2 s): MOOSE = neck raised, head tipped back so the face and
+#          the rack's underside show, ears pinned; BEAR = muzzle ~50 deg up, ears back, jaw a
+#          little open. Held, alarmed: only a slow breath.
 # Brace    weight back, forelegs braced out in front,       low cower: belly near the ground, legs
 #  (loop)  rack LOWERED at the threat, ears pinned           bent and set wide, chest and head low,
 #                                                            eyes turned UP at the attacker
@@ -126,6 +131,38 @@ def brace_pose(id):
         plant(arm,R,goals)
     return fn
 
+# ---------------------------------------------------------------- BRACE UP (2 s loop, 61 f): the cower, face up
+# The POV shot (camera high in front, ~50 deg down) saw only Brace's dark back; the arcade's victim,
+# cowering, turns its face UP at what is coming. No look-about: a held alarm with one slow breath.
+def braceup_pose(id):
+    def fn(arm,R,g,f,n):
+        br=math.sin(TAU*n)
+        goals=dict(g)
+        if id=='moose':
+            # low on the haunches like the Brace, chest lifted, the long neck raised and the head
+            # tipped back: muzzle up at the threat, the rack laid back over the withers
+            move_arm(arm,'RigPelvis',(0,-14,-8))
+            rot_arm(arm,'RigChest',X,-3)
+            breath(arm,.8*br)
+            bow(arm,R,5)
+            neck_head(arm,R,MOOSE_UP[0],MOOSE_UP[1])
+            ears(arm,R,-50); jaw(arm,R,.5)
+            for k in ('LF','RF'): goals[k]=V((g[k].x,g[k].y,g[k].z+8))
+        else:
+            # the Brace's turtle crouch (belly near the ground, legs bent and wide), chest a little
+            # up, neck raised and the muzzle pointed up at the lens, ears back, jaw a little open
+            move_arm(arm,'RigPelvis',(0,-24,-6))
+            rot_arm(arm,'RigSpine1',X,-3); rot_arm(arm,'RigChest',X,8)
+            breath(arm,1.0*br)
+            bow(arm,R,7)
+            neck_head(arm,R,BEAR_UP[0],BEAR_UP[1])
+            ears(arm,R,-50); jaw(arm,R,.35)
+            for k in ('LF','RF'): goals[k]=V((g[k].x,g[k].y,g[k].z+4))
+        plant(arm,R,goals)
+    return fn
+BEAR_UP=tuple(float(v) for v in os.environ.get('BEAR_UP','-6,-52').split(','))
+MOOSE_UP=tuple(float(v) for v in os.environ.get('MOOSE_UP','-32,-18').split(','))
+
 # ---------------------------------------------------------------- RECOIL (19 f; frame 1 = the full squash)
 def recoil_pose(id):
     def fn(arm,R,g,f,n):
@@ -198,6 +235,7 @@ def splay_pose(id):
     return fn
 
 def brace(id,R,D,idle): held(id,R,D,idle,'Brace',61,brace_pose(id))
+def braceup(id,R,D,idle): held(id,R,D,idle,'BraceUp',61,braceup_pose(id))
 def recoil(id,R,D,idle): held(id,R,D,idle,'Recoil',19,recoil_pose(id))
 def stagger(id,R,D,idle): held(id,R,D,idle,'Stagger',36,stagger_pose(id))
 def splay(id,R,D,idle): held(id,R,D,idle,'Splay',61,splay_pose(id))
@@ -245,7 +283,7 @@ def rise(id,R,D,idle):
 def make(id):
     R=RIG[id]; D=REPO+'/assets/models/%s/clips/'%id
     src=setup(None,D+'Stand_Idle_01.FBX'); idle=sample_base(src,1)
-    only=os.environ.get('ONLY','brace,recoil,stagger,splay,down,rise').split(',')
-    for name,fn in (('brace',brace),('recoil',recoil),('stagger',stagger),('splay',splay),('down',down),('rise',rise)):
+    only=os.environ.get('ONLY','brace,braceup,recoil,stagger,splay,down,rise').split(',')
+    for name,fn in (('brace',brace),('braceup',braceup),('recoil',recoil),('stagger',stagger),('splay',splay),('down',down),('rise',rise)):
         if name in only: fn(id,R,D,idle)
 for id in (sys.argv[1:] or ['bear','moose']): make(id)

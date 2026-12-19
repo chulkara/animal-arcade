@@ -87,7 +87,16 @@ const TABLE=Object.freeze({
     // the Moose's; even the head target put the two heads one behind the other
     // from the lens, so this one only steps in a little)
     P:T(['pawL','pawR'],'head',.05,'High Paw Strike: the leading forepaw down onto the head',.15),
-    S:T('pawR','head',.04,'Twin Maul: the right hook (the furthest-reaching one) to the head')
+    S:T('pawR','head',.04,'Twin Maul: the right hook (the furthest-reaching one) to the head'),
+    // the PAID Bear's takes (premium films, cinematics PREMIUM_FILMS), keyed by clip
+    biteForward:T('jaws','neck',.05,'premium lunging bite: jaws into the neck'),
+    meleeLeft:T(['pawL','pawR'],'shoulder',.04,'premium rear + left paw brought down on the shoulder'),
+    swingClaws:T(['pawL','pawR'],'shoulder',.04,'premium four-paw claw rake'),
+    swingForward:T(['pawL','pawR'],'head',.05,'premium two-paw overhead slam onto the head',.15),
+    knockDown:T(['pawL','pawR'],'head',.05,'premium tall knock-down slam onto the head',.15),
+    knockDownBite:T('jaws','neck',.05,'premium low lunging bite'),
+    melee4:T(['pawL','pawR'],'head',.04,'premium four-swipe flurry: the leading paw to the head'),
+    jumpDown:T(['pawL','pawR'],'neck',.05,'premium pounce out of the sky: forepaws onto the neck',.2)
   }),
   moose:Object.freeze({
     G:T(['antlers','brow'],'chest',.06,'Antler charge: antler tips / forehead into the chest'),

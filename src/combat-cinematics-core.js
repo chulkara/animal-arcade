@@ -345,7 +345,101 @@ const REVIVE_MS=Object.freeze({pose:2400,banner:700,poseExtra:900});
 const reducedShake=v=>Number.isFinite(v)?v:0;
 // event.film===false forces the older shared-frame grammar (the fallback for
 // animals without a film entry; also how the tests keep covering it).
-function soloSpec(event){return event?.film===false?null:SOLO[event?.attackerId]?.[event?.move]||null;}
+// THE PAID BEAR'S OWN FILMS (2026-12-18; user: "I want the attacks to look like these",
+// b3bxmwXJmkw / OOwmlvMGHi4 / pbzFslAMQBY, docs/arcade-shot-log.md "victims never flail").
+// The WildMesh Bear (private-assets only, arena3d-core PREMIUM) brings authored attacks
+// of its own. When the runtime has loaded it (setPremium), its moves play those takes;
+// without it (GitHub Pages, CI, __arkNoPremium) every number below is unused and the
+// free Bear's films are exactly as before.
+// Clip ms (len, and `contact` = the blow) measured on the rig at 24 fps from the
+// forepaws'/head's reach (cliplab sample, 2026-12-18): biteForward lunges in at
+// 750-1083 and holds the bite; meleeLeft rears 583-1083 and brings the left paw down
+// at 1230; swingForward rears 417-583 and slams both paws down at 860; knockDown
+// stands tall 900-1340 and slams at 1750; melee4 rears at 1000-1917 and swipes at
+// 2083 / 2583 / 3000 / 3333, then drops onto both forepaws at 3833; jumpDown coils
+// low 300-2500 and pounces at 2667-3000 (forepaws furthest at 2917); jumpStart
+// springs at 417-917 and ends stretched out in the air; roarQuad's jaw is widest at
+// 750; roarStand stands at 980-2440 with its widest roar at 2042.
+const PREMIUM_CLIP_MS=Object.freeze({bear:Object.freeze({
+  roarQuad:Object.freeze({len:1292,contact:750}),
+  roarStand:Object.freeze({len:3417,contact:2042}),
+  biteForward:Object.freeze({len:2542,contact:1080}),
+  swingClaws:Object.freeze({len:1667,contact:917}),
+  meleeLeft:Object.freeze({len:2375,contact:1230}),
+  swingForward:Object.freeze({len:1875,contact:860}),
+  knockDown:Object.freeze({len:3125,contact:1750}),
+  knockDownBite:Object.freeze({len:3458,contact:420}),
+  melee4:Object.freeze({len:4875,contact:2083,blows:Object.freeze([2083,2583,3000,3333])}),
+  jumpDown:Object.freeze({len:4292,contact:2917}),
+  jumpStart:Object.freeze({len:1292,contact:650}),
+  jumpLoop:Object.freeze({len:4208,contact:0})
+})});
+// The leap (Power): coil + spring (jumpStart), up out of the top of the frame into
+// the sky, the victim's POV (POV_MS), then it comes down out of the sky onto the
+// victim in jumpDown's pounce (`dive`: clip ms `diveFrom` → its contact). height =
+// how high it goes (× its scale) at the POV cut; the dive starts `diveY` above
+// the victim and lands ON it (the contact two-shot).
+const LEAP_MS=Object.freeze({coil:650,rise:900,dive:420,height:13,diveY:5.5,reach:.45,diveFrom:2660});
+// per move: the main strike's clip (played from `from` at `rate`), the showcase's
+// clip, and the combo blows (contacts in each clip's own ms: `upContact` overrides
+// the clip's contact, melee4's SECOND swipe lands the rush's hit2 and its third
+// follows in the same beat)
+const PREMIUM_FILMS=Object.freeze({bear:Object.freeze({
+  // Guts: a roar on all fours, the lunging bite, a claw rake knocks it up, it
+  // rears tall in the gather and slams it down into the far rocks
+  G:Object.freeze({clip:'biteForward',from:300,rate:1,showcase:1500,showcaseClip:'roarQuad',
+    combo:Object.freeze({up:'swingClaws',blow:'knockDown'})}),
+  // Technique: the roar, it rears and brings the left paw down, a low lunging
+  // bite tosses it up, the two-paw overhead slam drives it into the ground (quake)
+  T:Object.freeze({clip:'meleeLeft',from:200,rate:1,showcase:1500,showcaseClip:'roarQuad',
+    combo:Object.freeze({up:'knockDownBite',blow:'swingForward'})}),
+  // Power: it rears up roaring, leaps into the sky, the victim looks up, it comes
+  // down on it out of the sky; the distant explosion
+  P:Object.freeze({strike:'leap',leap:LEAP_MS,showcase:2600,showcaseClip:'roarStand',
+    clip:'jumpDown',from:LEAP_MS.diveFrom,rate:(PREMIUM_CLIP_MS.bear.jumpDown.contact-LEAP_MS.diveFrom)/LEAP_MS.dive}),
+  // Special: it rears up roaring, then the four-swipe flurry: the first swipe,
+  // the victim alone, the second and third swipes, the POV, the tall knock-down
+  // slam, the roar at the lens (pose)
+  S:Object.freeze({clip:'melee4',from:900,rate:1,showcase:2600,showcaseClip:'roarStand',
+    combo:Object.freeze({kind:'rush',up:'melee4',blow:'knockDown',upContact:2583})})
+})});
+// Which animals have their premium takes loaded (the runtime registers the loaded
+// clip keys; a move only switches when every clip it needs is there).
+const PREMIUM_ON={};
+const PREMIUM_SPEC={};
+function premiumClipsOf(f){
+  return [f.clip,f.showcaseClip,f.combo?.up,f.combo?.blow,f.combo?.pass,...(f.leap?['jumpStart']:[])].filter(Boolean);
+}
+function setPremium(id,clipKeys){
+  const films=PREMIUM_FILMS[id];
+  delete PREMIUM_ON[id];delete PREMIUM_SPEC[id];
+  if(!films||!clipKeys)return false;
+  const have=new Set(clipKeys);
+  const on={};
+  for(const [move,f] of Object.entries(films)){
+    if(!premiumClipsOf(f).every(k=>have.has(k)))continue;
+    on[move]=f;
+    const base=SOLO[id]?.[move];if(!base)continue;
+    const combo=f.combo&&base.combo?Object.freeze({...base.combo,...f.combo}):base.combo;
+    (PREMIUM_SPEC[id]||(PREMIUM_SPEC[id]={}))[move]=Object.freeze({...base,
+      ...(f.strike?{strike:f.strike}:{}),...(f.leap?{leap:f.leap}:{}),
+      showcase:f.showcase||base.showcase,combo,premium:f});
+  }
+  if(!Object.keys(on).length)return false;
+  PREMIUM_ON[id]=Object.freeze(on);
+  return true;
+}
+function premiumFilm(event){
+  if(event?.film===false||event?.premium===false)return null;
+  return PREMIUM_ON[event?.attackerId]?.[event?.move]||null;
+}
+// a premium clip's own contact ms (null when unknown)
+function premiumContact(id,key){return PREMIUM_CLIP_MS[id]?.[key]?.contact??null;}
+function soloSpec(event){
+  if(event?.film===false)return null;
+  if(event?.premium!==false){const p=PREMIUM_SPEC[event?.attackerId]?.[event?.move];if(p)return p;}
+  return SOLO[event?.attackerId]?.[event?.move]||null;
+}
 // A ✦ hit carrying a Miracle card's bonus plays that card's phenomenon film.
 function miracleFilm(event){
   // the attack reel's MIRACLE face won (older events: a ✦ with a Miracle card)
@@ -499,8 +593,21 @@ function staging(attackerId,move,clipContactMs,clipLengthMs){
     realContact:Math.round(realAt(c)),realLength:Math.round(realAt(clipLengthMs)),realAt,clipAt,speedAt});
 }
 function clearMeasuredContacts(){for(const key of Object.keys(MEASURED))delete MEASURED[key];}
+// The premium strike in film ms (after actionLead): a clip played from `from` at
+// `rate` (no restaging: the paid takes are already timed), or the leap.
+function premiumStrike(f){
+  const c=PREMIUM_CLIP_MS.bear;
+  if(f.leap){const L=f.leap,pre=L.coil+L.rise+L.dive;
+    const after=Math.round((c.jumpDown.len-c.jumpDown.contact)/f.rate);
+    return {attack:pre+after,contact:pre,windup:L.coil};}
+  const clip=c[f.clip];
+  const contact=Math.round((clip.contact-f.from)/f.rate),attack=Math.round((clip.len-f.from)/f.rate);
+  return {attack,contact,windup:Math.round(contact*.6)};
+}
 function duration(event,nativeMs){
   if(!ATTACKS[event?.attackerId]?.[event?.move])throw new RangeError('Invalid battle event');
+  const pf=premiumFilm(event);
+  if(pf){const ps=premiumStrike(pf);return timeline(event,ps.attack,ps.contact,ps.windup);}
   const measured=MEASURED[event.attackerId]?.[event.move]??
     AUTHORED_CONTACT[event.attackerId]?.[event.move];
   const staged=Number.isFinite(nativeMs)?staging(event.attackerId,event.move,measured,nativeMs):null;
@@ -569,7 +676,9 @@ function timeline(event,attack,contact,windup){
     const lungeAt=Math.max(120,contact-SOLO_MS.lunge);
     const fireStart=sp.strike==='fire'?
       clamp(lungeAt-700,400,lungeAt-80):lungeAt;
-    const cutAt=clamp(Math.min(windup*.6,fireStart-240),80,lungeAt-60);
+    const leap=sp.leap||null;
+    // (the leap: the flash cut as it springs off the ground)
+    const cutAt=leap?leap.coil:clamp(Math.min(windup*.6,fireStart-240),80,lungeAt-60);
     // The victim-alone shot: the film cuts to the victim just before the blow
     // while the attacker's clip holds still off screen (`pauseAt`, ms after
     // actionLead), so every beat from the contact on moves later by `victim`.
@@ -578,7 +687,8 @@ function timeline(event,attack,contact,windup){
     // a single fire strike's POV of the victim (POV_MS): the same hold of the
     // attacker's clip, the lens high above the victim instead
     const pov=!victim&&!sp.combo&&sp.pov&&event.pov!==false?sp.pov:0;
-    const povAt=pov?Math.max(lungeAt+20,contact-40):null;
+    // (the premium leap: the POV cuts in while it is up in the sky, before the dive)
+    const povAt=pov?leap?leap.coil+leap.rise:Math.max(lungeAt+20,contact-40):null;
     contact+=victim+pov;
     const barrageAt=actionLead+contact+Math.max(victim?SOLO_MS.pressure:SOLO_MS.launchDelay,sp.hitStop+40);
     const barrage=sp.barrage||0;
@@ -628,6 +738,13 @@ function timeline(event,attack,contact,windup){
       showcase,pov,povAt,crashKind:boom?'boom':crash?'rocks':null,comboBeats,
       barrageAt:barrage?barrageAt:null,barrage,comboAt:combo?barrageAt:null,combo:comboLen,
       ending,dreadAt,comboKind,comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P',pass:sp.combo.pass||'S'}):null,crashAt,watchAt,
+      // the paid Bear's takes (premium films only): which clip strikes and how,
+      // the showcase's clip, each combo blow's contact in its clip's own ms
+      ...(sp.premium?{premium:sp.premium,showcaseClip:sp.premium.showcaseClip||null,
+        leap:leap?Object.freeze({...leap,upAt:leap.coil,povAt,diveAt:povAt+pov}):null,
+        comboContacts:combo?Object.freeze({up:sp.combo.upContact??premiumContact(event.attackerId,sp.combo.up),
+          blow:sp.combo.blowContact??premiumContact(event.attackerId,sp.combo.blow),
+          pass:premiumContact(event.attackerId,sp.combo.pass)}):null}:{}),
       launchAt,fallAt,through,landAt,returnAt,finish,victoryStart,reviveAt,poseAt,bannerAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
@@ -705,8 +822,11 @@ function victimReaction(event,elapsed,nativeMs){
       // (2026-12-18: never a stagger - it squashes low under a blow and holds,
       // it cowers before the next one, it is ONE rigid pose in the air)
       'launcher:up':hit?'splay':'recoil','launcher:sky':'splay','launcher:smash':'splay',
-      'rush:stagger':'recoil','rush:hit2':hit?'recoil':'brace','rush:look':'brace','rush:pov':'brace','rush:final':hit?'splay':'brace','rush:burst':'splay',
-      'passes:dive':'brace','passes:brace':'brace','passes:slam1':hit?'splay':'brace','passes:toss':'splay',
+      // (the POV beats - rush pov, passes dive - look down on it from high in front: it turns its
+      // face UP at what is coming and holds that until the blow; arcade pbzFslAMQBY 22.75-23.25 s)
+      'rush:stagger':'recoil','rush:hit2':hit?'recoil':'brace','rush:look':'brace','rush:pov':'braceUp',
+      'rush:final':hit?'splay':(timing.comboBeats||[]).some(b=>b.name==='pov')?'braceUp':'brace','rush:burst':'splay',
+      'passes:dive':'braceUp','passes:brace':'braceUp','passes:slam1':hit?'splay':'braceUp','passes:toss':'splay',
       'passes:slam2':'splay','passes:carry':'splay'}[cph.kind+':'+cph.name]??null;
     pose=P;air=P==='splay';
   }else if(timing.gold&&t<timing.launchAt){
@@ -722,7 +842,7 @@ function victimReaction(event,elapsed,nativeMs){
     for(const [nm,d] of MIRACLE_FILM){if(t<a+d){if(nm==='victim'||nm==='strike')pose='brace';break;}a+=d;}
   }
   else if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<contactAt)pose='brace';
-  else if(timing.pov&&t>=timing.actionLead+timing.povAt&&t<contactAt)pose='brace';
+  else if(timing.pov&&t>=timing.actionLead+timing.povAt&&t<contactAt)pose='braceUp';
   else if(timing.ending==='quake'&&t>=timing.dreadAt&&t<timing.landAt)pose='brace';
   else if(t>=timing.launchAt&&t<timing.landAt){pose='splay';air=true;}
   else if(t>=timing.landAt&&!timing.ending&&!timing.crashAt)pose='down';
@@ -763,6 +883,9 @@ function shot(event,elapsed,nativeMs){
     const pick=t<mAt-CLASH_MS.intro?['FOCUS','clash']:t<mAt?['FOCUS','clashIntro']:
       t<(timing.titleEnd??timing.actionLead)?['TITLE','soloTitle']:
       timing.showcase&&t<timing.actionLead?['ATTACK','showcase']:
+      // the premium leap: coiled, up into the sky, the victim's POV, the dive onto it
+      timing.leap&&at<timing.contact?(at<timing.leap.upAt?['ATTACK','leapCoil']:at<timing.leap.povAt?['ATTACK','leapUp']:
+        at<timing.leap.diveAt?['ATTACK','pov']:['ATTACK','leapDive']):
       at<timing.cutAt?['ATTACK','soloRise']:
       at<timing.fireStart?['ATTACK','soloRear']:
       at<timing.lungeAt?['ATTACK','soloFire']:
@@ -856,12 +979,15 @@ function soloView(event,elapsed,nativeMs){
     return Object.freeze({...none,active:true,showAttacker:enter>0,showDefender:true,strike:sp.strike,
       contact:enter>0?1:0,enter,victimShot:clamp(L/timing.victim,0,1),flash:L<40?.5*(1-L/40):0,skyKind:'red'});
   }
-  if(timing.pov&&t>=timing.actionLead+timing.povAt&&t<timing.actionLead+timing.contact){
+  const povEnd=timing.actionLead+(timing.leap?timing.leap.diveAt:timing.contact);
+  if(timing.pov&&t>=timing.actionLead+timing.povAt&&t<povEnd){
     // the POV: the lens high above the small victim cowering on the ground and
     // looking up, speed lines converging on it; the attacker's clip waits
-    const L=t-timing.actionLead-timing.povAt,left=timing.actionLead+timing.contact-t;
+    const L=t-timing.actionLead-timing.povAt,left=povEnd-t;
     return Object.freeze({...none,active:true,showAttacker:false,showDefender:true,strike:sp.strike,
-      pov:Math.min(1,L/50,left/40),povK:clamp(L/timing.pov,0,1),flash:L<40?.6*(1-L/40):0,aura:1,skyKind:'red'});
+      pov:Math.min(1,L/50,left/40),povK:clamp(L/timing.pov,0,1),flash:L<40?.6*(1-L/40):0,aura:1,skyKind:'red',
+      // (the leap: it hangs up in the sky, off screen, until the dive)
+      leap:timing.leap?Object.freeze({phase:'pov',k:clamp(L/timing.pov,0,1),y:timing.leap.height*(SOLO_SCALE[event.attackerId]||1),reach:timing.leap.reach}):null});
   }
   if(timing.miracle&&t>=timing.launchAt+MIRACLE_BLAST_MS&&t<timing.landAt){
     // the aftermath, seen from far away: the flash spreads, then white
@@ -910,7 +1036,7 @@ function soloView(event,elapsed,nativeMs){
   const xslash=superM?contactK:0;
   // (a POV beat cuts in before the blow: the dolly completes at its cut)
   const lungeEnd=timing.pov?A+timing.povAt:contactAt;
-  const lunge=t<lungeAt?0:t<contactAt?ease((t-lungeAt)/Math.max(1,lungeEnd-lungeAt)):
+  const lunge=timing.leap?0:t<lungeAt?0:t<contactAt?ease((t-lungeAt)/Math.max(1,lungeEnd-lungeAt)):
     t<timing.launchAt?1:0;
   // Hit-stop shake while the rigs are frozen, a smaller bump on landing.
   const hitAge=t-contactAt,landAge=t-timing.landAt;
@@ -1031,10 +1157,23 @@ function soloView(event,elapsed,nativeMs){
   const flyEnd=timing.crashAt??timing.fallAt??timing.landAt;
   const flight=timing.miracle?0:t>=timing.launchAt&&t<flyEnd?Math.min(1,(t-timing.launchAt)/60):
     timing.through&&t>=timing.landAt&&t<timing.landAt+250?1-(t-timing.landAt)/250:0;
-  return Object.freeze({active:true,roar,stage,strike:sp.strike,through:Boolean(timing.through),flight,
+  // the premium leap (LEAP_MS): where the attacker is (`y` world units above the
+  // ground, `reach` = how far from its mark toward its contact spot)
+  let leap=null;
+  if(timing.leap&&t>=A&&t<contactAt){
+    const L=t-A,lp=timing.leap,Hs=SOLO_SCALE[event.attackerId]||1;
+    if(L<lp.upAt)leap={phase:'coil',k:L/lp.upAt,y:0,reach:0};
+    else if(L<lp.povAt){const k=(L-lp.upAt)/(lp.povAt-lp.upAt);
+      leap={phase:'up',k,y:lp.height*Hs*(1-(1-k)*(1-k)),reach:lp.reach*k};}
+    else if(L<lp.diveAt)leap={phase:'pov',k:(L-lp.povAt)/Math.max(1,lp.diveAt-lp.povAt),y:lp.height*Hs,reach:lp.reach};
+    else{const k=clamp((L-lp.diveAt)/Math.max(1,timing.contact-lp.diveAt),0,1);
+      leap={phase:'dive',k,y:lp.diveY*Hs*(1-k*k),reach:lp.reach+(1-lp.reach)*k};}
+    leap=Object.freeze(leap);
+  }
+  return Object.freeze({active:true,roar,stage,strike:sp.strike,through:Boolean(timing.through),flight,leap,
     showAttacker:!(t>=timing.launchAt&&t<(crashing?timing.watchAt:timing.returnAt)),
     // (the attacker's pre-title shot is the attacker alone: arcade 43.43 s)
-    showDefender:!(t>=(timing.miracleAt||timing.titleIn)-CLASH_MS.intro&&t<(timing.miracleAt||timing.titleIn))&&!(t>=timing.titleIn&&t<contactAt)&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,ring:contactK,crash,
+    showDefender:!(t>=(timing.miracleAt||timing.titleIn)-CLASH_MS.intro&&t<(timing.miracleAt||timing.titleIn))&&!(t>=timing.titleIn&&t<contactAt&&leap?.phase!=='dive')&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,ring:contactK,crash,
     fireKind:superM?'cosmic':'fire',star,xslash,slam:superM||timing.miracle?1:0,
     // the sky the launch flies under: the phenomenon's own, the cosmic
     // Super Miracle void, or the ordinary red wash
@@ -1354,7 +1493,7 @@ function povCamera(vx,away,Hd,k){
 // passes' dive), or null: the FOCUS!! cut-in is timed on it
 function povWindow(timing){
   if(!timing?.solo)return null;
-  if(timing.pov&&timing.povAt!=null)return [timing.actionLead+timing.povAt,timing.actionLead+timing.contact];
+  if(timing.pov&&timing.povAt!=null)return [timing.actionLead+timing.povAt,timing.actionLead+(timing.leap?timing.leap.diveAt:timing.contact)];
   if(timing.combo&&timing.comboBeats){let a=timing.comboAt;
     for(const b of timing.comboBeats){if(b.name==='pov'||b.name==='dive')return [a,a+b.ms];a+=b.ms;}}
   return null;
@@ -1440,8 +1579,11 @@ function camera(event,elapsed,nativeMs){
       // the held showcase (BOOM_MS note): low 3/4 front, room above the head
       // for the rear / rack toss, a slow push-in over the whole beat
       const p=ease(((Number(elapsed)||0)-(T.titleEnd??T.actionLead))/Math.max(1,T.showcase));
-      x=attackerX+facing*(6.6-1.3*p)*Hc;y=.62*H;z=(2.7-.5*p)*Hc;
-      targetX=attackerX+facing*.25*Hc;targetY=(1.2+.12*p)*H;zoom=1.0;
+      // (the paid Bear's roarStand rears up on its hind legs: further back, aimed
+      // higher, so its head stays in the frame)
+      const tall=T.showcaseClip==='roarStand'?1.3:1;
+      x=attackerX+facing*(6.6-1.3*p)*Hc*tall;y=.62*H*tall;z=(2.7-.5*p)*Hc*tall;
+      targetX=attackerX+facing*.25*Hc;targetY=(1.2+.12*p)*H*(tall>1?1.35:1);zoom=1.0;
     }else if(beat.shot==='pov'){
       // high above the victim, a little toward the attacker so it looks up
       // into the lens, pushing down onto it (POV_MS)
@@ -1461,6 +1603,18 @@ function camera(event,elapsed,nativeMs){
         x=attackerX+away*.9*Hc;y=1.0*H;z=(7.0-.5*p)*Hc;targetX=attackerX+away*1.3*Hc;targetY=(1.75+.1*p)*H;targetZ=-3;
       }
       zoom=1.0;
+    }else if(beat.shot==='leapCoil'){
+      // the premium leap: low 3/4 front as it coils and springs
+      x=attackerX+facing*5.6*Hc;y=.55*H;z=2.6*Hc;targetX=attackerX+facing*.3*Hc;targetY=1.0*H;zoom=1.0;
+    }else if(beat.shot==='leapUp'){
+      // from the ground in front of it, the lens tilting up after it as it goes
+      // up into the sky and gets small (arcade panda 15.5-17 s)
+      const lp=view.leap||{y:0,reach:0},away=event.attacker===0?1:-1,ax=attackerX+away*lp.reach*Math.abs(defenderX-attackerX)*.8;
+      x=attackerX+facing*7.2*Hc;y=.35*H;z=3.0*Hc;targetX=ax;targetY=1.0*H+.95*lp.y;zoom=1.0;
+    }else if(beat.shot==='leapDive'){
+      // low behind the victim looking up: the attacker drops out of the sky onto it
+      const lp=view.leap||{y:0,k:1},away=event.attacker===0?1:-1;
+      x=defenderX+away*3.6*Hd;y=.45*Hd;z=3.4*Hd;targetX=defenderX-away*1.2*Hd;targetY=(1.0*Hd+.55*lp.y);zoom=1.0;
     }else if(beat.shot==='soloRise'){
       // Head-on and low: the attacker crouched and coiled, filling the frame.
       x=attackerX+facing*(charge?7.4:6.0)*Hc;y=.8*H;z=1.4*Hc;
@@ -1623,7 +1777,7 @@ function camera(event,elapsed,nativeMs){
     return Object.freeze({x:x+.11*k,y:y+.06*k*(view.slam?3:1),z,targetX,targetY,targetZ,zoom,shake:k,slam:view.slam||0,
       angle:(event.attacker===0?1:-1)*(beat.shot==='lunge'?(view.tilt||0):beat.shot==='contact'?(view.slam?.31:.26):0),
       beat:beat.beat,shot:beat.shot,cut:true,lunge:view.lunge,
-      snap:beat.shot==='launch'||beat.shot==='lunge'||beat.shot==='contact'||beat.shot==='quake'||beat.shot==='dread'||beat.shot==='pose'||beat.shot==='pov'||beat.shot==='boom'||beat.shot==='stand'||beat.shot==='showcase'});
+      snap:beat.shot==='launch'||beat.shot==='lunge'||beat.shot==='contact'||beat.shot==='quake'||beat.shot==='dread'||beat.shot==='pose'||beat.shot==='pov'||beat.shot==='boom'||beat.shot==='stand'||beat.shot==='showcase'||beat.shot==='leapCoil'||beat.shot==='leapUp'||beat.shot==='leapDive'});
   }else if(beat.beat==='VICTORY'){
     // Reference win (2026-11-24 footage): the winner stays on all fours in
     // its fire aura and walks at the lens roaring, cut as side → front
@@ -1870,5 +2024,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn,POV_MS,BOOM_MS,BOOM_AT,povWindow,povCamera});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn,POV_MS,BOOM_MS,BOOM_AT,povWindow,povCamera,PREMIUM_CLIP_MS,PREMIUM_FILMS,LEAP_MS,setPremium,premiumFilm,premiumContact,premiumStrike});
 });

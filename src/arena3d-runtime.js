@@ -19,7 +19,7 @@ const MOOSE_AUTHORED={
   const TUCK=window.__arkTuck??.6;
   // the victim's held reaction clips: no additive flinch / hit twitch / look-up
   // bone layers on top of them (they read as flailing limbs)
-  const HELD_POSES=['brace','recoil','stagger','splay','tumble','down','knockout','groundHit','rise','getup'];
+  const HELD_POSES=['brace','braceUp','recoil','stagger','splay','tumble','down','knockout','groundHit','rise','getup'];
   const bearReviewCore=window.NoahsBearReviewCore;
   const game=document.getElementById('game'),ui=document.getElementById('ui');
   if(!core||!loader||!game||!ui)return;
@@ -349,6 +349,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // and take the frame where the striking bones reach furthest forward
     // (in the actor's own facing frame, root travel anchored like at runtime).
     // Bone transforms are restored afterwards, so nothing visible changes.
+    // the paid Bear's own films (cinematics PREMIUM_FILMS) switch on when its
+    // takes are loaded; the free Bear (Pages, CI, __arkNoPremium) keeps its films
+    if(id==='bear')cinematics?.setPremium?.('bear',asset.premium&&!window.__arkNoPremium?Object.keys(asset.clips):null);
     if(id==='bear'&&cinematics?.setMeasuredContact){
       const paws=['RigLFLegDigit11','RigRFLegDigit11','RigLFLegAnkle','RigRFLegAnkle'];
       const strikers={G:['RigHead'],T:paws,P:paws,S:[...paws,'RigHead']};
@@ -533,7 +536,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       for(const h of actor.halos)h.visible=level>0.001;
     };
     actor.native=(key,fadeSeconds=.15)=>{
-      if(key!=='victory'&&key!=='roar')actor.resetHowlFace?.();
+      if(key!=='victory'&&key!=='roar'&&key!=='roarQuad')actor.resetHowlFace?.();
       resetApplied(actor);actor.proc=null;actor.procElapsed=0;actor.procRate=1;actor.sproc=null;actor.procClip=null;
       // a thrown victim is ONE rigid held pose (our Splay): the pack's tuck
       // blended over the hit pose only where there is no Splay (2026-12-18)
@@ -1152,7 +1155,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   const PP=window.NoahsProceduralPose||null;
   // clips whose poses own the feet (airborne / lying) or the head
   const IK_OFF_KEYS=new Set(['splay','tumble','knockout','down','groundHit','getup','rise','jump']);
-  const LOOK_OFF_KEYS=new Set(['roar','recoil','stagger','splay','tumble','knockout','down','groundHit','getup','rise','victory','jump']);
+  const LOOK_OFF_KEYS=new Set(['roar','recoil','stagger','splay','tumble','knockout','down','groundHit','getup','rise','victory','jump',
+    // the paid Bear's roars own its head
+    'roarQuad','roarStand']);
   const LOOK_STRIKE_KEYS=new Set(['G','T','P','S','charge','sweep','stomp','leap','run']);
   const ikTmp={};
   function setupProcedural(actor){
@@ -2195,11 +2200,21 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }
     // the animal in the spin close-up growls (head up, jaw parted / antler toss)
     if(!sequence&&spinFeature&&!reduced()){
-      const a=spinFeature.age;
+      const a=spinFeature.age,act=spinFeature.actor;
+      // the paid Bear roars its own roar (real mouth) in its close-up, then back
+      // to its idle when the lens moves on; the other one stops roaring
+      const prem=act.id==='bear'&&act.asset?.premium&&act.asset.clips?.roarQuad&&!window.__arkNoPremium;
+      for(const o of actors)if(o&&o!==act&&o.spinClip){o.spinClip=false;o.native('idle',.3);}
+      if(prem){
+        if(a<400&&!act.spinClip){act.spinClip=true;act.native('roarQuad',.15);
+          if(act.current&&act.currentKey==='roarQuad'){act.current.setLoop(THREE.LoopOnce,1);act.current.clampWhenFinished=true;act.current.timeScale=.85;}}
+        act.roarLevel=0;act.spinRoar=false;
+      }else{
       // a full open-mouthed roar at the lens (arcade spin close-ups)
-      spinFeature.actor.roarLevel=Math.min(1,a/180)*(a>1150?Math.max(0,1-(a-1150)/300):1);
-      spinFeature.actor.spinRoar=true;
-    }
+      act.roarLevel=Math.min(1,a/180)*(a>1150?Math.max(0,1-(a-1150)/300):1);
+      act.spinRoar=true;
+      }
+    }else if(!spinFeature)for(const o of actors)if(o?.spinClip){o.spinClip=false;if(!sequence)o.native('idle',.3);}
     // Super Miracle keeps its full cosmic sky; the ordinary launch is a warm
     // half-strength wash so the forest still reads as the same daylight place.
     // (measured 2026-12-16: the arcade's throw is FULLY red - frame means ~(170,57,35),
@@ -2270,10 +2285,26 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       beat.solo&&(beat.beat==='TITLE'||beat.beat==='ATTACK')?2.4:
       beat.beat==='VICTORY'?1.1:0;
     const colors={G:0xe0c19b,T:0x9ff0d1,P:0xffaa70,S:0xffd680};
+    const fit=layout?.scale?.x||1;
+    // POV (2026-12-18): from high above the victim's face, turned up at the lens, sat in
+    // its own shadow (a dark silhouette). Key it from the lens side, warm white.
+    const pov=lastSoloView?.pov||0,vic=actors[event.defender];
+    const cam=filmCamera||camera;
+    if(pov>0&&vic&&cam){
+      const v=new THREE.Vector3();vic.pivot.getWorldPosition(v);
+      const d=new THREE.Vector3().subVectors(cam.position,v);d.y=0;
+      if(d.lengthSq()<1e-6)d.set(0,0,1);
+      d.normalize().multiplyScalar(1.6*fit);
+      focusLight.position.set(v.x+d.x,v.y+2.6*fit,v.z+d.z);
+      focusLight.color.setHex(0xfff0dc);
+      focusLight.distance=0;
+      focusLight.intensity+=(22*pov-focusLight.intensity)*.5;
+      return;
+    }
+    if(focusLight.distance!==5.5){focusLight.distance=5.5;focusLight.intensity=0;}
     focusLight.color.setHex(colors[event.move]||0xffbb72);
     focusLight.intensity+=(target-focusLight.intensity)*.14;
     const actor=atk;
-    const fit=layout?.scale?.x||1;
     focusLight.position.set((actor?.pivot.position.x??0)*fit,2.05*fit,1.0);
   }
   function clearCanvas(){
@@ -2752,11 +2783,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // surge-and-gape showcase, so it holds here as before.
     if(timing?.showcase&&!sequence.showcased&&sequence.elapsed>=timing.titleEnd&&sequence.elapsed<lead&&attacker&&!reduced()){
       sequence.showcased=true;
-      const key=attacker.id==='bear'?'roar':attacker.id==='moose'?'sweep':null,clip=key&&attacker.asset?.clips?.[key];
+      // (the paid Bear: its own roars - roarStand rears up on its hind legs, roarQuad on all fours)
+      const own=timing.showcaseClip&&attacker.asset?.clips?.[timing.showcaseClip]?timing.showcaseClip:null;
+      const key=own||(attacker.id==='bear'?'roar':attacker.id==='moose'?'sweep':null),clip=key&&attacker.asset?.clips?.[key];
       if(clip){
         attacker.native(key,.25);
         if(attacker.current&&attacker.currentKey===key){attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;
-          attacker.current.timeScale=clip.duration/(timing.showcase/1000+(key==='roar'?.1:.35));}
+          attacker.current.timeScale=clip.duration/(timing.showcase/1000+(own?.15:key==='roar'?.1:.35));}
         if(!window.NoahsForestfall?.getStatus?.().playing)window.NoahsAudio?.cue(attacker.id==='moose'?'mooseBellow':'bearHowl');
       }
     }
@@ -2765,10 +2798,26 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // In the Guts film the Bear charges the lens on all fours: its source
       // attack clip rears upright mid-pounce, which read as a biped stand.
       // (our keyed Bull Rush runs on all fours itself, so it plays as the move)
-      if(timing?.solo&&timing.strike==='charge'&&attacker?.id==='bear'&&attacker.asset?.clips?.run&&
+      // (the paid Bear plays its own take from its own start: PREMIUM_FILMS; the
+      // leap opens on its spring, jumpStart)
+      const pm=timing?.premium,pk=pm?(timing.leap?'jumpStart':pm.clip):null;
+      if(pm&&attacker?.asset?.clips?.[pk]){
+        attacker.native(pk,.12);
+        if(attacker.current&&attacker.currentKey===pk){attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;
+          attacker.current.time=timing.leap?0:(pm.from||0)/1000;attacker.current.timeScale=timing.leap?1:(pm.rate||1);}
+      }
+      else if(timing?.solo&&timing.strike==='charge'&&attacker?.id==='bear'&&attacker.asset?.clips?.run&&
          !/Bull_Rush/i.test(attacker.asset?.motionFiles?.G||''))
         attacker.native('run',.12);
       else attacker?.move(event.move);
+    }
+    // the leap's dive: out of the sky in jumpDown's pounce, its contact on the blow
+    if(timing?.leap&&timing.premium&&sequence.attackStarted&&!sequence.leapDived&&attacker&&
+       sequence.elapsed>=lead+timing.leap.diveAt&&attacker.asset?.clips?.[timing.premium.clip]){
+      sequence.leapDived=true;
+      const pm=timing.premium;attacker.native(pm.clip,.04);
+      if(attacker.current&&attacker.currentKey===pm.clip){attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;
+        attacker.current.time=pm.from/1000;attacker.current.timeScale=pm.rate;}
     }
     const actionTime=sequence.elapsed-lead;
     // One source of truth: the director's contact (measured from the clip
@@ -2796,7 +2845,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const C=cinematics.COMBO_MS,kind=attacker.id==='bear'?'bear':attacker.swim?'shark':'moose';
       // each animal strikes again with its own moves: T for the knock-up, P
       // for the gather and the second blow (contact ms in the move's clock)
-      const contactOf=move=>{
+      const contactOf=(move,role)=>{
+        // (the paid Bear's takes carry their own contacts: timing.comboContacts)
+        const own=role&&timing.comboContacts?.[role];if(Number.isFinite(own)&&own>0)return own;
         if(kind==='bear'){const c=cinematics.measuredContact?.('bear',move);
           return Number.isFinite(c)&&c>0?c:(attacker.asset?.clips?.[move]?.duration||1)*450;}
         return (kind==='shark'?cinematics.SHARK_CONTACT:cinematics.MOOSE_CONTACT)?.[move]||700;
@@ -2805,25 +2856,26 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         if(kind==='bear'){
           if(!attacker.asset?.clips?.[move])return;
           attacker.native(move,.06);
-          if(attacker.current){attacker.current.time=Math.max(0,atMs/1000);attacker.current.timeScale=rate;}
+          if(attacker.current){attacker.current.time=Math.max(0,atMs/1000);attacker.current.timeScale=rate;
+            if(timing.premium){attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;}}
         }else{attacker.move(move);attacker.procElapsed=Math.max(0,atMs);attacker.procRate=rate;}
       };
       const rate=r=>{if(kind==='bear'){if(attacker.current)attacker.current.timeScale=r;}else attacker.procRate=r;};
       const M=timing.comboMoves||{up:'T',blow:'P',pass:'S'};
       if(cph.name!==sequence.comboPhase){
         sequence.comboPhase=cph.name;
-        if(cph.act==='up')strike(M.up,contactOf(M.up)-cph.hit,1);
+        if(cph.act==='up')strike(M.up,contactOf(M.up,'up')-cph.hit,1);
         // rear up slowly through the wind-up while the fire burns...
-        else if(cph.act==='windup')strike(M.blow,0,contactOf(M.blow)*.62/cph.ms);
+        else if(cph.act==='windup')strike(M.blow,0,contactOf(M.blow,'blow')*.62/cph.ms);
         // ...then the rest of the swing lands on the strike beat
         else if(cph.act==='swing'){
-          if(kind==='bear'&&attacker.current&&attacker.currentKey===M.blow)attacker.current.time=contactOf(M.blow)*.62/1000;
-          else if(kind!=='bear')attacker.procElapsed=contactOf(M.blow)*.62;
-          rate(contactOf(M.blow)*.38/cph.hit);
+          if(kind==='bear'&&attacker.current&&attacker.currentKey===M.blow)attacker.current.time=contactOf(M.blow,'blow')*.62/1000;
+          else if(kind!=='bear')attacker.procElapsed=contactOf(M.blow,'blow')*.62;
+          rate(contactOf(M.blow,'blow')*.38/cph.hit);
         }
-        else if(cph.act==='blowHit')strike(M.blow,contactOf(M.blow)-cph.hit,1);
+        else if(cph.act==='blowHit')strike(M.blow,contactOf(M.blow,'blow')-cph.hit,1);
         else if(cph.act==='pass')strike(M.pass,0,1);
-        else if(cph.act==='passHit')strike(M.pass,Math.max(0,contactOf(M.pass)-cph.hit),1);
+        else if(cph.act==='passHit')strike(M.pass,Math.max(0,contactOf(M.pass,'pass')-cph.hit),1);
         else rate(1);
         if((cph.name==='sky'||cph.name==='toss'||cph.name==='rise')&&!reduced())window.NoahsAudio?.cue('cinemaRush');
       }
@@ -2850,7 +2902,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const L=sequence.elapsed-timing.poseAt,P=cinematics.POSE_MS;
       if(!sequence.poseStarted){sequence.poseStarted=true;attacker.procRate=1;
         if(attacker.proc||attacker.sproc||attacker.procClip){resetApplied(attacker);attacker.proc=null;attacker.procElapsed=0;attacker.sproc=null;attacker.procClip=null;}
-        attacker.currentKey=null;attacker.native(attacker.asset?.clips?.roar?'roar':'idle',.1);}
+        // (the paid Bear roars its own roar, with its real mouth, slowed to the hold)
+        const pr=timing.premium&&attacker.asset?.clips?.roarQuad?'roarQuad':null;
+        attacker.currentKey=null;attacker.native(pr||(attacker.asset?.clips?.roar?'roar':'idle'),.1);
+        if(pr&&attacker.current){attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;attacker.current.timeScale=.62;}}
       if(timing.ending==='pose'&&L>=P.land&&!sequence.poseThumped){sequence.poseThumped=true;
         sequence.thumpAt=sequence.elapsed;sequence.thumpX=attacker.pivot.position.x;sequence.noDirt=false;
         if(!reduced())window.NoahsAudio?.cue('impact');}
@@ -2871,6 +2926,12 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(pose!==sequence.vpose){
         sequence.vpose=pose;
         if(pose==='brace'&&defender.asset?.clips?.brace){defender.native('brace',.1);if(defender.current)defender.current.time=Math.random()*1.5;sequence.tumbled=false;}
+        // the POV beats: the same cower, face turned UP at the lens above (falls back to the Brace;
+        // looped like it - a 2 s held pose with one slow breath)
+        else if(pose==='braceUp'&&(defender.asset?.clips?.braceUp||defender.asset?.clips?.brace)){
+          const k=defender.asset.clips.braceUp?'braceUp':'brace';
+          if(defender.currentKey!==k){defender.native(k,.1);if(defender.current){defender.current.setLoop(THREE.LoopRepeat,Infinity);defender.current.time=Math.random()*1.5;}}
+          sequence.tumbled=false;}
         // squashed low under a blow, held (2026-12-18: no stagger in any reference)
         else if(pose==='recoil'&&defender.asset?.clips?.recoil){if(defender.currentKey!=='recoil'){defender.native('recoil',0);if(defender.current)defender.current.time=0;}sequence.tumbled=false;}
         else if(pose==='splay'&&!sequence.tumbled&&(defender.asset?.clips?.splay||defender.asset?.clips?.tumble)){sequence.tumbled=true;defender.fly(.06);}
@@ -2995,9 +3056,14 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const source=attacker.asset.motionFiles?.roar||'';
       const quadRoar=Boolean(attacker.asset.clips.roar)&&
         !/(?:standhind|hindstand|rear|upright)/i.test(source);
-      if(!sequence.roarPlayed&&quadRoar&&sequence.victoryMoved&&
+      // (the paid Bear roars its own four-paw roar with its real mouth, slowed
+      // to the howl: 1.3 s → ~2.3 s)
+      const premRoar=Boolean(attacker.asset.premium&&attacker.asset.clips.roarQuad&&!window.__arkNoPremium);
+      if(!sequence.roarPlayed&&(quadRoar||premRoar)&&sequence.victoryMoved&&
          v>=cinematics.VICTORY_HOWL_CUE_MS-160){
-        attacker.native('roar',.26);
+        if(premRoar)attacker.native('roarQuad',.26);else attacker.native('roar',.26);
+        if(premRoar&&attacker.current&&attacker.currentKey==='roarQuad'){attacker.current.setLoop(THREE.LoopOnce,1);
+          attacker.current.clampWhenFinished=true;attacker.current.timeScale=.55;}
         sequence.roarPlayed=true;
       }
     }
@@ -3112,6 +3178,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       }
     }
     const view=sequence.solo?cinematics.soloView(event,sequence.elapsed,nativeLength(event)):null;
+    // the paid Bear's leap (cinematics LEAP_MS): up into the sky from its mark,
+    // then down out of it onto the victim (the contact two-shot then places it)
+    if(view?.leap&&attacker&&defender){
+      const spot=defender.pivot.position.x-direction*(bodyHalf(attacker)+bodyHalf(defender));
+      attacker.pivot.position.set(attacker.baseX+(spot-attacker.baseX)*view.leap.reach,view.leap.y,0);
+      attacker.orientation.rotation.z=0;
+    }
     // far crash watch: the attacker stands back on its own mark, on all fours,
     // looking out at the smoke (the camera frames it from its shoulder)
     if(view?.crash&&view.showAttacker&&attacker){
@@ -3659,7 +3732,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     if(!measure){sequence.ct=null;return;}
     let r=sequence.ct?.key===event.key&&sequence.ct.frozen?sequence.ct:null;
     if(!r){
-      const s=ctSolve(attacker,defender,event.move,dir);
+      // (the paid Bear's take has its own striking parts: keyed by its clip)
+      const pc=cinematics.premiumFilm?.(event)?.clip;
+      const s=ctSolve(attacker,defender,pc&&CT?.spec(attacker.id,pc,defender.id)?pc:event.move,dir);
       if(!s){sequence.ct=null;return;}
       r={...s,key:event.key,frozen:Boolean(sequence.contact),applied:ctOn()&&s.ok};
       sequence.ct=r;
@@ -3699,7 +3774,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     actor.ctProbe||={};const k=spec.move;
     if(k in actor.ctProbe)return actor.ctProbe[k];
     let clip=null,t=null;
-    if(actor.id==='bear'){clip=actor.asset?.clips?.[k];const c=cinematics.measuredContact?.('bear',k);
+    if(actor.id==='bear'){clip=actor.asset?.clips?.[k];const c=cinematics.measuredContact?.('bear',k)??cinematics.premiumContact?.('bear',k);
       t=Number.isFinite(c)&&c>0?c/1000:clip?clip.duration*.45:null;}
     else if(actor.id==='moose'){const w=MOOSE_AUTHORED[k];clip=w&&actor.asset?.clips?.[w.clip];
       const c=cinematics.MOOSE_CONTACT?.[k];t=c?c/1000:null;}
@@ -3952,7 +4027,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const ht=sequence&&!sequence.finished&&sequence.solo?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
     const held=(Boolean(ht?.victim)&&sequence.elapsed>=ht.actionLead+ht.pauseAt&&sequence.elapsed<ht.actionLead+ht.contact)||
       // (the POV of the victim holds it the same way)
-      (Boolean(ht?.pov)&&sequence.elapsed>=ht.actionLead+ht.povAt&&sequence.elapsed<ht.actionLead+ht.contact);
+      (Boolean(ht?.pov)&&sequence.elapsed>=ht.actionLead+ht.povAt&&sequence.elapsed<ht.actionLead+(ht.leap?ht.leap.diveAt:ht.contact));
     // a thrown swimmer (no Splay clip of its own) holds ONE stiff pose in the
     // air: its swim clip and S-wave stop (the arcade shark 54.8-57.03 s)
     const thrownL=sequence?.solo&&!sequence.finished?lastSoloView?.launch:null;

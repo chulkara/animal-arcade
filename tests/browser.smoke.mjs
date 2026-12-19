@@ -336,7 +336,8 @@ await run('card-reward-solo-1440x900',{width:1440,height:900},async page=>{
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#painted-stage').waitFor({state:'visible',timeout:45000});
   await page.locator('.painted-hotspots [data-art-action="MY_CARDS"]').click();
-  assert.equal(await page.locator('.ark-unlocked').count(),9);
+  // the reward (or none) survives a reload
+  assert.equal(await page.locator('.ark-unlocked').count(),result.result==='CLEARED'?9:8);
 });
 
 
