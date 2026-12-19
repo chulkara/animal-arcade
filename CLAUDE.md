@@ -1460,5 +1460,6 @@ Flow1–Flow9). Project doc `claude/ui-style-board-20261218.md`.
   raised so the rack is carried proud, a slow nod; 31 f) loaded by `flow-models.js`
   `loadProwl` (scale tracks dropped like the loader), played ×.6 (`GAIT`). Never used in a
   fight. The paid Bear (when its private files are present) prowls on the free walk ×.55 and
-  roars on OK! with roarQuad, faded from the prowl and back; READY holds 2400 ms so the roar
+  roars on OK! with roarQuad (from 30% in, past its head-down gather: ROAR_SKIP), faded from
+  the prowl and back; READY holds 2400 ms so the roar
   reads. Recorded in the helper workspace with the Mac's private files (kept git-ignored).

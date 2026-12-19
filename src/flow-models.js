@@ -30,6 +30,8 @@
   const ELEV=THREE_DEG(26);
   function THREE_DEG(d){return d*Math.PI/180;}
   const ARRIVE_MS=420;
+  // the roar clip opens on a head-down gather: OK! starts it near the open mouth
+  const ROAR_SKIP=.3;
   // prowl speed per animal (the Moose's pack walk rolls its body: it stands in its idle)
   const GAIT=Object.freeze(Object.assign({bear:.55,moose:.6},window.__arkFlowGait||{}));
   // menu-only clips (never used in a fight): the Moose's prowl, keyed by tools/blender/flow_prowl.py
@@ -146,7 +148,7 @@
     const a=view.mixer.clipAction(clip);a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=false;
     // fade from whatever it is doing (the prowl, or its idle) and back to it after
     const back=view.mixer.clipAction(view.base||view.asset.clips.idle);
-    a.crossFadeFrom(back,.25,false).play();view.roar=a;
+    a.crossFadeFrom(back,.2,false).play();a.time=clip.duration*ROAR_SKIP;view.roar=a;
     const done=e=>{if(e.action!==a)return;view.mixer.removeEventListener('finished',done);back.reset().play();a.crossFadeTo(back,.35,false);view.roar=null;};
     view.mixer.addEventListener('finished',done);
   }
