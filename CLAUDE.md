@@ -971,6 +971,13 @@ Studied shot by shot (docs/arcade-shot-log.md "Victim reactions"). `victimReacti
   `ArkPoundRock` from `NoahsArtStage.rockGeometry`, attacker pivot on top with a z-rear; the
   pivot rotation resets when the pound ends. The Moose's and Shark's arts keep the sky ending.
 
+## Arcade audio log (2026-12-18; docs/arcade-audio-log.md)
+Analysis only (no reference audio kept): onset/level/spectrum of every logged event in Brown Bear
+y36Y_Ue2Pr0 vs our cues. Top gaps: no music score/dynamics (arcade bed 5-8 dB under hits, ours a
+-41 dBFS drone); silent white flashes (arcade whooshes start 140-420 ms BEFORE each white); the clash
+boom belongs on the plates meeting, not the reel lock; the victory needs the music drained + one
+sting on the dark cut; FIGHT! and spin close-ups are silent. Our sounds stay our own synthesis.
+
 ## Pacing rules (2026-12-18; user said yes after the bout-pacing measurement, docs/arcade-shot-log.md "Bout pacing")
 The arcade run was 3 / 4 / 8 rounds per bout, Gold arts only by the player (~13% of hits),
 only the boss resurrected. Ours was 5.4 / 4.7 / 4.2 with Gold arts on 29% of hits, both sides.
