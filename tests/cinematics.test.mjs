@@ -800,8 +800,9 @@ test('combo endings: far rocks, the ground erupting, the attacker posing, the re
 test('victim reactions: brace before the blow, stagger, splay in the air, lie on landing, never set alight by a hit',()=>{
  const mk=(id,move,extra={})=>({...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
  const seq=e=>{const t=director.duration(e,3000),out=[];let last;for(let ms=0;ms<t.total;ms+=20){const p=director.victimReaction(e,ms,3000).pose;if(p!==last){out.push(p);last=p;}}return out.filter(Boolean);};
- // Bear Technique (launcher + quake): braced alone, flung up, flung again
- assert.deepEqual(seq(mk('bear','T')),['brace','brace','recoil','splay','splay','brace']);
+ // Bear Technique (launcher + quake): braced alone, flung up, flung again,
+ // braced in the dread, thrown up rigid by the eruption
+ assert.deepEqual(seq(mk('bear','T')),['brace','brace','recoil','splay','splay','brace','splay']);
  // (every film opens on the loser shying after the plates meet: the first 'brace')
  // Bear Special (rush + pose ending): squashed under each blow, cowering
  // between them, then flung (never a stagger: 2026-12-18 reference pass)

@@ -2914,7 +2914,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // ground in the native death clip — read from the live skeleton, so the
     // thud/dust/shake match whatever clip and rig are loaded.
     // the launch: the victim splays (limbs flung wide) while it flies
+    // (not in a quake's dread: it stands braced on the ground there, inside the
+    // launch window; replaying the Splay over the brace stood the Moose on end)
     if(sequence.solo&&timing?.solo&&!sequence.tumbled&&sequence.elapsed>=timing.launchAt&&
+       !(timing.dreadAt!=null&&sequence.elapsed>=timing.dreadAt)&&
        sequence.elapsed<timing.landAt&&(defender?.asset?.clips?.splay||defender?.asset?.clips?.tumble)&&!reduced()){
       sequence.tumbled=true;defender.fly(.1);
     }
@@ -2949,6 +2952,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       sequence.thumpX=defender?.pivot.position.x??0;
       sequence.noDirt=timing.crashAt!=null||timing.ending==='pose';
       if((timing.crashAt!=null||timing.ending==='quake')&&!reduced())window.NoahsAudio?.cue('miracleBoom');
+      if(!reduced())window.NoahsAudio?.cue('thud');
+    }
+    // it lies where it comes down: at the landing, or (quake) in the crater once
+    // the eruption's throw is over - flung up, it holds the rigid Splay
+    if(sequence.solo&&timing?.solo&&sequence.landed&&!sequence.lain&&
+       (timing.ending!=='quake'||sequence.elapsed>=timing.landAt+(cinematics.QUAKE_MS?.throw??0))){
+      sequence.lain=true;
       if(defender){
         // Body-first: a survivor lands lying and flinches on the ground (the
         // pack's own Hit_Lying), a knockout straight into the death pose.
@@ -2964,7 +2974,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
           if(defender.current){const d=defender.current.getClip().duration;defender.current.time=Math.max(0,d-.04);}
         }
       }
-      if(!reduced())window.NoahsAudio?.cue('thud');
+      // (the landing's own thud played above; the crater gets one when it comes down)
+      if(timing.ending==='quake'&&!reduced())window.NoahsAudio?.cue('thud');
     }
     if(!sequence.solo&&event.knockout&&sequence.pelvisStand&&sequence.thumpAt==null&&defender){
       const pelvis=defender.joint.get('RigPelvis');
@@ -3205,6 +3216,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // bone (+ snout/antler margin) stops at the victim's nearest bone
       // (+ its margin), so heads and antlers never sink into each other.
       const sa=cinematics.SOLO_SCALE?.[attacker.id]||1,sd=cinematics.SOLO_SCALE?.[defender.id]||1;
+      // ── contact gap fix ── the victim first, ABSOLUTE from the film clock: its
+      // mark + the blow's shove + the rake's push (soloView `driven`), the same
+      // spot the combo's first beat starts from (comboView `base`), so it never
+      // jumps into the knock-up. Set before the attacker is placed against it;
+      // the defender reset at the end of applyBlocking leaves it alone now.
+      defender.pivot.position.x=defender.baseX+direction*(view.driven||0)*sd;
+      // ── end contact gap fix ──
       attacker.pivot.position.x=defender.pivot.position.x-direction*(bodyHalf(attacker)+bodyHalf(defender));
       attacker.pivot.position.z=0;
       // ── authored contact targets ── (fix) measure from THIS frame's pivot: the
@@ -3231,17 +3249,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // the victim snaps into a flinch: nose-up about its hind feet, shoved back
       // entering the victim shot: it closes the last stretch from the lens side
       if(view.enter!=null&&view.enter<1){const u=1-view.enter;attacker.pivot.position.x-=direction*(1.4*sa)*u*u;}
+      // (bone-level flinch only: the pivot's nose-up tilt + shove that used to be
+      // here were always undone by the defender reset, never rendered; the shove
+      // and the rake's push are the absolute `driven` placement above, and the
+      // attacker, placed against the victim, keeps on it as it is driven back)
       const fl=view.flinch||0;defender.flinchLevel=fl;
-      if(fl>0){
-        const facingD=-direction,hind=new THREE.Vector3(-facingD*bodyHalf(defender)*.8,0,0);
-        defender.pivot.updateMatrixWorld(true);const b0=defender.pivot.localToWorld(hind.clone());
-        defender.pivot.rotateOnAxis(new THREE.Vector3(0,0,1),facingD*.2*fl);
-        defender.pivot.updateMatrixWorld(true);const b1=defender.pivot.localToWorld(hind.clone());
-        defender.pivot.position.add(b0.sub(b1));defender.pivot.position.x+=direction*.22*sd*fl;
-        // raked back across the ground through the beat; the attacker keeps on it
-        const pb=(view.push||0)*(cinematics.PUSH_BACK||0)*sd;
-        defender.pivot.position.x+=direction*pb;attacker.pivot.position.x+=direction*pb;
-      }
       // ── authored contact targets ── (keeps its solved spot on the victim instead of the blind push)
       if(ctOn()&&sequence.ct?.applied&&sequence.ct.keep!=null)attacker.pivot.position.x=sequence.ct.keep;
       // ── end authored contact targets ──
@@ -3322,7 +3334,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // back from a far crash: off the rocks, upright, on its own line
       if(defender.crashed){defender.pivot.position.z=0;defender.pivot.rotation.set(0,0,0,'XYZ');defender.crashed=false;}}
     if(defender&&sequence.contact){
-      defender.pivot.position.x=defender.baseX+opposite*
+      // (not in a film's contact beat: the victim's `driven` placement above is
+      // the rendered one there; resetting it here undid the push, so the victim
+      // jumped ~0.9 m back at the combo's first frame — the contact gap)
+      if(!view?.contact)defender.pivot.position.x=defender.baseX+opposite*
         (event.knockout?choreo.defenderKnock:choreo.defenderTravel);
       // Native hit and knockout clips remain the primary reaction.
       if(!event.knockout&&defender.id==='bear')
@@ -3786,7 +3801,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     actor.pivot.updateWorldMatrix(true,true);
     const A=ctParts(actor),tips=spec.strike.map(p=>CT.strikeTip(ctWorld(A[p.name]),dir)),i=CT.leadingPart(tips,dir);
     const pv=actor.pivot.getWorldPosition(new THREE.Vector3());
-    const res=i<0?null:{part:spec.strike[i].name,d:{x:tips[i].x-pv.x,y:tips[i].y-pv.y,z:tips[i].z-pv.z}};
+    const res=i<0?null:{part:spec.strike[i].name,d:{x:tips[i].x-pv.x,y:tips[i].y-pv.y,z:tips[i].z-pv.z},
+      // (contact gap fix) the guard parts IN that contact pose too: the step is
+      // guarded against the pose that lands, not the previous blow's last frame
+      core:ctCore(actor,spec.guard).filter((p,j)=>j%2===0).map(p=>({x:p.x-pv.x,y:p.y-pv.y,z:p.z-pv.z}))};
     action.stop();probe.uncacheAction(clip);
     for(const [b,p,q,sc] of saved){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(sc);}
     actor.model.updateMatrixWorld(true);
@@ -3808,12 +3826,19 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         attacker.pivot.updateWorldMatrix(true,true);defender.pivot.updateWorldMatrix(true,true);
         const pv=attacker.pivot.getWorldPosition(new THREE.Vector3());
         const at={x:pv.x+tip.d.x,y:pv.y+tip.d.y,z:pv.z+tip.d.z};
-        const spot=CT.landingSpot(ctWorld(ctParts(defender)[spec.target.name]),at,dir,.12*sd);
-        const r=spot?CT.solve({strike:at,target:spot,dir,sink:spec.sink,scale:sa,
-          limits:{fwd:CT.LIMITS.combo,back:CT.LIMITS.combo,lateral:0}}):null;
-        if(r?.ok){
-          const g=CT.guard({offset:r.offset,attackerCore:ctCore(attacker,spec.guard),victimCore:ctCore(defender),dir,scale:(sa+sd)/2,back:CT.LIMITS.combo});
-          plan.dx=g.offset.x;plan.predicted={gap:r.gapBefore,along:(spot.x-at.x)*dir};
+        // (contact gap fix) guarded with the PREDICTED pose's head/neck/chest: the
+        // current frame is still the last blow's pose (the paid Bear's bite had
+        // its head in the victim's chest, so the old guard always stepped back);
+        // the table's target first, else the first body surface the strike meets
+        const core=tip.core?.length?tip.core.map(o=>({x:pv.x+o.x,y:pv.y+o.y,z:pv.z+o.z})):ctCore(attacker,spec.guard);
+        const D=ctParts(defender);
+        const names=[...new Set([spec.target.name,...(CT.GUARD_PARTS||[]),'shoulder'])].filter(n=>D[n]);
+        const cands=names.map(name=>({name,points:ctWorld(D[name])}));
+        const st=CT.comboStep?.({tip:at,candidates:cands,dir,sink:spec.sink,scale:sa,victimScale:sd,
+          attackerCore:core,victimCore:ctCore(defender),limit:CT.LIMITS.combo});
+        if(st){
+          plan.dx=st.offset.x;plan.surface=st.name;
+          plan.predicted={gap:st.gapBefore,after:st.gapAfter,along:st.along,want:st.want,guarded:st.guarded,surface:st.name};
         }
       }
       sequence.ctPlan=plan;
@@ -3826,7 +3851,13 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const s=plan.spec?ctSolve(attacker,defender,plan.spec.move,dir,plan.spec):null;
       sequence.ctCombo=s?{...s,key,beat}:{key,beat,ok:false};
       (sequence.ctLog||=[]).push({beat,move:plan.spec?.move,aerial:plan.spec?.aerial,part:s?.part,step:+plan.dx.toFixed(3),
-        gap:s?.gapBefore!=null?+s.gapBefore.toFixed(3):null,along:s?.alongBefore!=null?+s.alongBefore.toFixed(3):null});
+        gap:s?.gapBefore!=null?+s.gapBefore.toFixed(3):null,along:s?.alongBefore!=null?+s.alongBefore.toFixed(3):null,
+        predicted:plan.predicted?{along:+plan.predicted.along.toFixed(3),after:+plan.predicted.after.toFixed(3),want:+plan.predicted.want.toFixed(3),
+          guarded:plan.predicted.guarded,surface:plan.predicted.surface}:null,
+        // the strike tip's distance to the nearest victim body surface at the hit (m)
+        touch:s?.tip?(()=>{const D=ctParts(defender);let m=Infinity;
+          for(const n of new Set([plan.spec.target.name,...(CT.GUARD_PARTS||[]),'shoulder']))for(const p of (D[n]?ctWorld(D[n]):[]))
+            m=Math.min(m,Math.hypot(p.x-s.tip.x,p.y-s.tip.y,p.z-s.tip.z));return Number.isFinite(m)?+m.toFixed(3):null;})():null});
     }
     const r=sequence.ctCombo;
     sequence.ctComboPoint=ctOn()&&r.spotLocal&&r.ref?r.ref.localToWorld(r.spotLocal.clone()):null;

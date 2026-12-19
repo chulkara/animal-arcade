@@ -143,6 +143,10 @@ const BOOM_MS=Object.freeze({fly:520,boom:2200,stand:1700});
 // smoke stands BEHIND the attacker in the stand shot); big = fireball scale,
 // turn = the attacker's turn toward the lens in the stand shot (rad)
 const BOOM_AT=Object.freeze({far:6,side:-22,big:1.7,turn:1.25});
+// the 'stand' shot after the blast (2026-12-18 framing pass): camera `side`
+// (×Hc, toward the blast) and `back` in front of the attacker's mark, `y` up,
+// aimed `w` of the way from the attacker out to the blast at height `ty`
+const STAND_CAM=Object.freeze({side:1.8,back:10.5,y:1.05,w:.30,ty:2.5,zoom:1.05});
 const SOLO_STYLE=Object.freeze({
   // victim: ms of the victim alone in a low close shot, braced, just before
   // the blow lands (arcade: Nadare Breaker 89.0-89.47 s, Bengal Tiger Lv.1
@@ -287,6 +291,13 @@ function rigidTurn(u,ms,from){
 // 91.1-92.35, 43.6-44.2 s). dist/low/back in victim heights.
 const FLIGHT_CAM=Object.freeze({dist:13,low:.25,back:3,centre:.9});
 const CRASH_AT=Object.freeze({far:24,side:-5});
+// the over-the-shoulder 'watch' (far crash and quake; 2026-12-18 framing pass):
+// camera `back` behind the attacker along its line to the spot and `side`
+// toward the lens (×H), `y` up; aimed at the spot (`ty` for a far crash, `tyNear`
+// ×Hd for a quake crater) and turned so the attacker's head sits `edge` of the
+// half-width off centre: its head and shoulders at one edge (≤ a third of the
+// width), the rubble and the smoke big in the rest
+const WATCH_CAM=Object.freeze({back:4.2,side:2.6,y:1.9,ty:2.4,tyNear:1.2,edge:.62,zoom:1.05});
 // Inside a Miracle film's launch: the victim blown away in the blast, then
 // the aftermath far above (the flash spreading over the world) → white.
 const MIRACLE_BLAST_MS=1200;
@@ -380,6 +391,18 @@ const PREMIUM_CLIP_MS=Object.freeze({bear:Object.freeze({
 // how high it goes (× its scale) at the POV cut; the dive starts `diveY` above
 // the victim and lands ON it (the contact two-shot).
 const LEAP_MS=Object.freeze({coil:650,rise:900,dive:420,height:13,diveY:5.5,reach:.45,diveFrom:2660});
+// Leap cameras (2026-12-18 framing pass; camera() 'leapUp' / 'leapDive').
+// up: ground camera `back` (+`backUp` at the top) in front of the attacker's
+// mark and `side` (+`sideUp`) toward the lens, aimed `ty` + `tilt`×height, lens
+// widening by `widen` (zoom 1 → 1−widen) as it rises. dive: from `from` → `to`
+// (×Hd) out along (dx,dy,dz) from the blow's spot behind the victim, aimed a
+// fraction `w` from the falling attacker toward that spot, zoom0 → zoom1.
+const LEAP_CAM=Object.freeze({
+  up:Object.freeze({back:10,backUp:9,side:4,sideUp:3.5,y:.3,ty:1.1,tilt:.55,widen:.42}),
+  dive:Object.freeze({from:13,to:8,dx:.72,dy:.12,dz:.69,w:.45,zoom0:.6,zoom1:.9})});
+// where the leaping attacker comes down (runtime: the victim's x less both
+// half body lengths, ~1.55 m a fitted animal)
+function leapSpotX(ax,dx,H,Hd){return dx-Math.sign(dx-ax)*1.55*(H+Hd);}
 // per move: the main strike's clip (played from `from` at `rate`), the showcase's
 // clip, and the combo blows (contacts in each clip's own ms: `upContact` overrides
 // the clip's contact, melee4's SECOND swipe lands the rush's hit2 and its third
@@ -790,6 +813,12 @@ const REACT_MS=Object.freeze({burn:0,smoulder:0});
 const ENGULF_MS=650,ENGULF_BLOWS=Object.freeze(['rush:hit2','rush:final','passes:slam1','passes:slam2']);
 // how far (× the victim's scale) it is driven back across the contact beat
 const PUSH_BACK=.55;
+// the blow's own shove at the contact (× the victim's scale), eased in over
+// SHOVE_MS so the one-shot victim camera never sees a jump. The victim stands
+// at its mark + away·(SHOVE·shove + PUSH_BACK·push)·scale through the contact
+// beat (soloView `driven`), exactly where a combo's first beat picks it up
+// (comboView `base`): no jump into the knock-up (2026-12-18 contact-gap fix).
+const SHOVE=.22,SHOVE_MS=120;
 function victimBlows(timing){
   if(!timing?.solo)return [];
   const out=[];
@@ -844,6 +873,9 @@ function victimReaction(event,elapsed,nativeMs){
   else if(timing.victim&&t>=timing.actionLead+timing.pauseAt&&t<contactAt)pose='brace';
   else if(timing.pov&&t>=timing.actionLead+timing.povAt&&t<contactAt)pose='braceUp';
   else if(timing.ending==='quake'&&t>=timing.dreadAt&&t<timing.landAt)pose='brace';
+  // the eruption throws it up as one rigid body (Splay); it lies in the crater
+  // once it comes down (the runtime's crater landing at landAt + QUAKE_MS.throw)
+  else if(timing.ending==='quake'&&t>=timing.landAt&&t<timing.landAt+QUAKE_MS.throw){pose='splay';air=true;}
   else if(t>=timing.launchAt&&t<timing.landAt){pose='splay';air=true;}
   else if(t>=timing.landAt&&!timing.ending&&!timing.crashAt)pose='down';
   // the flare: each blow sets it burning, dying back over REACT_MS.burn
@@ -1029,6 +1061,9 @@ function soloView(event,elapsed,nativeMs){
   // driven back along the ground while the attacker rakes it (arcade 89.6-90.2 s:
   // about a body length over the beat, never a snap)
   const push=flinch&&timing.victim?ease(clamp((t-contactAt)/Math.max(1,(timing.comboAt??timing.barrageAt??timing.launchAt)-contactAt),0,1)):0;
+  // where the victim stands through the contact beat (× its scale, away from the
+  // attacker): the blow's shove, eased in, plus the rake's push (see SHOVE)
+  const driven=flinch?SHOVE*ease(clamp((t-contactAt)/SHOVE_MS,0,1))+PUSH_BACK*push:0;
   // Super Miracle: a cosmic void replaces the fire backdrop, a golden star
   // falls through the strike onto the victim, and the blow is a cyan X-slash.
   const superM=Boolean(event.superMiracle)&&!timing.miracle;
@@ -1173,7 +1208,7 @@ function soloView(event,elapsed,nativeMs){
   return Object.freeze({active:true,roar,stage,strike:sp.strike,through:Boolean(timing.through),flight,leap,
     showAttacker:!(t>=timing.launchAt&&t<(crashing?timing.watchAt:timing.returnAt)),
     // (the attacker's pre-title shot is the attacker alone: arcade 43.43 s)
-    showDefender:!(t>=(timing.miracleAt||timing.titleIn)-CLASH_MS.intro&&t<(timing.miracleAt||timing.titleIn))&&!(t>=timing.titleIn&&t<contactAt&&leap?.phase!=='dive')&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,ring:contactK,crash,
+    showDefender:!(t>=(timing.miracleAt||timing.titleIn)-CLASH_MS.intro&&t<(timing.miracleAt||timing.titleIn))&&!(t>=timing.titleIn&&t<contactAt&&leap?.phase!=='dive')&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,driven,ring:contactK,crash,
     fireKind:superM?'cosmic':'fire',star,xslash,slam:superM||timing.miracle?1:0,
     // the sky the launch flies under: the phenomenon's own, the cosmic
     // Super Miracle void, or the ordinary red wash
@@ -1238,8 +1273,9 @@ function comboView(event,t,timing,sp,ph,none){
   const away=event.attacker===0?1:-1,Hd=SOLO_SCALE[event.defenderId]||1;
   const L=ph.local,k=ph.k,cut=L<40&&!(timing.victim&&ph.kind==='launcher'&&ph.name==='up')?1-L/40:0;
   const spike=(at,rise,fall)=>L<at?clamp(1-(at-L)/rise,0,1):clamp(1-(L-at)/fall,0,1);
-  // (starts where the contact beat's push left it: PUSH_BACK more after a victim shot)
-  const base=(.22+(timing.victim?PUSH_BACK:0))*Hd,side=-Math.PI/2;
+  // (starts where the contact beat left it, soloView `driven` at push 1: the
+  // shove, plus PUSH_BACK after a victim shot; the runtime renders that push now)
+  const base=(SHOVE+(timing.victim?PUSH_BACK:0))*Hd,side=-Math.PI/2;
   const blowFx=(at,size)=>{const a=L-at;return {
     flash:Math.max(cut*.6,spike(at+8,8,40+30*size)),
     shake:a>=0&&a<260+80*size?size*Math.sin(a*.19)*Math.exp(-a/(110+30*size)):0,
@@ -1598,23 +1634,37 @@ function camera(event,elapsed,nativeMs){
         const p=ease(clamp((c.age||0)/BOOM_MS.boom,0,1));
         x=sx-away*7.5;y=2.4;z=sz+(26-1.5*p);targetX=sx;targetY=2.6+.8*p;targetZ=sz;
       }else{
-        const p=ease(clamp(c.watch||0,0,1));
-        // (the Moose's rack needs more room: it stood cropped at the frame's edge)
-        x=attackerX+away*.9*Hc;y=1.0*H;z=(7.0-.5*p)*Hc;targetX=attackerX+away*1.3*Hc;targetY=(1.75+.1*p)*H;targetZ=-3;
+        // (2026-12-18 framing pass, arcade Lv.2 far crash) the attacker at the
+        // frame's edge, turned to the lens, at most a third of the width; the
+        // explosion's smoke big in the rest of the frame. Further back and aimed
+        // a third of the way out to the blast (it stood in the middle with the
+        // smoke cut by the edge). (Hc: the Moose's rack needs more room.)
+        const p=ease(clamp(c.watch||0,0,1)),w=STAND_CAM.w;
+        x=attackerX+away*STAND_CAM.side*Hc;y=STAND_CAM.y*H;z=(STAND_CAM.back-.6*p)*Hc;
+        targetX=attackerX+(sx-attackerX)*w;targetY=(STAND_CAM.ty+.2*p)*H;targetZ=sz*w;
       }
-      zoom=1.0;
+      zoom=beat.shot==='stand'?STAND_CAM.zoom:1.0;
     }else if(beat.shot==='leapCoil'){
       // the premium leap: low 3/4 front as it coils and springs
       x=attackerX+facing*5.6*Hc;y=.55*H;z=2.6*Hc;targetX=attackerX+facing*.3*Hc;targetY=1.0*H;zoom=1.0;
     }else if(beat.shot==='leapUp'){
       // from the ground in front of it, the lens tilting up after it as it goes
       // up into the sky and gets small (arcade panda 15.5-17 s)
-      const lp=view.leap||{y:0,reach:0},away=event.attacker===0?1:-1,ax=attackerX+away*lp.reach*Math.abs(defenderX-attackerX)*.8;
-      x=attackerX+facing*7.2*Hc;y=.35*H;z=3.0*Hc;targetX=ax;targetY=1.0*H+.95*lp.y;zoom=1.0;
+      // (2026-12-18 framing pass) the camera stays low and cranes back while the
+      // lens widens, so the animal shrinks fast to ~12% of the frame height high
+      // in the sky, the horizon just under the frame (it stayed ~35% tall)
+      const lp=view.leap||{y:0,reach:0},C=LEAP_CAM.up,u=clamp(lp.y/((T.leap?.height||13)*H),0,1);
+      const ax=attackerX+(leapSpotX(attackerX,defenderX,H,Hd)-attackerX)*lp.reach;
+      x=attackerX+facing*(C.back+C.backUp*u)*Hc;y=C.y*H;z=(C.side+C.sideUp*u)*Hc;
+      targetX=ax;targetY=C.ty*H+C.tilt*lp.y;zoom=1-C.widen*u;
     }else if(beat.shot==='leapDive'){
-      // low behind the victim looking up: the attacker drops out of the sky onto it
-      const lp=view.leap||{y:0,k:1},away=event.attacker===0?1:-1;
-      x=defenderX+away*3.6*Hd;y=.45*Hd;z=3.4*Hd;targetX=defenderX-away*1.2*Hd;targetY=(1.0*Hd+.55*lp.y);zoom=1.0;
+      // low behind the victim looking up: the attacker drops out of the sky onto
+      // it, small at first and growing as the lens rushes in toward the blow
+      const lp=view.leap||{y:0,k:1,reach:1},away=event.attacker===0?1:-1,C=LEAP_CAM.dive,p=ease(clamp(lp.k??1,0,1));
+      const cx=defenderX-away*1.2*Hd,cy=1.0*Hd,r=(C.from+(C.to-C.from)*p)*Hd;
+      const bx=attackerX+(leapSpotX(attackerX,defenderX,H,Hd)-attackerX)*(lp.reach??1),by=(lp.y||0)+1.2*H;
+      x=cx+away*r*C.dx;y=cy+r*C.dy;z=r*C.dz;
+      targetX=bx+(cx-bx)*C.w;targetY=by+(cy-by)*C.w;zoom=C.zoom0+(C.zoom1-C.zoom0)*p;
     }else if(beat.shot==='soloRise'){
       // Head-on and low: the attacker crouched and coiled, filling the frame.
       x=attackerX+facing*(charge?7.4:6.0)*Hc;y=.8*H;z=1.4*Hc;
@@ -1748,9 +1798,19 @@ function camera(event,elapsed,nativeMs){
       if(beat.shot==='crash'){
         x=defenderX-away*3;y=1.7;z=9.5;targetX=ox;targetY=1.6;targetZ=oz;zoom=1.55;
       }else{
-        // the attacker fills a third of the frame, seen from behind its shoulder
-        const p=ease(clamp(view.crash?.watch||0,0,1));
-        x=attackerX-away*(4.6-.3*p)*H;y=2.1*H;z=1.5*H;targetX=ox;targetY=1.1+.3*p;targetZ=oz;zoom=1.15;
+        // over its shoulder from behind and to the lens side: its head and
+        // shoulders at the frame's edge (≤ a third of the width), the rubble and
+        // the smoke big past it (WATCH_CAM; its back filled half the frame)
+        const p=ease(clamp(view.crash?.watch||0,0,1)),C=WATCH_CAM;
+        const lx=ox-attackerX,lz=oz,L=Math.hypot(lx,lz)||1,ux=lx/L,uz=lz/L;
+        const nx=ux>0?-uz:uz,nz=Math.abs(ux),b=(C.back-.3*p)*H;
+        x=attackerX-ux*b+nx*C.side*H;z=-uz*b+nz*C.side*H;y=C.y*H;
+        // aimed so its head sits `edge` of the half-width off centre, turned
+        // from the head toward the spot (16:10 lens, film fov 28°)
+        const D=Math.hypot(ox-x,oz-z),far=(view.crash?.far??CRASH_AT.far)>4;
+        const th=Math.atan2(-z,attackerX+facing*1.2*H-x),ts=Math.atan2(oz-z,ox-x);
+        const aim=th+(Math.sign(Math.sin(ts-th))||1)*Math.atan(C.edge*.399/C.zoom);
+        targetX=x+D*Math.cos(aim);targetZ=z+D*Math.sin(aim);targetY=(far?C.ty:C.tyNear*Hd)+.3*p;zoom=C.zoom;
       }
     }else if(beat.shot==='dread'){
       // head-on and low on the victim alone, pulling back slowly as it looks
@@ -2024,5 +2084,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn,POV_MS,BOOM_MS,BOOM_AT,povWindow,povCamera,PREMIUM_CLIP_MS,PREMIUM_FILMS,LEAP_MS,setPremium,premiumFilm,premiumContact,premiumStrike});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,SHOVE,SHOVE_MS,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn,POV_MS,BOOM_MS,BOOM_AT,povWindow,povCamera,PREMIUM_CLIP_MS,PREMIUM_FILMS,LEAP_MS,setPremium,premiumFilm,premiumContact,premiumStrike});
 });

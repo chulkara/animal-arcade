@@ -283,6 +283,29 @@ function backOff({attackerCore,victimCore,dir=1,scale=1,separation=SEPARATION,ba
   for(let i=0;i<steps;i++){const mid=(lo+hi)/2;if(at(mid)<=allow+1e-6)hi=mid;else lo=mid;}
   return hi;
 }
+// A combo's ground blow (2026-12-18 contact-gap fix): the step for the
+// PREDICTED contact pose (tip + guard points of the pose that lands). The
+// table's target comes first; if the body-separation guard leaves the strike
+// clearly short of it (a paw raking low under the Moose's head can't reach its
+// shoulder without the Bear's head going through the Moose's), the first body
+// surface the strike meets instead (head / neck / chest...) is used when that
+// lands clearly closer. candidates: [{name, points}], table target first.
+// Returns {name, spot, offset, gapBefore, gapAfter, along, want, guarded} or null.
+function comboStep({tip,candidates,dir=1,sink=0,scale=1,victimScale=1,attackerCore,victimCore,limit=LIMITS.combo}={}){
+  if(!fin(tip))return null;
+  let best=null;
+  for(const c of candidates||[]){
+    const spot=landingSpot(c.points,tip,dir,.12*victimScale);if(!spot)continue;
+    const r=solve({strike:tip,target:spot,dir,sink,scale,limits:{fwd:limit,back:limit,lateral:0}});
+    if(!r.ok)continue;
+    const g=guard({offset:r.offset,attackerCore,victimCore,dir,scale:(scale+victimScale)/2,back:limit*scale/((scale+victimScale)/2)});
+    const moved={x:tip.x+g.offset.x,y:tip.y+g.offset.y,z:tip.z+g.offset.z};
+    const res={name:c.name,spot,offset:g.offset,gapBefore:r.gapBefore,gapAfter:len(sub(spot,moved)),
+      along:(spot.x-tip.x)*dir,want:r.offset.x*dir,guarded:g.limited};
+    if(!best||res.gapAfter<best.gapAfter-.1*victimScale)best=res;
+  }
+  return best?Object.freeze(best):null;
+}
 // One call: choose the strike tip (leading part), the landing spot, solve, guard.
 // parts: [{name, points:[...]}] for the strike candidates; targetPoints: the
 // victim part's surface points; cores: {attacker:[...], victim:[...]}.
@@ -303,5 +326,5 @@ function place({parts,targetPoints,dir,sink=0,scale=1,victimScale=1,cores,limits
 }
 
 return Object.freeze({PARTS,CORE,GUARD_PARTS,TABLE,COMBO_BLOWS,LIMITS,SEPARATION,BAND,MOVES,penetration,backOff,
-  spec,comboSpec,strikeTip,landingSpot,leadingPart,minDistance,solve,guard,place});
+  spec,comboSpec,strikeTip,landingSpot,leadingPart,minDistance,solve,guard,place,comboStep});
 });

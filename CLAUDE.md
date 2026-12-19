@@ -1121,7 +1121,7 @@ bone happened to be. `src/contact-targets-core.js` (`NoahsContactTargets`, pure,
   P 0.95 → 0.58, S 0.78 → 0.34. Remaining distance is mostly height (a paw high above a neck can't
   be fixed by sliding on the ground). Combo knock-ups still show air (the victim jumps 0.9 m back at
   the combo start: `comboView`'s base drift assumes the contact push moved it, the defender reset
-  undid that).
+  undid that). FIXED 2026-12-19, see "Swarm fixes" below.
 
 - RIGID VICTIMS (2026-12-18; user: "the flailing and discombobulation is abysmal"; refs
   b3bxmwXJmkw, OOwmlvMGHi4, pbzFslAMQBY, docs/arcade-shot-log.md "victims never flail"):
@@ -1197,6 +1197,24 @@ there, `event.premium===false` opts out. Without it every free timing is unchang
 the runtime falls back to 'brace' without the clip. POV key light: during the pov the focus
 light moves to the victim (lens side, 2.6 up, warm white, 22 cd, no range limit) so the
 face and antlers read from above; the Moose's back stays its own dark coat.
+
+## Swarm fixes (2026-12-19): framing, quake dread, contact gap
+- FRAMING (cinematics `camera()`): 'stand' `STAND_CAM` (attacker at its frame edge ~1/6 wide,
+  the blast's smoke centre-right), 'watch' `WATCH_CAM` (behind the attacker on its line to the
+  crash, head .62 of the half-width off centre, both slots), leap `LEAP_CAM.up` (low crane-back +
+  zoom .58: the Bear shrinks to ~13% of the frame in the sky) and `LEAP_CAM.dive` (push-in from the
+  blow's spot, grows ~2x onto the victim); `leapSpotX()`. Tests: tests/framing.test.mjs.
+- QUAKE DREAD: the dread sits inside the launch window and the launch block re-played Splay every
+  frame (the "upright" Moose was its rigid flight pose standing on the ground). The launch-splay
+  block skips the dread; the lie-down pose waits until `landAt+QUAKE_MS.throw` on a quake;
+  victimReaction gives 'splay' through the throw. Tests: tests/quake-dread.test.mjs.
+- CONTACT GAP: the defender reset overwrote the contact push every frame and the combo started from
+  `.22+PUSH_BACK`: a 0.9 m jump. `soloView().driven` = `SHOVE`·ease over `SHOVE_MS` + PUSH_BACK·push;
+  the contact branch places the victim absolutely from it, the reset skips x during the contact.
+  `ctComboBlow` guards with the PREDICTED contact pose, `CT.comboStep` falls back to the first body
+  surface the strike meets. Victim x across the contact→combo cut: 0–4 mm. Paid Bear G knock-up
+  (`swingClaws`) still lands ~0.7 m off (paw low and to the side): retime its combo contact or the
+  take to close it. Tests: tests/contact-gap.test.mjs.
 
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
