@@ -121,13 +121,16 @@ def brace_pose(id):
         else:
             # low: belly near the ground, legs bent and set wide, chest and head low,
             # the eyes turned UP at what is coming
-            move_arm(arm,'RigPelvis',(0,-24,-6))
-            rot_arm(arm,'RigSpine1',X,-3); rot_arm(arm,'RigChest',X,13)
+            # (2026-12-19: a braced WIDE stand - legs set wide and fairly straight, body a little
+            # low, head low and level at the threat; the arcade black bear waiting for the blow,
+            # lDg1uRG3rrM 161.5-165.2 s. The half squat on bent legs read as sitting down.)
+            move_arm(arm,'RigPelvis',(0,-13,-5))
+            rot_arm(arm,'RigSpine1',X,-2); rot_arm(arm,'RigChest',X,9)
             breath(arm,1.0*br)
-            bow(arm,R,7)
-            neck_head(arm,R,22,-34-12*look)
+            bow(arm,R,5)
+            neck_head(arm,R,20,-26-10*look)
             ears(arm,R,-44)
-            for k in ('LF','RF'): goals[k]=V((g[k].x,g[k].y,g[k].z+4))
+            for k in g: goals[k]=V((g[k].x*1.45,g[k].y,g[k].z+(6 if k[1]=='F' else -3)))
         plant(arm,R,goals)
     return fn
 
@@ -165,21 +168,27 @@ MOOSE_UP=tuple(float(v) for v in os.environ.get('MOOSE_UP','-32,-18').split(',')
 
 # ---------------------------------------------------------------- RECOIL (19 f; frame 1 = the full squash)
 def recoil_pose(id):
+    # 2026-12-19 (docs/arcade-shot-log.md "Reaction pass 2026-12-19"): no arcade victim ducks its
+    # face to the dirt under a blow. The blow JOLTS it up and back as one stiff body - front end
+    # thrown up off its forefeet, legs gathered, head thrown up and aside (the black bear popped
+    # off the ground lDg1uRG3rrM 165.35-165.5 s, the ray bounced by each bison pyfDUI6MCqE
+    # 27.0-28.4 s) - and it comes down leaning AWAY, head turned aside, braced wide (the elephant
+    # under the tiger, TiedAK 23.4-24.1 s). Frame 1 = the full jolt (the hit-stop holds it);
+    # forefeet are back on the ground by frame 12; held from frame 14.
     def fn(arm,R,g,f,n):
-        # squashed low under the blow (frames 1-4), settling over ~.4 s into a compact crouch, held
-        k=env(f,[(1,1),(4,1),(14,.78),(19,.78)])
-        if id=='moose':
-            move_arm(arm,'RigPelvis',(0,-30*k,-5*k))
-            rot_arm(arm,'RigChest',X,8*k)
-            bow(arm,R,10*k)
-            neck_head(arm,R,34*k,16*k,yaw=-22*k,roll=8*k)
-        else:
-            move_arm(arm,'RigPelvis',(0,-36*k,-5*k))
-            rot_arm(arm,'RigChest',X,12*k)
-            bow(arm,R,12*k)
-            neck_head(arm,R,34*k,18*k,yaw=-26*k,roll=10*k)
-        ears(arm,R,-45)
-        plant(arm,R,g)
+        k=env(f,[(1,1),(4,1),(14,.42),(19,.42)])      # body pitch / lean away
+        up=env(f,[(1,1),(4,1),(12,0),(19,0)])         # forefeet off the ground
+        M=id=='moose'
+        move_arm(arm,'RigPelvis',(0,-(5 if M else 7)*k,-(9 if M else 8)*k))
+        pitch_body(arm,-(15 if M else 17)*k,hip_mid(arm))
+        bow(arm,R,(4 if M else 8)*(1-up))
+        neck_head(arm,R,-(16 if M else 14)*k,-(6 if M else 12)*k,yaw=-(26 if M else 30)*k,roll=(7 if M else 9)*k)
+        jaw(arm,R,.6*k); ears(arm,R,-45)
+        goals=dict(g)
+        lift=(34 if M else 24)*up
+        for i,kf in enumerate(('LF','RF')):
+            goals[kf]=V((g[kf].x,g[kf].y+lift*(1 if i==0 else .7),g[kf].z-(4 if M else 3)*up+(6 if i==0 else 0)*(1-up)))
+        plant(arm,R,goals)
     return fn
 
 # ---------------------------------------------------------------- STAGGER (36 f, held): flinch-cower turned away
@@ -204,33 +213,29 @@ def stagger_pose(id):
 
 # ---------------------------------------------------------------- SPLAY (2 s loop, 61 f): ONE rigid pose in flight
 # Keyed in the body's own frame; the runtime rolls the whole body (belly up / onto its side).
+# foot goals of the hang pose: (up, forward) from the standing foot, armature units (cm)
+HANG={'moose':{'LF':(14,36),'RF':(7,14),'LB':(9,-24),'RB':(16,-44)},
+      'bear':{'LF':(11,26),'RF':(5,10),'LB':(6,-16),'RB':(11,-30)}}
 def splay_pose(id):
+    # 2026-12-19 (docs/arcade-shot-log.md "Reaction pass 2026-12-19"): a thrown arcade quadruped is
+    # its STANDING shape picked up off the ground - legs hanging stiff under the body with only a
+    # slight bend, one pair a little ahead of the other, head up and back, mouth open (the black
+    # bear lifted by the pillar lDg1uRG3rrM 165.35-166.05 s, the bison pyfDUI6MCqE 430.8-431.5 s
+    # and 58.4-59.2 s). The folded / dead-bug poses read as a bundle of limbs from below.
     def fn(arm,R,g,f,n):
-        br=math.sin(TAU*n)                          # at most a ~1.5 deg breath
+        br=math.sin(TAU*n)                          # at most a ~1 deg breath
         if id=='moose':
-            # a thrown deer: legs folded in at the knees and tucked to the belly, neck arched back, rack back
-            rot_arm(arm,'RigSpine1',X,-5); rot_arm(arm,'RigChest',X,-6)
-            breath(arm,1.2*br)
-            neck_head(arm,R,-22,-4); jaw(arm,R,.6); ears(arm,R,-45)
-            for s,b in zip((1,-1),R['up']): rot_arm(arm,b,X,-30); rot_arm(arm,b,Z,s*6)
-            for b in R['mid']: rot_arm(arm,b,X,-15)
-            for b in R['low']: rot_arm(arm,b,X,120)
-            for s,b in zip((1,-1),R['thigh']): rot_arm(arm,b,X,-68); rot_arm(arm,b,Z,s*6)
-            for b in R['shin']: rot_arm(arm,b,X,72)
-            for b in R['cannon']: rot_arm(arm,b,X,-72)
+            rot_arm(arm,'RigSpine1',X,-3); rot_arm(arm,'RigChest',X,-4)
+            breath(arm,.8*br)
+            neck_head(arm,R,-20,-8); jaw(arm,R,.7); ears(arm,R,-45)
+            # legs hang under it: forefeet a little forward and drawn up, hind feet trailing (IK)
+            plant(arm,R,{k:V((g[k].x,g[k].y+dy,g[k].z+dz)) for k,(dy,dz) in HANG['moose'].items()})
             if has(arm,'RigTail1'): rot_arm(arm,'RigTail1',X,-20)
         else:
-            # belly up: spine arched, all four legs raised to the sky and bent at elbow and knee
-            # (paws above the body, not out to the sides), head thrown back, jaw a little open
-            rot_arm(arm,'RigSpine1',X,-7); rot_arm(arm,'RigChest',X,-9)
-            breath(arm,1.5*br)
-            neck_head(arm,R,-18,-18); jaw(arm,R,.45); ears(arm,R,-40)
-            for s,b in zip((1,-1),R['up']): rot_arm(arm,b,X,-30); rot_arm(arm,b,Z,s*10)
-            for b in R['low']: rot_arm(arm,b,X,100)
-            for s,leg in zip((1,-1),('LF','RF')): rot_arm(arm,'Rig%sLegAnkle'%leg,X,35)
-            for s,b in zip((1,-1),R['thigh']): rot_arm(arm,b,X,-60); rot_arm(arm,b,Z,s*10)
-            for b in R['shin']: rot_arm(arm,b,X,80)
-            for leg in ('LB','RB'): rot_arm(arm,'Rig%sLegAnkle'%leg,X,25)
+            rot_arm(arm,'RigSpine1',X,-4); rot_arm(arm,'RigChest',X,-5)
+            breath(arm,1.0*br)
+            neck_head(arm,R,-14,-14); jaw(arm,R,.55); ears(arm,R,-40)
+            plant(arm,R,{k:V((g[k].x,g[k].y+dy,g[k].z+dz)) for k,(dy,dz) in HANG['bear'].items()})
             if has(arm,'RigTail1'): rot_arm(arm,'RigTail1',X,-20)
     return fn
 

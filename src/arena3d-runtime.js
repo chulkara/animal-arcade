@@ -469,13 +469,16 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       const g=Math.max(0,Math.min(1,gold));
       for(const m of actor.tintMats){
         m.color.copy(m.userData.baseColor);
-        if(level>0.001)m.color.multiply(new THREE.Color(1,1-.08*level,1-.18*level));
+        // (the shark's combat aura is cool white-blue light, as the arcade
+        // shark's: the fire-orange rim turned its pale belly goldfish orange)
+        if(level>0.001)m.color.multiply(swim?new THREE.Color(1-.05*level,1-.01*level,1):new THREE.Color(1,1-.08*level,1-.18*level));
         // Gold Change: the coat turns burnished gold (lifted, then tinted)
         // keep the fur's own light/dark (texture × colour), just pushed to gold
         if(g>0.001)m.color.lerp(new THREE.Color(1.0,.74,.32),g*.62);
         // rim hue: fire orange → gold (a Gold Change, or a hit streak's golden rim)
         const rg=Math.max(0,Math.min(1,rim));
-        m.userData.arkAuraColor?.value.setRGB(1.0,.40+.42*rg,.04+.30*rg);
+        if(swim)m.userData.arkAuraColor?.value.setRGB(.42+.58*rg,.68+.14*rg,.9-.56*rg);
+        else m.userData.arkAuraColor?.value.setRGB(1.0,.40+.42*rg,.04+.30*rg);
         // burnished-metal read: gold specular highlights + a faint gold glow
         // (Phong from FBX; PBR metalness would go black with no env map)
         if(m.specular){
@@ -2283,7 +2286,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const target=off?0:beat.beat==='FOCUS'?
       ({G:1.85,T:2.20,P:3.45,S:3.90}[event.move]||2.5):
       beat.solo&&(beat.beat==='TITLE'||beat.beat==='ATTACK')?2.4:
-      beat.beat==='VICTORY'?1.1:0;
+      beat.beat==='VICTORY'?1.1:
+      // (the shark's stand shot: its dark back faces the lens, key its face)
+      beat.shot==='stand'&&atk?.swim?2.2:0;
     const colors={G:0xe0c19b,T:0x9ff0d1,P:0xffaa70,S:0xffd680};
     const fit=layout?.scale?.x||1;
     // POV (2026-12-18): from high above the victim's face, turned up at the lens, sat in
@@ -2302,7 +2307,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       return;
     }
     if(focusLight.distance!==5.5){focusLight.distance=5.5;focusLight.intensity=0;}
-    focusLight.color.setHex(colors[event.move]||0xffbb72);
+    // (the shark is lit cool white: the warm keys turned its pale skin orange)
+    focusLight.color.setHex(atk?.swim?0xd6e8ff:(colors[event.move]||0xffbb72));
     focusLight.intensity+=(target-focusLight.intensity)*.14;
     const actor=atk;
     focusLight.position.set((actor?.pivot.position.x??0)*fit,2.05*fit,1.0);
@@ -2792,6 +2798,14 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
           attacker.current.timeScale=clip.duration/(timing.showcase/1000+(own?.15:key==='roar'?.1:.35));}
         if(!window.NoahsForestfall?.getStatus?.().playing)window.NoahsAudio?.cue(attacker.id==='moose'?'mooseBellow':'bearHowl');
       }
+    }
+    // A charger's rush at the lens (cinematics SOLO `rush`, arcade bison
+    // pyfDUI6MCqE 18.5-19.0 s): through the coil it gallops in place at the
+    // lens (its run clip) while the camera closes on its face. (The Shark
+    // hovers and gapes through its own.)
+    if(timing?.rush&&!sequence.rushed&&sequence.elapsed>=timing.titleEnd&&sequence.elapsed<lead&&attacker&&!attacker.swim&&
+       attacker.asset?.clips?.run&&!reduced()){
+      sequence.rushed=true;attacker.native('run',.1);
     }
     if(!sequence.attackStarted&&sequence.elapsed>=lead){
       sequence.attackStarted=true;
@@ -3490,9 +3504,26 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     flightSun.name='ArkFlightSun';flightSun.visible=false;flightSun.renderOrder=-1;scene.add(flightSun);
     return flightSun;
   }
+  // ── victim silhouette in the flight shot ── the sky shot holds only the sky
+  // and the thrown victim; seen from below against the sun the arcade's victim
+  // is a DARK shape (pyfDUI6MCqE 54.6-55.6 s, lDg1uRG3rrM 139-139.9 s). Ours
+  // was lit from below by the hemisphere's ground bounce: the Moose's pale
+  // belly and legs washed to cream. The three arena lights are dimmed with
+  // the flight level and put back when it ends (`window.__arkFlightDim` 0..1).
+  let flightDimOn=false;
+  function flightDim(k){
+    if(!hemiLight||!sunLight||!fillLight)return;
+    if(k<=0&&!flightDimOn)return;
+    const L=forestRoot?.userData?.light||{},h=L.hemi||lightBase?.hemi,su=L.sun||lightBase?.sun,f=L.fill||lightBase?.fill;
+    if(!h||!su||!f)return;
+    const D=Number.isFinite(window.__arkFlightDim)?window.__arkFlightDim:.5,m=1-D*Math.max(0,Math.min(1,k));
+    hemiLight.intensity=h[2]*m;sunLight.intensity=su[1]*m;fillLight.intensity=f[1]*m;
+    flightDimOn=k>0;
+  }
   function paintFlightSun(event){
     const k=reduced()||window.__arkNoFlightSun?0:(lastSoloView?.flight||0);
     const d=k>0&&event?actors[event.defender]:null;
+    flightDim(d&&filmCamera?k:0);
     if(!d||!filmCamera){if(flightSun)flightSun.visible=false;return;}
     const sun=ensureFlightSun();if(!sun)return;
     const c=d.joint?.get('RigSpine2')||d.joint?.get('RigChest');
@@ -3918,6 +3949,20 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const toCam=filmCamera.position.clone().sub(h).normalize();
     const dir=fwd.multiplyScalar(.75).add(toCam.multiplyScalar(.25)).normalize();
     // a touch below the head looking up into the face (roaring at the lens)
+    // (a swimmer's rush at the lens, cinematics RUSH_CAM: dead ahead of its
+    // snout and close enough that the open mouth fills the frame; the curve is
+    // the film's own - it accelerates into the cut)
+    const rush=sequence?.solo&&cinematics.duration?.(event,nativeLength(event))?.rush&&cinematics.RUSH_CAM;
+    if(rush){
+      // (its HEAD, also for the Tail Lash whose strike bone is the tail)
+      const hb=actor.joint?.get('RigHead')||head,hw=hb.getWorldPosition(new THREE.Vector3());
+      const jaw=actor.joint?.get('RigJaw'),hp=jaw?jaw.getWorldPosition(new THREE.Vector3()).lerp(hw,.5):hw;
+      const ahead=new THREE.Vector3(actor.slot===0?1:-1,.02,.05).normalize();
+      const stop=hp.clone().addScaledVector(ahead,(rush.ends?.[actor.id]??rush.end)*scale);
+      filmCamera.position.lerp(stop,u);
+      filmCamera.lookAt(cameraLook.clone().lerp(hp,Math.min(1,u*1.6)));
+      return;
+    }
     const end=h.clone().addScaledVector(dir,2.7*scale);end.y-=.04*scale;
     const e=u*u*(3-2*u);
     filmCamera.position.lerp(end,e);

@@ -48,18 +48,23 @@ const MOVES=Object.freeze({
  // and, past the top, brings its TAIL DOWN onto it on the contact; a
  // second, smaller slam, then it curls round level again. Pitch ends at a
  // full turn (2π = level).
- Technique:Object.freeze({label:'Tail lash',clip:'swimFast',contact:700,frames:Object.freeze([
+ Technique:Object.freeze({label:'Tail lash',clip:'swimFast',contact:1300,frames:Object.freeze([
+  // (2026-12-19, arcade tail move 183.0-185.4 s) a long LOW charge across the
+  // ground first - three hard tail beats, the body driving at the victim -
+  // then the back flip up and over it and the tail down on the contact
   key(0),
-  key(140,{travel:-.12,lift:.05,pitch:.06,bend:.30,tail:-.30,clipTime:.14}),
-  key(260,{travel:.28,lift:-.28,pitch:-.14,bend:-.22,tail:.40,clipTime:.34}),
-  key(400,{travel:.55,lift:.78,pitch:1.00,bend:.28,tail:-.35,clipTime:.52}),
-  key(500,{travel:.78,lift:1.30,pitch:3.05,bend:.40,tail:-.20,clipTime:.68}),
-  key(600,{travel:.95,lift:1.42,pitch:5.10,bend:.25,tail:.20,clipTime:.84}),
-  key(700,{travel:1.05,lift:.85,pitch:7.15,bend:-.35,tail:.85,clipTime:1.00}),
-  key(770,{travel:1.07,lift:.72,pitch:7.40,bend:-.20,tail:.35,clipTime:1.08}),
-  key(870,{travel:1.00,lift:.85,pitch:6.95,bend:.30,tail:-.45,clipTime:1.20}),
-  key(960,{travel:.95,lift:.78,pitch:7.30,bend:-.30,tail:.60,clipTime:1.30}),
-  key(1300,{pitch:TAU,clipTime:1.56})
+  key(200,{travel:-.15,lift:.05,pitch:.06,bend:.30,tail:-.30,clipTime:.12}),
+  key(420,{travel:.55,lift:-.22,pitch:-.10,bend:-.30,tail:.42,clipTime:.28}),
+  key(640,{travel:1.30,lift:-.28,pitch:-.12,bend:.30,tail:-.42,clipTime:.44}),
+  key(860,{travel:2.20,lift:-.26,pitch:-.14,bend:-.24,tail:.42,clipTime:.60}),
+  key(1000,{travel:2.95,lift:1.00,pitch:1.00,bend:.28,tail:-.35,clipTime:.74}),
+  key(1100,{travel:3.55,lift:1.42,pitch:3.05,bend:.40,tail:-.20,clipTime:.88}),
+  key(1200,{travel:4.05,lift:1.56,pitch:5.10,bend:.25,tail:.20,clipTime:1.02}),
+  key(1300,{travel:4.45,lift:.85,pitch:7.15,bend:-.35,tail:.85,clipTime:1.16}),
+  key(1370,{travel:4.47,lift:.72,pitch:7.40,bend:-.20,tail:.35,clipTime:1.22}),
+  key(1470,{travel:4.40,lift:.85,pitch:6.95,bend:.30,tail:-.45,clipTime:1.32}),
+  key(1560,{travel:4.35,lift:.78,pitch:7.30,bend:-.30,tail:.60,clipTime:1.40}),
+  key(2200,{pitch:TAU,clipTime:1.56})
  ])}),
  // Breach strike (arcade Assault, 19-24 s): a held showcase first - it
  // surges at the lens, then hangs back on a slow tail beat with the jaws

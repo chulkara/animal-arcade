@@ -143,7 +143,7 @@
   // contact frames / lengths of the keyframed (procedural) attacks
   const AUTHORED=Object.freeze({
     moose:Object.freeze({contact:Object.freeze({G:830,T:680,P:1220,S:1330}),length:Object.freeze({G:1450,T:1300,P:1840,S:2280})}),
-    shark:Object.freeze({contact:Object.freeze({G:840,T:700,P:1250,S:1400}),length:Object.freeze({G:1450,T:1300,P:1850,S:2300})})
+    shark:Object.freeze({contact:Object.freeze({G:840,T:1300,P:1250,S:1400}),length:Object.freeze({G:1450,T:2200,P:1850,S:2300})})
   });
   function basename(path){
     return String(path||'').replace(/\\/g,'/').split('/').pop().trim().toLowerCase();

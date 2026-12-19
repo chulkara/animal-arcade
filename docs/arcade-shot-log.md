@@ -294,3 +294,213 @@ overhead 36.1-40 s, face close-up then rides a boulder 56.8-62 s, coils) → tra
 sky, dives through its own mouth 39.0, rides) → POV of the tiny victim looking up in radial speed
 lines + FOCUS!! cut-in → impact flash + numbers → victim small in flight, or a distant explosion
 2-3 s → the attacker stands in front of the smoke while the HUD comes back.
+
+## Attack pass 2026-12-19 (attacker, cameras, effects; in-page contact sheets at 0.25-0.4 s)
+Videos: Don Bison pyfDUI6MCqE (new), Asiatic Black Bear lDg1uRG3rrM (new), Great White Shark
+RRJtkrGi_8I, Shark (blue shark) 5S3E5EYvZt4. Times are YouTube seconds.
+
+### Shark tail move (Lv.2 Super): the same film on both sharks, three takes
+Great White 46.1-59.6 and 178.8-194.4, blue shark 62.6-76.6.
+| shot | time (GW take 2) | length | what |
+|---|---|---|---|
+| title | 179.1-181.8 | 2.7 s | low 3/4 front, white rays, the shark rearing nose-up; slow white fade |
+| rush at the lens | 182.1-182.7 | 0.6-0.75 s | HEAD-ON, low; the shark comes straight at the lens from ~25% of the frame until its open MOUTH FILLS THE FRAME (radial speed lines on the last frames); cut on the mouth |
+| ground rush | 183.0-183.9 | 0.85-1.0 s | the lens rides low over the ground beside/behind the shark's dark flank toward the victim (tiny, far), streaks, its shadow on the ground |
+| flip | 184.2-184.8 | 0.6-0.75 s | low wide two-shot from beside the victim (victim small, centre-low); the shark arcs UP AND OVER it nose first, whole body in frame against the sky |
+| tail slam | 185.1-185.4 | 0.3-0.5 s | close low side shot, the tail comes down on the victim; orange burst + number on it |
+| thrown | 185.7 | 0.3 s | close under the victim as it leaves the ground |
+| sky | 186.0-186.3 | 0.5 s | victim tiny in the empty sky |
+| fall | 186.6-187.2 | 0.75-1.1 s | victim close in the foreground, belly-up, VERTICAL speed lines (it falls), FOCUS!! cut-in |
+| second blow | 187.5-188.1 | 0.6 s | same shot: the shark rises behind/below it, jaws open, flips, tail hits it in the air |
+| burst | 188.4-188.7 | 0.5 s | radial white burst, the total number, the shark's silhouette in it |
+| far | 189.0-189.3 | 0.5 s | empty far landscape (victim a speck coming down) |
+| explosion | 189.6-192.0 | 2.5 s | wide, fireball swells and holds |
+| stand | 192.3-194.4 | 2.1 s+ | the shark swims in from the blast toward the lens and ends BIG in the foreground (≈40% of the frame wide), 3/4 front, smoke behind; HUD back, drain |
+Title end → explosion end: 10.5 s. The attacker is on screen in 7 of 12 shots and is never small
+except in the flip (deliberately: the arc reads).
+
+### Shark school move (Lv.3 Great "assault"): Great White 22.6-35, 73-90, 305.5-318.7
+| shot | time (take 1) | length | what |
+|---|---|---|---|
+| title | -24.35 | ~2.7 s | as above |
+| close | 24.6-25.6 | 1.0 s | 3/4 front CLOSE-UP, the head fills two thirds of the frame, slow drift |
+| showcase | 25.85-28.1 | 2.3 s | head-on, the shark centre frame ≈35% wide, HELD still while small sharks (its school) gather low on both sides |
+| gape | 28.35-28.6 | 0.5 s | it snaps its jaws open at the lens (white glint), turns and goes |
+| band | 29.1-31.1 | 2.0 s | red-brown horizontal speed-streak band, the school crossing in three lanes; FOCUS!! cut-in from 29.6 |
+| POV | 31.35-32.35 | 1.0 s | from behind and above the school flying at the victim in the arena, radial lines, victim tiny at the vanishing point |
+| blast | 32.6-34.35 | 1.75 s | flash on the victim, then a WHITE screen with the hit numbers stacking and the bonus line |
+| return | 34.6 | | arena two-shot, HUD |
+No flight, no far explosion: the white blast is the ending. 11 s after the title.
+
+### Don Bison Lv.1 (15.5-30.5): a charger's two passes
+title 15.5-18.25 (front 3/4 low, rays, white fade) → head-on far, it gallops AT the lens and fills
+the frame in 0.5 s (18.5-19.0) → side/rear 3/4 CLOSE, body filling the frame, dust (19.25-19.5) →
+contact flash (19.75) → victim small in the sky, radial lines, number (20.0-21.0) → victim lands
+close with dust (21.25-21.5) → head-on again INTO the lens (21.75-22.25) → it stands head-on,
+centre, held 1 s (22.5-23.5) → a HERD appears on the horizon behind it and comes (23.75-25.25) →
+0.25 s extreme face close-up, speed lines (25.5) → side TRACKING shot, the herd tramples the victim,
+numbers + flashes, FOCUS!! cut-in (25.75-28.5) → a dust cloud fills the frame, the total pops and
+holds 1.5 s (28.75-30.25) → HUD. Ending = the dust cloud; the attacker fills the frame in every
+shot it is in.
+
+### Don Bison Lv.3 Great (205.65-222.5; again 326-346)
+title 2.8 s → head-on, pawing (208.8-209.15) → the ram: a TIGHT two-shot tracking with it, its head
+driven into the victim, yellow impact glow, 1.4 s (209.5-210.9) → profile tracking, galloping with
+the victim on its horns (211.25-211.95) → from behind/above as it runs off into the distance,
+speed lines (212.3-212.65) → 5 s globe gag (213-217.9) → empty plain, it arrives from far (218.25-
+218.95) → fast push-in on a rock outcrop (219.3-220.0) → impact, white + total (220.35-221.05) →
+collapsed rocks + smoke (221.4-221.75) → it trots in, small, foreground (222.1-) = stand.
+
+### Eagle Lv.2 (opponent, Don Bison 119.2-131): the projectile grammar
+title → showcase 0.9 s (spreads its wings low front, then flies up at the lens) → VICTIM ALONE
+standing, low 3/4, slow push, 1.2 s (123.4-124.6) → attacker against the streak band flapping,
+feathers fly 1.8 s → victim in the arena, wide, darts rain on it with small numbers 1.5 s →
+white-out with the total 0.6 s → stand 1.2 s+ (attacker big, profile, lens side, smoke behind).
+
+### Asiatic Black Bear boulder drop (128.4-146)
+title → 1.4 s EXTREME close-up head-on, head and shoulder fill the frame, heaving (131.48-132.88) →
+1.4 s low shot looking up at the boulder it holds overhead (133.16-134.56) → throws it, wide side
+(134.84-135.68) → stands upright in profile 1.4 s, cut-in (135.96-137.36) → boulder at the lens
+(137.64-137.92) → victim under it, dust, numbers (138.2-138.76) → victim small against the sun,
+radial lines 0.75 s → boulder cracks, explosion close with the total (140.16-140.72) → explosion
+wide held 1.5 s → STAND 2.8 s: it walks in from the left foreground, turns to the lens and ends
+CENTRE frame, mid-size, the blast behind (142.68-145.48).
+
+### What every attack shares (new in this pass)
+1. After the title the first shot of the attacker is CLOSE: its head or whole body fills at least
+   half the frame (shark 24.6, bison 19.0/19.25, black bear 131.5). Never a small figure in a wide.
+2. A charger/swimmer comes AT the lens until its face (the shark: its open mouth) fills the frame,
+   and the cut is on that frame.
+3. Travel is shown from the attacker's side: a low ground rush toward the tiny victim.
+4. The stand shot ends with the attacker large and facing the lens (shark ≈40% of the width,
+   black bear centre), not a head at the frame edge.
+5. The shark's aura is white-blue light, never fire-orange.
+
+## Slots pass 2026-12-19
+References: Don Bison `pyfDUI6MCqE` (60 fps capture, the main source: rounds at 7-13 s, 100-112 s) and
+Asiatic Black Bear `lDg1uRG3rrM` (round 1 at 9.5-22.5 s); Shark `5S3E5EYvZt4` / Great White `RRJtkrGi_8I`
+were logged in earlier passes. Read from seek-based contact sheets in the built-in browser (full frames
+plus enlarged crops of the reel strip, down to 1/30 s steps). Video only, no audio. Both captures are a
+4:3 cabinet picture stretched to 16:9, so widths below are fractions of the stretched frame.
+
+**Layout** (both videos, every round)
+- One strip along the bottom, reel centres at y ~0.83 of the height; the lower neighbour tiles run off the
+  bottom edge. Left to right: player's attack reel (x ~0.11), player's power reel (~0.31), the button
+  (0.5), opponent's power reel (~0.69), opponent's attack reel (~0.89). Each frame is ~0.16-0.17 of the
+  width: the reels are large, about a sixth of the screen each.
+- Attack reel: green octagon frame standing on a green angular wing that runs out to the screen edge.
+  Power reel: gold/orange octagon frame, no wing.
+- Centre: a puck-shaped button seen at an angle with a fat arrow bobbing over it, green during the attack
+  spin, yellow during the power spin. No words on it.
+- Tiles: attack = orange octagon tile, heavy black letter; the special skill's tile is gold (8.10 s), the
+  Miracle tile blue. Power = chrome octagon tile, black digits. The tile above and the tile below the
+  window are always visible, nearly as wide as the window, cut by the frame and fading away from it.
+- Idle reel = a closed blue-grey riveted shutter with a wavy seam.
+
+**Round timeline** (Don Bison round 1; t = video seconds)
+- 6.6 ROUND 1 banner. 7.13 the power reels (shutters closed) slide in from the screen edges; 7.26 the
+  attack reels follow; 7.53 FIGHT! (big, orange, upper middle) + the green button.
+- 7.55-7.62 the attack reel's shutter splits open on its seam (top leaf up, bottom leaf down, ~2 frames)
+  and the drum is already turning. Tiles travel DOWNWARD continuously (the tile above is the next one),
+  ~65-70 ms a symbol = ~15 symbols a second (opponent reel 7.60-8.37: P T P M T P T G P T M).
+- A stop is instant and aligned: no bounce, no overshoot (player 7.78; opponent 8.37).
+- "Set your attack!" (small lime text, mid screen) 8.46-8.9; the countdown coin sits above it. Asiatic
+  Black Bear: coin 5 at 13.0, 4 at 14.0 (1 s a digit, 5 s total).
+- 8.28-8.55 the locked tile turns into a big emblem (~0.27 s): a bolt-shaped P / star-shaped T / ringed G,
+  with a black outline, about 1.4x the frame and breaking out of it; the wing flashes pale for one or
+  two frames (8.55). The Miracle lock is a blue ringed disc with a ring pulse (8.99-9.13).
+- 9.2-10.13 (~0.95 s) the power drums turn behind CLOSED shutters: only the tiles above and below move.
+  10.20 "Attack!" + yellow button: the shutters split open (~0.13 s) and the numbers show.
+- Power spin speed = the attack reel's (~67 ms a symbol). Player stops 10.66, opponent ~11.0, again with
+  no bounce. 11.20-11.40 both plates flare white and take a heavy black ring. Asiatic Black Bear: the
+  coin counts 5 (16.5), 4 (17.5), 3 (18.5) during the power spin.
+- 13.0 the big chrome plates over the animals (Pass 6 timing: both stopped -> plates meet ~1.75 s).
+- Opponent: its reels are drawn exactly like the player's (same tiles, same roll, same emblems), mirrored.
+
+**Tie** (Don Bison 107.5-112): gold burst between the plates, both plates leave, coin + "Tiebreaker
+Charge x1" (109.75) with the yellow button; only the power reels reroll, the attack emblems stay.
+Their shutters are closed again until the reroll opens them (109.0).
+
+**Ours before -> after**
+| | arcade | ours before | ours now |
+|---|---|---|---|
+| reel size | ~1/6 of the width | 11vw (≤168 px) | 13vw (≤196 px), `--reel` |
+| neighbour tiles | whole tiles, ~as wide as the window | small tabs (0.66 x 0.3) | 0.74 x 0.4 tiles tucked under the frame, fading out |
+| drum direction | down, next tile above | next tile below | down (`fight-nb-up` = next) |
+| roll | continuous | symbol dropped in over 45 ms per step | continuous (`--roll` per frame, eased to dwell mid-window); frame ring drawn over the tiles |
+| shutter | splits on the seam when the spin goes live | face swap | two leaves part in 140 ms (`.fight-shutter` leaves) |
+| locked attack | emblem bigger than the frame | same tile, white letter | `.fight-emblem`: G ember / T star / P bolt / M orb (our shapes), 1.26x the frame, pop 0.3 s |
+| locked number | flare, black ring | pop | flare 0.34 s + black/white ring |
+| button | angled puck + bobbing arrow, no words | round button with small words | puck + arrow; the words stay for screen readers |
+| opponent reel (solo) | same drum as the player's | blurred strip | same drum (`.fight-drum`, painted from the flow clock) |
+
+**Still different (deliberate or open)**
+- Spin speed: arcade ~67 ms a symbol; ours 155 ms (115 tiebreak, 95 jammed), kept: the cadence is part
+  of the agreed skill/odds design (2026-11-28). Matching it is a balance decision for the user.
+- The arcade's power drum turns for ~1 s behind closed shutters before "Attack!"; ours holds still
+  during the 700 ms stakes beat with the shutters closed.
+- The reels sliding in from the edges before FIGHT! (7.13-7.5) and the wing's pale flash on a lock are
+  not built. The arcade wing is a stepped angular shape; ours is a straight band.
+- No audio was studied (seek-based sheets), so reel sound cues are unchanged.
+
+## Reaction pass 2026-12-19
+Watched in the built-in browser (in-page seek sheets, 8-20 fps round each hit): Asiatic Black Bear
+lDg1uRG3rrM (4:13), Don Bison pyfDUI6MCqE (8:00), Great White Shark RRJtkrGi_8I (6:37). Times in s.
+V = victim, A = attacker.
+
+| # | Video, time | Attack | Before the blow | At the blow | In the air | Landing / after |
+|---|---|---|---|---|---|---|
+| 1 | Bison 15.2-21.6 | Bison Lv.1 charge on the ray | V idle on its mark in a wide side shot (19.8) | no reaction pose: A's rump crosses the lens, white star, "300" pops on V (19.8-19.9, 2-3 frames) | cut to the sky: V small (~8% of frame height), one stiff shape spinning, radial speed lines, 0.7 s (19.9-20.5) | cut to a far static wide: V drops in from the top (20.6-21.0), hits at 21.05, a tan dust plume 0.5 s, one small bounce, lies; a second number ("150") at the landing; dust hangs to the HUD |
+| 2 | Bison 23.4-30.5 | Bison Lv.2 stampede on the ray | herd shot, V not on screen 2.2 s; V alone hovering 0.6 s (25.65-26.1) | each bison's pass BOUNCES V up off the herd (26.4, 27.0, 27.3, 27.9: white star, V popped ~1 body up, stiff, turning); numbers stack 450 / 300 | never leaves the two-shot | the herd's dust swallows the frame for 1.6 s with the total (28.9-30.5); V not seen again before the HUD |
+| 3 | Bison 52-69 | Eagle grab + drop on the bison | V small on the ground under A's shadow, from above, standing (52.4-54.0) | grabbed (54.2): carried in its STANDING shape, legs hanging (54.8-55.6, sky, V 10% of frame) | dropped: falls on its back, legs stiff in the air, vertical speed lines, FOCUS (62.4-63.2); far and small again (63.3-64.1) | lands FAR away in a dust cloud ~1/4 of the frame wide (64.2), number over the dust, cloud holds 1.3 s; A lands in the foreground (65.6), V a small lying shape behind it till the HUD; hard cut to both on their marks (69.1) |
+| 4 | Bison 145-161 | Bison Lv.3 on the eagle | V not shown (showcase of A 150-151.8) | white-out (151.9) | red sky, V small, tumbling with rock chips, numbers stacking, 1.7 s (154.5-156.2) | white-out, planet-scale explosion 3.6 s; V not seen |
+| 5 | Bison 424-437 | Miracle on the bison | - | white (430.0) | lilac sky: V enters big at the frame edge and recedes to a dot in 1.4 s, STIFF stride pose (legs under it, slightly bent), tumbling end over end ~3 turns/s (430.8-432.2), "344" chips trailing off it | white-out; a star far off (1290) |
+| 6 | Black Bear 37-47 | Gold art crescent on the scorpion | V tiny on its mark in a far wide (37.1-37.5) | crescent lands: white star + two expanding rings, "300" x3 stacked (37.6-38.3) | thrown into the sky, small, stiff (38.5-38.6); after the finisher: from below against the sky, V ~25% of frame, stiff, turning slowly (~90 deg/s), "2000" under it, 1.6 s (44.6-46.2) | A lands in the foreground, V drops far behind it and lies, small dust (46.3-47.0); KO |
+| 7 | Black Bear 80-104 | Miracle on a quadruped | V alone from HIGH above, crouched small, 0.5 s (94.0-94.5); from low behind it looking up, 0.4 s (94.6-94.9) | far wide: the object lands on its spot, flash (96.6) | - | dust ring 1 s, then the object sits where V was; V never shown again |
+| 8 | Black Bear 130-145 | Bear Lv.3 boulder on the leopard | V small under the falling boulder, standing (138.0-138.1) | dust cloud hides it completely 0.6 s, "450" over the dust (138.25-138.75) | not shown (A flies 138.9-139.9) | second slam: V a small crouched shape at the rock's foot for 2 frames (140.0-140.13), then rock burst + fireball 2.2 s with "1050"; A walks in front of the smoke (142.5); V not seen |
+| 9 | Black Bear 157-172 | Leopard Lv.3 "Big Bang" on the BEAR | 3.8 s on its mark while A circles it (161.5-165.3): a braced WIDE stand - legs spread and fairly straight, body a little low, head low and level, turning its head a little to follow A. Not a belly-down crouch, no steps | the pillar pops it off the ground IN THAT STANDING SHAPE: legs gather a little under it, front end up (165.35-165.5), "270" | rises as one stiff body, pitching nose-up ~120 deg/s, legs hanging (165.5-166.05); then hidden in the fire column 1.7 s; explosion in the sky (168.0) | A lands in the foreground; V drops FAR behind it, upside down, one bounce (170.1-170.5), "216" at the landing, lies on its side as a dark shape till the HUD (172) |
+| 10 | Shark 122-129 | Hippo Lv.3 slam on the shark | V on its mark, idle, in a wide (125.2-126.0) | A lands on it in a yellow dust cloud (126.3); V flat under it | - | V lies flat under A till the HUD (128.9) |
+
+What every hit shares:
+- BEFORE: the victim holds a stand or a cower. It follows the attacker with its head at most.
+- AT THE BLOW: no squash-and-duck. Either it is hidden (flash, dust, the attacker's body) or it is
+  POPPED UP in its standing shape, front end first. The numbers pop on it at that frame.
+- IN THE AIR: one stiff shape = the standing/stride pose picked up (legs under the body, slightly
+  bent, one pair ahead of the other), never limbs folded into the belly, never a dead-bug. It
+  turns as a whole: usually slowly (90-120 deg/s), fast only in the Miracle (#5). Small in frame
+  (8-25%), dark against the sky.
+- LANDING: far from the lens, in a dust plume or an explosion, one small bounce at most, lies
+  still as a small dark shape; a hard cut puts it back on its mark. It is never seen getting up.
+
+### Compared with ours (rendered 2026-12-19, Bear G on the Moose, `rxa`), biggest first
+1. Flight pose: the Moose flew with its legs folded tight into its belly and the Bear as a
+   belly-up dead-bug; from below both read as a lump of limbs. Arcade = the stiff standing shape.
+2. The thrown Moose washed out to cream in the sky shot (lit from below); arcade victims are
+   dark against the sky.
+3. Hit reaction (`Recoil`): ours ducked the face into the dirt (the Moose looked like it was
+   grazing). Arcade victims are jolted UP and back.
+4. The Bear's `Brace` was a half squat on bent legs; the arcade bear waits in a braced wide stand.
+
+### Built (2026-12-19)
+- `Splay.FBX` (both) = the HANG pose: the standing shape picked up, feet placed by IK (`HANG`
+  goals in tools/blender/reactions.py), head up and back, jaw open.
+- `Recoil.FBX` (both) = the JOLT: frame 1 front end thrown up off the forefeet, head up and
+  aside; forefeet back down by frame 12; held leaning away.
+- Bear `Brace.FBX` = braced wide stand (pelvis -13, feet 45% wider, head low and level).
+- Flight shot: the arena's three lights dim by half with the flight level (`flightDim` in
+  arena3d-runtime.js, `window.__arkFlightDim`), so the victim is a dark shape on the sky.
+
+### Built from this pass (2026-12-19; rendered on the Shark's own model for the first time)
+Before: every Shark film opened on a small orange shark hovering head-on for 1.3 s; the Tail Lash's
+flip left the frame; the watch shot cropped its head; its aura made the pale belly goldfish orange.
+- `rush` opening (Shark G/T, Moose G): 0.9 s head-on at the lens, the dolly closing to the
+  open mouth / the face, cut on it → ground rush from behind its flank (wide lens, victim ahead).
+- Shark T = the arcade tail move shot for shot: rush → ground rush → flip two-shot → tail slam →
+  tossed up → sky → second tail blow → far explosion 2.2 s → stand (the shark large, facing the lens).
+  Ours keeps a bite between the slam and the sky, and gathers in the fire void where the arcade
+  shows the victim falling close under vertical lines.
+- Shark G: rush combo + pose; Shark P: closer held showcase, school band, red-sky throw (no rocks).
+- Cool white-blue aura and key light on the shark.
+Still different: no school gathering round the shark in P's showcase, P's band comes after the
+bite (arcade: band → POV → white blast, no bite), no vertical-line falling shot, Gold Change
+arts not compared in this pass.

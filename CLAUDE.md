@@ -1216,6 +1216,49 @@ face and antlers read from above; the Moose's back stays its own dark coat.
   (`swingClaws`) still lands ~0.7 m off (paw low and to the side): retime its combo contact or the
   take to close it. Tests: tests/contact-gap.test.mjs.
 
+## Reaction pass (2026-12-19; user: "the current reactions are trash"; docs/arcade-shot-log.md "Reaction pass 2026-12-19")
+Ten hits logged from lDg1uRG3rrM (Asiatic Black Bear), pyfDUI6MCqE (Don Bison), RRJtkrGi_8I.
+A struck arcade quadruped is its STANDING shape: popped up front-end first at the blow (never
+ducking its face to the dirt), thrown as one stiff stride pose (legs under it, never folded into
+the belly, never a dead-bug), small and dark against the sky, landing far off in dust.
+- `Splay.FBX` (both) = the HANG pose (feet by IK, `HANG` goals in tools/blender/reactions.py).
+- `Recoil.FBX` (both) = the JOLT: frame 1 front end thrown up, head up and aside; forefeet down
+  by frame 12; held leaning away.
+- Bear `Brace.FBX` = braced wide stand (arcade black bear 161.5-165.2 s), not the half squat.
+- `flightDim` (arena3d-runtime, by `paintFlightSun`): the three arena lights dim by half with
+  `soloView().flight` so the thrown victim is a dark shape on the sky (the Moose washed to cream);
+  `window.__arkFlightDim` 0..1.
+- Clip preview: `cd /home/claude/rig && Q="tex=moose&cam=5.2,1.3,1.6,0,1.1,0" NF=2 TW=480 python3
+  clipsheet.py out.png "game/moose/Moose%20Animated.fbx" game/moose/clips Splay` (server on 4180
+  in /home/claude/cliplab). The built-in browser's REPL context is SHARED between agents: name
+  your tab variable uniquely.
+- Not done: landing dust plume / far landing behind the attacker, a landing number, the Shark.
+
+## Attack pass (2026-12-19): the swimmer's rush, the Shark's films on its own model
+First renders of the Shark attacking (harness `/home/claude/rig/filmq_s.py`: `WHO=shark` picks
+it in the session, its solo rival the Bear is the victim; one move per run, G+T with DENSE times
+out). Reference: docs/arcade-shot-log.md "Attack pass 2026-12-19" (sharks RRJtkrGi_8I,
+5S3E5EYvZt4; Don Bison pyfDUI6MCqE; Asiatic Black Bear lDg1uRG3rrM).
+- `rush` (SOLO flag; Shark G/T, Moose G): the coil (`coil` 900 ms) is the attacker coming
+  head-on AT the lens: camera `RUSH_CAM` dead ahead, soloView `lunge` = rushK^1.35 over the coil,
+  runtime `applyLunge` rush branch dollies to `RUSH_CAM.end` (×scale; `ends` per animal) in front
+  of its jaw/head, the cut is on the mouth; streaks on the last half. The Moose gallops its `run`
+  clip through it (`sequence.rushed`). Then the GROUND RUSH (`GROUND_CAM`: behind its flank, low,
+  zoom .5→.4, aimed at the victim, which is on screen from actionLead) up to `cutAt` (sp.cutAt;
+  9999 = until the victim shot). No lunge dolly, no glint in a rush film.
+- `flip` (Shark T): from `cutAt` 800 to the contact one low wide two-shot from the victim's far
+  side (`FLIP_CAM`), the shark arcing up and over it; `victim:0` (no victim-alone shot).
+- Shark T TAIL LASH = the arcade tail move: rekeyed (shark-action-core: 860 ms low charge with
+  three tail beats, travel to 4.45 m so the flip happens OVER the victim, contact 1300, length
+  2200; mirrors in cinematics `SHARK_CONTACT`/`AUTHORED_LENGTH`, arena3d-core `AUTHORED`), launcher
+  `{up:'G',blow:'T'}` + `ending:'boom'`; a launcher into a boom has no second flight
+  (`crashAt = launchAt`). Shark G RAMMING BITE = rush combo `{up:'T',blow:'P'}` + pose.
+  Shark P: `crash:false` (barrage, then the red-sky throw). S unchanged.
+- Shark look: aura rim cool white-blue (`setAura`, `swim`), focus light cool white, lit in the
+  stand shot; head-on shots nearer (soloRise 3.9, soloRear 3.5, soloFire/lunge 6.3, gather 6.4);
+  stand `STAND_CAM.swim` .5 (the shark ends large in the foreground); pose nearer.
+- Tests: tests/attack-pass.test.mjs.
+
 ## Blender-keyed clips (2026-12-11; user: "yes do it" to Claude animating in Blender)
 Blender runs here as a Python module (`pip install bpy`, 5.3). FBX round-trip
 on the pack rigs is exact for rotations (import with

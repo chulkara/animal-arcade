@@ -76,7 +76,7 @@ test('tail lash somersaults over the victim and brings its tail down on the cont
   let turned=0,prev=0,minLift=0;
   for(let t=5;t<=shark.CONTACT.T;t+=5){
     const p=shark.sampleMove('Technique',t).pose;turned+=Math.abs(p.pitch-prev);prev=p.pitch;
-    if(t<350)minLift=Math.min(minLift,p.lift);
+    if(t<900)minLift=Math.min(minLift,p.lift);
   }
   assert.ok(turned>300*Math.PI/180,'pitches through '+(turned*180/Math.PI).toFixed(0)+'° before contact');
   assert.ok(minLift<-.2,'charges in low before the flip');
@@ -85,7 +85,7 @@ test('tail lash somersaults over the victim and brings its tail down on the cont
   assert.ok(Math.sin(hit.pitch)>.5&&Math.cos(hit.pitch)>0,'tail down at contact');
   assert.ok(hit.lift>.5);
   // inverted at the top of the arc, above the victim's head
-  const top=shark.sampleMove('Technique',500).pose;
+  const top=shark.sampleMove('Technique',1100).pose;
   assert.ok(Math.cos(top.pitch)<-.9&&top.lift>.9);
 });
 

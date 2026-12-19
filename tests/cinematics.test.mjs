@@ -702,7 +702,7 @@ test('the Bear Guts combo (arcade Nadare Breaker): knock-up, sky, gather, second
 });
 
 test('victim-alone shot before the blow (G and T): the attacker clip waits, the contact moves later',()=>{
- for(const [id,move] of [['bear','G'],['bear','T'],['moose','G'],['shark','T']]){
+ for(const [id,move] of [['bear','G'],['bear','T'],['moose','G'],['shark','G']]){
   const evt={...base,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30};
   const t=director.duration(evt,3000),off=director.duration({...evt,victimShot:false},3000);
   assert.equal(t.victim,450);
@@ -737,7 +737,7 @@ test('three combo grammars from the arcade: launcher, rush, passes',()=>{
   for(let ms=t.actionLead;ms<t.returnAt;ms+=10){const n=director.shot(evt,ms,3000).shot;if(shots.at(-1)!==n)shots.push(n);}
   return {t,evt,shots:shots.slice(shots.indexOf('contact'))};
  };
- const kinds={bear:{G:'launcher',T:'launcher',P:null,S:'rush'},moose:{G:'launcher',T:'rush',P:null,S:'passes'},shark:{G:'launcher',T:'rush',P:null,S:'passes'}};
+ const kinds={bear:{G:'launcher',T:'launcher',P:null,S:'rush'},moose:{G:'launcher',T:'rush',P:null,S:'passes'},shark:{G:'rush',T:'launcher',P:null,S:'passes'}};
  for(const [id,mv] of Object.entries(kinds))for(const [m,k] of Object.entries(mv))
   assert.equal(run(id,m).t.comboKind,k,id+' '+m);
  // rush (Bengal Tiger Lv.1): blow after blow with the victim alone between, a burst, the far rocks
@@ -763,7 +763,8 @@ test('combo endings: far rocks, the ground erupting, the attacker posing, the re
  // (boom: the arcade's distant explosion, 2026-12-18)
  assert.deepEqual(['G','T','P','S'].map(m=>endOf('bear',m)),['crash','quake','boom','pose']);
  assert.deepEqual(['G','T','P','S'].map(m=>endOf('moose',m)),['quake','crash','boom','boom']);
- assert.deepEqual(['G','T','P','S'].map(m=>endOf('shark',m)),['crash','pose','crash','boom']);
+ // (2026-12-19 attack pass: Guts poses, the tail move ends in the distant explosion, the school move on its blast)
+ assert.deepEqual(['G','T','P','S'].map(m=>endOf('shark',m)),['pose','boom','land','boom']);
  assert.equal(endOf('bear','P',{boom:false}),'land');
  // a Resurrection keeps the move's own ending
  assert.equal(endOf('bear','T',{resurrected:true}),'quake');
@@ -970,8 +971,9 @@ test('Lv.3 attack grammar: showcase hold, the victim POV before the blow, the di
   assert.ok(director.camera(e,t.landAt+300,3000).z-v.crash.side>20,'the boom is seen wide, from far off');
   assert.ok(director.soloView(e,t.landAt+10,3000).flash>.5);
  }
- // the Shark's Power keeps its barrage and its far rocks
- assert.equal(director.duration(mk('shark','P'),3000).crashKind,'rocks');
+ // the Shark's Power keeps its barrage; the blast throws it through the red sky (no far rocks)
+ assert.ok(director.duration(mk('shark','P'),3000).barrage>0);
+ assert.equal(director.duration(mk('shark','P'),3000).crashKind,null);
  // a knockout goes from the stand shot to the win
  const k=director.duration(mk('bear','P',{knockout:true,finished:true}),3000);
  assert.equal(k.victoryStart,k.returnAt-300);

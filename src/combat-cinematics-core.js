@@ -146,7 +146,7 @@ const BOOM_AT=Object.freeze({far:6,side:-22,big:1.7,turn:1.25});
 // the 'stand' shot after the blast (2026-12-18 framing pass): camera `side`
 // (×Hc, toward the blast) and `back` in front of the attacker's mark, `y` up,
 // aimed `w` of the way from the attacker out to the blast at height `ty`
-const STAND_CAM=Object.freeze({side:1.8,back:10.5,y:1.05,w:.30,ty:2.5,zoom:1.05});
+const STAND_CAM=Object.freeze({side:1.8,back:10.5,y:1.05,w:.30,ty:2.5,zoom:1.05,swim:.5});
 const SOLO_STYLE=Object.freeze({
   // victim: ms of the victim alone in a low close shot, braced, just before
   // the blow lands (arcade: Nadare Breaker 89.0-89.47 s, Bengal Tiger Lv.1
@@ -237,7 +237,10 @@ const SOLO=Object.freeze({
   }),
   moose:Object.freeze({
     // Guts: the antler charge, the sweep tosses it up, the rear stomp lands
-    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.2,spin:.8,combo:{up:'T',blow:'P'},ending:'quake',rank:'LV.1 GUTS · COMBO'}),
+    // (2026-12-19, arcade bison pyfDUI6MCqE 18.5-19.5 s: the charger gallops AT the
+    // lens until its face fills the frame, then the lens rides low behind its
+    // flank at the victim - the swimmer's `rush`, see SOLO.shark)
+    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.2,spin:.8,combo:{up:'T',blow:'P'},ending:'quake',rank:'LV.1 GUTS · COMBO',rush:true,coil:900,cutAt:9999}),
     // Technique: the sweep, a charge from the other side, the rear stomp
     T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.3,spin:.9,combo:{kind:'rush',up:'G',blow:'P'},crash:true,rank:'LV.1 TECHNIQUE · COMBO'}),
     P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.5,spin:1,showcase:2000,ending:'boom'}),
@@ -248,13 +251,25 @@ const SOLO=Object.freeze({
   // Ramming Bite charges the lens; Breach Strike / Frenzy burn in the fire void.
   shark:Object.freeze({
     // Guts: the ramming bite, the tail lash flips it up, the breach lands
-    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.3,spin:.8,combo:{up:'T',blow:'P'},crash:true,rank:'LV.1 GUTS · COMBO'}),
-    // Technique: the tail lash, a ramming bite from the other side, the breach
-    T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.4,spin:.9,combo:{kind:'rush',up:'G',blow:'P'},ending:'pose',rank:'LV.1 TECHNIQUE · COMBO'}),
+    // (2026-12-19 attack pass, arcade sharks RRJtkrGi_8I 46.1-59.6 / 178.8-194.4,
+    // 5S3E5EYvZt4 62.6-76.6, docs/arcade-shot-log.md "Attack pass"): `rush` =
+    // the swimmer's opening - the coil is the shark coming head-on AT the lens
+    // until its open mouth fills the frame (`coil` ms), then the lens rides low
+    // behind its flank toward the victim (the ground rush) up to `cutAt` ms of
+    // the move. `flip` = from there to the contact a low wide two-shot beside
+    // the victim, the shark arcing up and over it (no victim-alone shot).
+    // Guts: the ground rush, the ramming bite, then blow after blow (the tail
+    // lash, the breach) and the shark posing at the lens
+    G:Object.freeze({...SOLO_STYLE.G,launchHeight:2.3,spin:.8,combo:{kind:'rush',up:'T',blow:'P'},ending:'pose',rank:'LV.1 GUTS · COMBO',rush:true,coil:900,cutAt:9999}),
+    // Technique = the arcade tail move: rush at the lens, ground rush, the flip
+    // over the victim and the tail down on it; a bite tosses it up, it falls
+    // through the sky onto a second tail blow, the distant explosion, the stand
+    T:Object.freeze({...SOLO_STYLE.T,launchHeight:2.4,spin:.9,combo:{up:'G',blow:'T'},ending:'boom',rank:'LV.1 TECHNIQUE · COMBO',rush:true,flip:true,coil:900,cutAt:800,victim:0}),
     // Breach Strike: after the blow, a barrage of sharks streaks across a
-    // speed-streak band (the arcade shark's normal attack, reference
-    // 5S3E5EYvZt4 43.1–45.4 s), then the victim is blown away
-    P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.6,spin:1,barrage:1300}),
+    // speed-streak band (the arcade shark's school move, RRJtkrGi_8I 29.1-31.1 s),
+    // then the victim is blown away through the red sky (no far rocks: the
+    // arcade's school move ends on the blast itself)
+    P:Object.freeze({...SOLO_STYLE.P,launchHeight:2.6,spin:1,barrage:1300,crash:false}),
     // Special: up out of the water into the sky, the dive, slam, toss, the
     // breach, carried up (the arcade Dunkleosteus' Lv.3 is this very grammar)
     S:Object.freeze({...SOLO_STYLE.S,launchHeight:2.9,spin:1.2,combo:{kind:'passes',pass:'S',blow:'P'},crash:false,ending:'boom'})
@@ -307,6 +322,17 @@ const DISPLAY_SCALE=50;
 // Body height relative to the Bear, so framing fits each animal.
 // The shark swims ~0.9 m up, so its body sits higher in the frame.
 const SOLO_SCALE=Object.freeze({bear:1,moose:1.18,shark:1.12});
+// A swimmer's opening (2026-12-19 attack pass, see SOLO.shark):
+// RUSH_CAM: the head-on start of the rush at the lens (×Hc ahead of it, a
+// touch to the lens side; `end` = how close to its head the runtime's dolly
+// ends, ×scale: the open mouth fills the frame).
+const RUSH_CAM=Object.freeze({far:7.2,side:.35,y:1.15,ty:1.45,end:1.0,reach:.84,ends:Object.freeze({moose:2.3,bear:1.9})});
+// GROUND_CAM: the ground rush, behind its flank (×H back, closing by `gain`),
+// low, on the lens side, aimed at the victim; the lens widens by `widen`.
+const GROUND_CAM=Object.freeze({back:2.3,gain:.5,y:1.0,side:1.5,ty:1.15,zoom:.5,widen:.1});
+// FLIP_CAM: the flip's two-shot: `past` the victim (×Hd, on its far side),
+// low, `dist` out, aimed `lead` toward the shark and up at the arc.
+const FLIP_CAM=Object.freeze({past:1.2,y:.4,dist:8.6,lead:1.3,ty:2.3});
 // Power clash (2026-11-29, from the arcade's own Bear vs Moose footage):
 // when both numbers lock, the two animals charge into the middle, meet head
 // to head and shove while the number plates slam together over them. Hits
@@ -489,7 +515,7 @@ function rankLine(event){
 // shark-action-core.js (tests keep them in step).
 const AUTHORED_LENGTH=Object.freeze({
   moose:Object.freeze({G:1450,T:1300,P:1840,S:2280}),
-  shark:Object.freeze({G:1450,T:1300,P:1850,S:2300})
+  shark:Object.freeze({G:1450,T:2200,P:1850,S:2300})
 });
 const length=(event,nativeMs)=>{
   if(AUTHORED_LENGTH[event.attackerId])return AUTHORED_LENGTH[event.attackerId][event.move];
@@ -590,7 +616,7 @@ const STAGING=Object.freeze({
 });
 // Authored contact frames of the Moose's keyframed attacks (clip time).
 const MOOSE_CONTACT=Object.freeze({G:830,T:680,P:1220,S:1330});
-const SHARK_CONTACT=Object.freeze({G:840,T:700,P:1250,S:1400});
+const SHARK_CONTACT=Object.freeze({G:840,T:1300,P:1250,S:1400});
 const AUTHORED_CONTACT=Object.freeze({moose:MOOSE_CONTACT,shark:SHARK_CONTACT});
 function staging(attackerId,move,clipContactMs,clipLengthMs){
   const st=STAGING[attackerId]?.[move];
@@ -690,7 +716,7 @@ function timeline(event,attack,contact,windup){
     const sp=soloSpec(event);
     // the showcase (BOOM_MS note above) stands in for the still coil
     const showcase=sp.showcase&&event.showcase!==false?sp.showcase:0;
-    const coil=showcase||SOLO_MS.coil;
+    const coil=showcase||sp.coil||SOLO_MS.coil;
     const actionLead=miracleLead+SOLO_MS.lead+coil;
     const titleIn=miracleLead+SOLO_MS.titleIn;
     const titleEnd=actionLead-coil;
@@ -701,7 +727,8 @@ function timeline(event,attack,contact,windup){
       clamp(lungeAt-700,400,lungeAt-80):lungeAt;
     const leap=sp.leap||null;
     // (the leap: the flash cut as it springs off the ground)
-    const cutAt=leap?leap.coil:clamp(Math.min(windup*.6,fireStart-240),80,lungeAt-60);
+    // (a swimmer's rush: `cutAt` = where the ground rush ends, sp.cutAt)
+    const cutAt=leap?leap.coil:sp.cutAt?clamp(sp.cutAt,80,lungeAt-60):clamp(Math.min(windup*.6,fireStart-240),80,lungeAt-60);
     // The victim-alone shot: the film cuts to the victim just before the blow
     // while the attacker's clip holds still off screen (`pauseAt`, ms after
     // actionLead), so every beat from the contact on moves later by `victim`.
@@ -733,7 +760,9 @@ function timeline(event,attack,contact,windup){
     // off into a fireball that holds, then the attacker stands before the smoke
     const boom=!ending&&sp.ending==='boom'&&event.boom!==false;
     const crash=!ending&&(boom||Boolean((sp.crash||sp.ending==='crash')&&(combo||!sp.combo)));
-    const crashAt=crash?launchAt+(combo&&!boom?0:(LAUNCH_MS[sp.launch]||SOLO_MS.launch)):null;
+    // (a launcher's second blow already throws it off: straight to the far
+    // explosion, arcade tail move 188.4-189.6 s - no second flight from the ground)
+    const crashAt=crash?launchAt+(combo&&(!boom||comboKind==='launcher')?0:(LAUNCH_MS[sp.launch]||SOLO_MS.launch)):null;
     // a high flight ends with the victim dropping into the landing shot from
     // the top of the frame (arcade 193.5-194.1 s); a Guts skid stays low
     // ...and, measured again (pass 5): that drop is the SAME shot as the flight.
@@ -758,7 +787,7 @@ function timeline(event,attack,contact,windup){
     return Object.freeze({solo:true,strike:sp.strike,launch:sp.launch,hitStop:sp.hitStop,attack,contact,windup,
       // the arcade plays a Miracle card's splash AFTER the clash (miracleAt)
       cutAt,fireStart,lungeAt,miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,victim,pauseAt,
-      showcase,pov,povAt,crashKind:boom?'boom':crash?'rocks':null,comboBeats,
+      showcase,pov,povAt,crashKind:boom?'boom':crash?'rocks':null,comboBeats,rush:Boolean(sp.rush),flip:Boolean(sp.flip),coil,
       barrageAt:barrage?barrageAt:null,barrage,comboAt:combo?barrageAt:null,combo:comboLen,
       ending,dreadAt,comboKind,comboMoves:combo?Object.freeze({up:sp.combo.up||'T',blow:sp.combo.blow||'P',pass:sp.combo.pass||'S'}):null,crashAt,watchAt,
       // the paid Bear's takes (premium films only): which clip strikes and how,
@@ -1045,7 +1074,13 @@ function soloView(event,elapsed,nativeMs){
   // the fire void is the strike's backdrop; the blow itself lands in the forest
   const fire=sp.strike!=='fire'||t<fireAt||t>=contactAt?0:ease((t-fireAt)/220);
   const glint=sp.strike==='charge'||t>=contactAt?0:spike(lungeAt-50,240,90);
-  const streak=sp.strike==='charge'&&t>=A+timing.cutAt&&t<timing.launchAt?
+  // (a swimmer's rush: speed lines as its mouth closes on the lens, and all
+  // through the ground rush; not in the flip's two-shot)
+  const rushK=timing.rush?clamp((t-E)/Math.max(1,A-E),0,1):0;
+  const streak=timing.rush&&t>=E&&t<A?ease((rushK-.45)/.4):
+    timing.rush&&t>=A&&t<A+(timing.flip?timing.cutAt:timing.pauseAt??timing.contact)?1:
+    timing.rush&&t<contactAt?0:
+    sp.strike==='charge'&&t>=A+timing.cutAt&&t<timing.launchAt?
     ease((t-A-timing.cutAt)/200):
     timing.crashAt!=null&&t>=timing.crashAt&&t<timing.landAt+260?1-ease(clamp((t-timing.landAt)/260,0,1)):0;
   // The blow lands on the victim: a burst (and Technique's claw slash) on its
@@ -1071,7 +1106,10 @@ function soloView(event,elapsed,nativeMs){
   const xslash=superM?contactK:0;
   // (a POV beat cuts in before the blow: the dolly completes at its cut)
   const lungeEnd=timing.pov?A+timing.povAt:contactAt;
-  const lunge=timing.leap?0:t<lungeAt?0:t<contactAt?ease((t-lungeAt)/Math.max(1,lungeEnd-lungeAt)):
+  // (a swimmer's rush: the dolly into its mouth IS the coil - it comes at the
+  // lens, accelerating, and the cut is on the mouth; no dolly before the blow)
+  const lunge=timing.rush?(t>=E&&t<A?Math.pow(Math.min(1,rushK/RUSH_CAM.reach),1.3):0):
+    timing.leap?0:t<lungeAt?0:t<contactAt?ease((t-lungeAt)/Math.max(1,lungeEnd-lungeAt)):
     t<timing.launchAt?1:0;
   // Hit-stop shake while the rigs are frozen, a smaller bump on landing.
   const hitAge=t-contactAt,landAge=t-timing.landAt;
@@ -1181,7 +1219,9 @@ function soloView(event,elapsed,nativeMs){
     ease((t-CLASH_MS.slam-250)/220)*(1-ease((t-(CLASH_MS.slam+1250))/300))*.7:0;
   const standRoar=timing.crashKind==='boom'&&t>=timing.watchAt&&t<timing.returnAt?
     .6*ease((t-timing.watchAt-250)/260)*(1-ease((t-(timing.returnAt-520))/300)):0;
-  const roar=t<timing.titleIn||t>=E?Math.max(growl,standRoar):
+  // (the shark comes at the lens with its jaws agape: the cut is on its mouth)
+  const gape=timing.rush&&event.attackerId==='shark'&&t>=E&&t<A?ease((t-E)/260):0;
+  const roar=t<timing.titleIn||t>=E?Math.max(growl,standRoar,gape):
     ease((t-timing.titleIn-120)/220)*(1-ease((t-(E-340))/240));
   const stage=fire>0?'fire':redSky>0?'red':null;
   // The blow lands in a two-fighter shot: both animals on screen, rigs
@@ -1208,14 +1248,14 @@ function soloView(event,elapsed,nativeMs){
   return Object.freeze({active:true,roar,stage,strike:sp.strike,through:Boolean(timing.through),flight,leap,
     showAttacker:!(t>=timing.launchAt&&t<(crashing?timing.watchAt:timing.returnAt)),
     // (the attacker's pre-title shot is the attacker alone: arcade 43.43 s)
-    showDefender:!(t>=(timing.miracleAt||timing.titleIn)-CLASH_MS.intro&&t<(timing.miracleAt||timing.titleIn))&&!(t>=timing.titleIn&&t<contactAt&&leap?.phase!=='dive')&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,driven,ring:contactK,crash,
+    showDefender:!(t>=(timing.miracleAt||timing.titleIn)-CLASH_MS.intro&&t<(timing.miracleAt||timing.titleIn))&&!(t>=timing.titleIn&&t<(timing.rush?A:contactAt)&&leap?.phase!=='dive')&&!(crashing&&t>=timing.landAt&&t<timing.returnAt),contact,flinch,push,driven,ring:contactK,crash,
     fireKind:superM?'cosmic':'fire',star,xslash,slam:superM||timing.miracle?1:0,
     // the sky the launch flies under: the phenomenon's own, the cosmic
     // Super Miracle void, or the ordinary red wash
     skyKind:timing.miracle?timing.miracleType:(superM||timing.gold&&event.superMiracle)?'cosmic':'red',
     // the phenomenon's blast around the victim (Miracle films)
     blast:timing.miracle&&t>=timing.launchAt&&t<timing.launchAt+MIRACLE_BLAST_MS?(t-timing.launchAt)/MIRACLE_BLAST_MS:0,
-    flash,aura,fire,glint,burst,streak,slash,impact,redSky,lunge,shake,launch,tilt:lunge>0?sp.tilt:0,
+    flash,aura,fire,glint:timing.rush?0:glint,burst,streak,slash,impact,redSky,lunge,shake,launch,tilt:lunge>0&&!timing.rush?sp.tilt:0,rushK,
     pops:t>=timing.landAt&&t<timing.landAt+SOLO_MS.pop?1:0});
 }
 // The quake and pose endings (see QUAKE_MS / POSE_MS).
@@ -1640,8 +1680,11 @@ function camera(event,elapsed,nativeMs){
         // a third of the way out to the blast (it stood in the middle with the
         // smoke cut by the edge). (Hc: the Moose's rack needs more room.)
         const p=ease(clamp(c.watch||0,0,1)),w=STAND_CAM.w;
-        x=attackerX+away*STAND_CAM.side*Hc;y=STAND_CAM.y*H;z=(STAND_CAM.back-.6*p)*Hc;
-        targetX=attackerX+(sx-attackerX)*w;targetY=(STAND_CAM.ty+.2*p)*H;targetZ=sz*w;
+        // (the shark, narrow head-on, ends BIG in the foreground: arcade
+        // 192.3-194.4 s, 74.9-76.6 s - about 40% of the frame wide)
+        const near=event.attackerId==='shark'?STAND_CAM.swim:1;
+        x=attackerX+away*STAND_CAM.side*Hc*near;y=STAND_CAM.y*H;z=(STAND_CAM.back-.6*p)*Hc*near;
+        targetX=attackerX+(sx-attackerX)*w*near;targetY=(near<1?1.75:STAND_CAM.ty+.2*p)*H;targetZ=sz*w*near;
       }
       zoom=beat.shot==='stand'?STAND_CAM.zoom:1.0;
     }else if(beat.shot==='leapCoil'){
@@ -1665,22 +1708,50 @@ function camera(event,elapsed,nativeMs){
       const bx=attackerX+(leapSpotX(attackerX,defenderX,H,Hd)-attackerX)*(lp.reach??1),by=(lp.y||0)+1.2*H;
       x=cx+away*r*C.dx;y=cy+r*C.dy;z=r*C.dz;
       targetX=bx+(cx-bx)*C.w;targetY=by+(cy-by)*C.w;zoom=C.zoom0+(C.zoom1-C.zoom0)*p;
+    }else if(T.rush&&beat.local<0&&beat.shot==='soloRise'){
+      // a swimmer's rush AT the lens (arcade sharks 49.4-50.0, 182.1-182.7,
+      // 64.28-64.84 s): dead ahead of it and low, far enough that it starts
+      // ~a quarter of the frame; the runtime dollies into its open mouth
+      // (view.lunge over the coil) and the cut is on the mouth
+      x=attackerX+facing*RUSH_CAM.far*Hc;y=RUSH_CAM.y*H;z=RUSH_CAM.side*Hc;
+      targetX=attackerX;targetY=RUSH_CAM.ty*H;zoom=1.0;
+    }else if(T.rush&&(beat.shot==='soloRise'||!T.flip&&(beat.shot==='soloRear'||beat.shot==='lunge'))){
+      // the ground rush (arcade 50.3-50.9, 183.0-183.9, 65.12-65.96 s): the lens
+      // rides low over the ground behind its flank, the victim small and far
+      // ahead; it widens as the shark drives forward
+      const C=GROUND_CAM,p=ease(clamp(beat.local/Math.max(1,(T.flip?T.cutAt:T.pauseAt??T.contact)),0,1));
+      x=attackerX-facing*(C.back-C.gain*p)*H;y=C.y*H;z=C.side*H;
+      targetX=defenderX;targetY=C.ty*Hd;zoom=C.zoom-C.widen*p;
+    }else if(T.flip&&(beat.shot==='soloRear'||beat.shot==='lunge')){
+      // the flip (arcade 51.2-51.8, 184.2-184.8, 66.24-66.8 s): low and wide
+      // from beside the victim, which sits small and low in the frame; the
+      // shark arcs up and over it, its whole body against the sky
+      const away=event.attacker===0?1:-1,C=FLIP_CAM;
+      x=defenderX+away*C.past*Hd;y=C.y*Hd;z=C.dist*Math.max(H,Hd);
+      targetX=defenderX-away*C.lead*Hd;targetY=C.ty*Math.max(H,Hd);zoom=1.0;
     }else if(beat.shot==='soloRise'){
       // Head-on and low: the attacker crouched and coiled, filling the frame.
-      x=attackerX+facing*(charge?7.4:6.0)*Hc;y=.8*H;z=1.4*Hc;
-      targetX=attackerX+facing*(charge?.8:0);targetY=1.1*H;zoom=1.0;
+      // (a swimmer is narrow head-on: closer, so it fills half the frame -
+      // the arcade shark's held showcase, 25.85-28.1 s)
+      const sw=event.attackerId==='shark';
+      x=attackerX+facing*(sw?3.9:charge?7.4:6.0)*Hc;y=(sw?1.0:.8)*H;z=(sw?.9:1.4)*Hc;
+      targetX=attackerX+facing*(charge?.8:0);targetY=(sw?1.45:1.1)*H;zoom=1.0;
     }else if(beat.shot==='soloRear'){
       // Flash cut: closer as it rears (or as it closes on the lens).
       if(charge){x=attackerX+facing*6.6*Hc;y=.95*H;z=.9*Hc;targetX=attackerX+facing*1.6;targetY=.95*H;}
+      else if(event.attackerId==='shark'){x=attackerX+facing*3.5*Hc;y=1.15*H;z=1.4*Hc;targetX=attackerX;targetY=1.6*H;}
       else{x=attackerX+facing*5.4*Hc;y=1.25*H;z=1.9*Hc;targetX=attackerX;targetY=1.75*H;}
       zoom=1.0;
     }else if(beat.shot==='soloFire'){
       // The strike against the fire void, the full rear-up in frame.
-      x=attackerX+facing*7.4*Hc;y=1.15*H;z=2.5*Hc;targetX=attackerX;targetY=1.9*H;zoom=1.0;
+      // (the shark breaches ~1.4 m: nearer, aimed at its body, not above it)
+      if(event.attackerId==='shark'){x=attackerX+facing*6.3*Hc;y=1.1*H;z=2.1*Hc;targetX=attackerX;targetY=2.15*H;zoom=1.0;}
+      else{x=attackerX+facing*7.4*Hc;y=1.15*H;z=2.5*Hc;targetX=attackerX;targetY=1.9*H;zoom=1.0;}
     }else if(beat.shot==='lunge'){
       // The runtime dollies this into the animal's face from the live head
       // bone (view.lunge 0→1); this is the framing it starts from.
-      if(T.strike==='fire'){x=attackerX+facing*7.4*Hc;y=1.15*H;z=2.5*Hc;targetY=1.9*H;}
+      if(T.strike==='fire'&&event.attackerId==='shark'){x=attackerX+facing*6.3*Hc;y=1.1*H;z=2.1*Hc;targetY=2.15*H;}
+      else if(T.strike==='fire'){x=attackerX+facing*7.4*Hc;y=1.15*H;z=2.5*Hc;targetY=1.9*H;}
       else if(charge){x=attackerX+facing*6.6*Hc;y=.95*H;z=.9*Hc;targetY=.95*H;}
       else{x=attackerX+facing*5.4*Hc;y=1.25*H;z=1.9*Hc;targetY=1.75*H;}
       targetX=attackerX;zoom=1.0;
@@ -1731,7 +1802,9 @@ function camera(event,elapsed,nativeMs){
       }else if(beat.shot==='comboGather'){
         // as the strike's fire shot, pushing in slowly
         const p=ease(c.k||0);
-        x=attackerX+facing*(7.6-.8*p)*Hc;y=1.1*H;z=(2.6-.3*p)*Hc;targetX=attackerX;targetY=(1.7+.3*p)*H;
+        // (the shark gathers low, driving at the lens: nearer, aimed at its body)
+        if(event.attackerId==='shark'){x=attackerX+facing*(6.4-.6*p)*Hc;y=1.0*H;z=(2.0-.2*p)*Hc;targetX=attackerX+facing*.9*p*Hc;targetY=1.2*H;}
+        else{x=attackerX+facing*(7.6-.8*p)*Hc;y=1.1*H;z=(2.6-.3*p)*Hc;targetX=attackerX;targetY=(1.7+.3*p)*H;}
       }else if(beat.shot==='comboSmash'||beat.shot==='comboSlam2'){
         // low and wide in the arena, room above for the victim dropping in
         x=mid+away*1.2;y=.7*H;z=8.2*Math.max(H,Hd);targetX=mid-away*.4;targetY=1.75*Math.max(H,Hd);
@@ -1827,7 +1900,9 @@ function camera(event,elapsed,nativeMs){
     }else if(beat.shot==='pose'){
       // low and close in front of the attacker as it lands and roars (arcade 137-139 s)
       const p=ease(clamp(view.pose?.k||0,0,1));
-      x=attackerX+facing*(4.7-.4*p)*Hc;y=.5*H;z=(4.4-.3*p)*Hc;targetX=attackerX+facing*.35*Hc;targetY=(1.25+.15*p)*H;
+      // (the shark: nearer and more head-on, aimed at its hovering body)
+      if(event.attackerId==='shark'){x=attackerX+facing*(4.3-.4*p)*Hc;y=.9*H;z=(2.3-.2*p)*Hc;targetX=attackerX+facing*.5*Hc;targetY=1.45*H;}
+      else{x=attackerX+facing*(4.7-.4*p)*Hc;y=.5*H;z=(4.4-.3*p)*Hc;targetX=attackerX+facing*.35*Hc;targetY=(1.25+.15*p)*H;}
     }else if(beat.shot==='landing'){
       // Hard cut to the arena wide: the landing in the distance.
       const away=event.attacker===0?1:-1,landX=defenderX+away*(soloSpec(event)?.distance||2);
@@ -1837,7 +1912,7 @@ function camera(event,elapsed,nativeMs){
     return Object.freeze({x:x+.11*k,y:y+.06*k*(view.slam?3:1),z,targetX,targetY,targetZ,zoom,shake:k,slam:view.slam||0,
       angle:(event.attacker===0?1:-1)*(beat.shot==='lunge'?(view.tilt||0):beat.shot==='contact'?(view.slam?.31:.26):0),
       beat:beat.beat,shot:beat.shot,cut:true,lunge:view.lunge,
-      snap:beat.shot==='launch'||beat.shot==='lunge'||beat.shot==='contact'||beat.shot==='quake'||beat.shot==='dread'||beat.shot==='pose'||beat.shot==='pov'||beat.shot==='boom'||beat.shot==='stand'||beat.shot==='showcase'||beat.shot==='leapCoil'||beat.shot==='leapUp'||beat.shot==='leapDive'});
+      snap:beat.shot==='launch'||beat.shot==='lunge'||beat.shot==='contact'||beat.shot==='quake'||beat.shot==='dread'||beat.shot==='pose'||beat.shot==='pov'||beat.shot==='boom'||beat.shot==='stand'||beat.shot==='showcase'||beat.shot==='leapCoil'||beat.shot==='leapUp'||beat.shot==='leapDive'||Boolean(T.rush)&&(beat.shot==='soloRise'||beat.shot==='soloRear')});
   }else if(beat.beat==='VICTORY'){
     // Reference win (2026-11-24 footage): the winner stays on all fours in
     // its fire aura and walks at the lens roaring, cut as side → front
@@ -2084,5 +2159,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,SHOVE,SHOVE_MS,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn,POV_MS,BOOM_MS,BOOM_AT,povWindow,povCamera,PREMIUM_CLIP_MS,PREMIUM_FILMS,LEAP_MS,setPremium,premiumFilm,premiumContact,premiumStrike});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,SHOVE,SHOVE_MS,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn,POV_MS,BOOM_MS,BOOM_AT,povWindow,povCamera,PREMIUM_CLIP_MS,PREMIUM_FILMS,LEAP_MS,setPremium,premiumFilm,premiumContact,premiumStrike,RUSH_CAM,GROUND_CAM,FLIP_CAM,STAND_CAM});
 });
