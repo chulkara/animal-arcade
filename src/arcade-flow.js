@@ -210,7 +210,7 @@
   function arm(){
     clear();
     const s=step();if(!s)return;
-    if(s.id==='READY')auto=setTimeout(next,1800);
+    if(s.id==='READY')auto=setTimeout(next,2400); // long enough for the paid Bear's roar on OK!
     if(s.id==='ROUTE')auto=setTimeout(next,2800);
     if(left>0&&!watch)tick=setInterval(()=>{
       if(document.hidden)return;

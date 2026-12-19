@@ -31,7 +31,10 @@
   function THREE_DEG(d){return d*Math.PI/180;}
   const ARRIVE_MS=420;
   // prowl speed per animal (the Moose's pack walk rolls its body: it stands in its idle)
-  const GAIT=Object.freeze({bear:.55});
+  const GAIT=Object.freeze(Object.assign({bear:.55,moose:.6},window.__arkFlowGait||{}));
+  // menu-only clips (never used in a fight): the Moose's prowl, keyed by tools/blender/flow_prowl.py
+  const FLOW_CLIPS=Object.freeze({moose:'./assets/flow/moose/Prowl.FBX'});
+  const prowls={}; // id -> AnimationClip
 
   function reduced(){return game.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;}
   async function boot(){
@@ -56,9 +59,22 @@
     const bundled=Boolean(core?.BUNDLED?.[id]);
     const go=bundled?L?.loadBundled:L?.loadPacked;
     if(!go||!(bundled||core?.PACKED?.[id]))return Promise.resolve(null);
-    assets[id]=go(id,()=>{}).then(a=>{ready[id]=a;return a;}).catch(error=>{
+    assets[id]=go(id,()=>{}).then(async a=>{await loadProwl(id,a);ready[id]=a;return a;}).catch(error=>{
       console.warn('[flow 3d] could not load',id,error);delete assets[id];return null;});
     return assets[id];
+  }
+  // the prowl clip binds to the same Rig* bones; scale tracks dropped like the loader does
+  async function loadProwl(id,asset){
+    const url=FLOW_CLIPS[id];if(!url||prowls[id])return;
+    try{
+      const {FBXLoader}=await window.NoahsArena3DLoader.getDeps();
+      const buf=await (await fetch(url,{cache:'no-cache'})).arrayBuffer();
+      const clip=new FBXLoader().parse(buf,'').animations?.[0];
+      if(!clip)return;
+      const names=new Set();asset.model.traverse(n=>{if(n.isBone)names.add(n.name);});
+      const kept=clip.tracks.filter(t=>!/\.scale$/.test(t.name)&&names.has(t.name.split(/[.\[]/)[0]));
+      if(kept.length)prowls[id]=new THREE.AnimationClip('prowl',clip.duration,kept);
+    }catch(error){console.warn('[flow 3d] no prowl for',id,error);}
   }
   function preload(ids){if(off())return;boot().then(r=>{if(r)for(const id of ids)if(id)load(id);});}
 
@@ -72,7 +88,7 @@
     const mixer=new THREE.AnimationMixer(model);
     const idle=asset.clips.idle||Object.values(asset.clips)[0];
     // the prowl: the walk cycle played slowly in place (root pinned below)
-    const walk=pose==='hero'&&GAIT[id]?asset.clips.walk:null;
+    const walk=pose==='hero'&&GAIT[id]?(prowls[id]||(id==='moose'?null:asset.clips.walk)):null;
     const base=walk||idle;
     if(base){const a=mixer.clipAction(base);a.timeScale=walk?GAIT[id]:1;a.play();}
     mixer.update(0);
@@ -128,9 +144,10 @@
     const clip=view.asset.clips.roarQuad||(view.asset.mouth==='native'?view.asset.clips.roar:null);
     if(!clip||view.roar)return;
     const a=view.mixer.clipAction(clip);a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=false;
-    const idle=view.mixer.clipAction(view.asset.clips.idle);
-    a.crossFadeFrom(idle,.25,false).play();view.roar=a;
-    const done=e=>{if(e.action!==a)return;view.mixer.removeEventListener('finished',done);idle.reset().play();a.crossFadeTo(idle,.35,false);view.roar=null;};
+    // fade from whatever it is doing (the prowl, or its idle) and back to it after
+    const back=view.mixer.clipAction(view.base||view.asset.clips.idle);
+    a.crossFadeFrom(back,.25,false).play();view.roar=a;
+    const done=e=>{if(e.action!==a)return;view.mixer.removeEventListener('finished',done);back.reset().play();a.crossFadeTo(back,.35,false);view.roar=null;};
     view.mixer.addEventListener('finished',done);
   }
 

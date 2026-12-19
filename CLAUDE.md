@@ -1454,3 +1454,11 @@ Flow1–Flow9). Project doc `claude/ui-style-board-20261218.md`.
   sparks, ANIMAL step), `namePlate(id,true)` count-up (900 ms), `.has-aura` + a
   drop-shadow glow on the `#akf-3d` canvas on STRONG/MIRACLE steps. Reduced motion: no
   burst, no glow, no count-up, no sway.
+- MOOSE PROWL + PAID BEAR on the card screens (2026-12-19, H11; the LEAD is rebuilding the
+  fight actions, so nothing here touches them): `assets/flow/moose/Prowl.FBX` is a MENU-ONLY
+  clip (tools/blender/flow_prowl.py: the pack's Loco_Walk in place, root pinned, neck/head
+  raised so the rack is carried proud, a slow nod; 31 f) loaded by `flow-models.js`
+  `loadProwl` (scale tracks dropped like the loader), played ×.6 (`GAIT`). Never used in a
+  fight. The paid Bear (when its private files are present) prowls on the free walk ×.55 and
+  roars on OK! with roarQuad, faded from the prowl and back; READY holds 2400 ms so the roar
+  reads. Recorded in the helper workspace with the Mac's private files (kept git-ignored).
