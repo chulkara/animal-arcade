@@ -1252,6 +1252,17 @@ attacking. A proper bear mouth interior was tried (procedural palate/teeth/
 tongue) and dropped: the head mesh's lip faces form a curtain over it; the
 jaw stays capped near 30° with the existing MouthBag + inner-lip paint.
 
+## Performance budget (2026-12-18; idea from Shopify's BFCM skate game)
+`tests/perf.smoke.mjs` (Playwright, NOT in `node --test`): the cinematic review
+(G, P, S + victory) on the FREE packed rigs, twice, on a virtual rAF clock.
+Budgets (constants at the top of the test, table in docs/perf-budget.md): draw
+calls max 400 / p95 340 (measured 328 / 272), triangles, renders per frame, 0
+shader compiles after prewarm, first-use textures/geometries mid-film (ratchet:
+12 / 101 today — move them into `prewarm()` and lower it), no geometry/texture/
+heap growth between passes, loose CPU p50/p95. CI runs it non-blocking after
+the browser smoke. Env `ARK_CHROME`/`ARK_THREE_DIR` for the offline sandbox.
+The runtime's review ends after exactly three films (`index===2`).
+
 ## Delivering work to the user
 - The user runs the game on his Mac from `~/Desktop/animal-arcade`. When that
   folder is connected to the session, apply commits there directly
