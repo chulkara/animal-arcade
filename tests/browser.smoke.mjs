@@ -14,6 +14,8 @@ async function run(name,dimensions,steps,options={}){
   const context=await browser.newContext({viewport:dimensions,deviceScaleFactor:1,reducedMotion:options.reducedMotion||'reduce'});
   // the packed Bear/Moose (~90 MB of FBX) stay out of the 2D layout checks
   if(!options.packed)await context.addInitScript(()=>{window.__arkNoPacked=true;});
+  // the older animal-select path; the arcade flow has its own journey below
+  if(!options.flow)await context.addInitScript(()=>{window.__arkClassicFlow=true;});
   const page=await context.newPage();
   // Developer tools sit in a DEV drawer (closed by default); tests that use
   // them open it the way a person would, via its toggle.
@@ -750,6 +752,35 @@ await run('private-3d-dialog-mobile-390x844',{width:390,height:844},async page=>
   assert.equal(await page.locator('.combat-reel').getAttribute('data-reel-type'),'POWER');
   assert.equal(await page.locator('.combat-fighter-art').count(),2);
 });
+
+await run('arcade-flow-1440x810',{width:1440,height:810},async page=>{
+  await page.evaluate(()=>window.__arkade.openScreen('MODE_MENU'));
+  await page.locator('[data-mode="SOLO_SELECT"]').click();
+  assert.equal(await page.locator('#game').getAttribute('data-screen'),'FLOW');
+  assert.equal(await page.locator('[data-akf-step]').getAttribute('data-akf-step'),'STRENGTH');
+  assert.equal(await page.locator('#akf-backdrop').isHidden(),false,'a stage loop plays behind the flow');
+  const stage=await page.evaluate(()=>window.NoahsFlow.getState().stage);
+  await page.keyboard.press('y');
+  assert.equal(await page.evaluate(()=>window.NoahsFlow.getState().strength),'STRONG');
+  for(const id of ['ANIMAL','STRONG','MIRACLE']){
+    assert.equal(await page.locator('[data-akf-step]').getAttribute('data-akf-step'),id);
+    assert.equal(await page.evaluate(()=>window.NoahsFlow.getState().stage),stage,'one backdrop for the whole flow');
+    await page.keyboard.press('g');
+  }
+  assert.equal(await page.locator('[data-akf-step]').getAttribute('data-akf-step'),'READY');
+  await page.keyboard.press('g');
+  assert.equal(await page.locator('[data-akf-step]').getAttribute('data-akf-step'),'ROUTE');
+  await page.keyboard.press('g');
+  assert.equal(await page.locator('[data-akf-step]').getAttribute('data-akf-step'),'OPPONENT');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('[data-akf-step]').getAttribute('data-akf-step'),'MIRACLE','Esc steps back over READY/ROUTE');
+  await page.keyboard.press('g');await page.keyboard.press('g');await page.keyboard.press('g');
+  await page.keyboard.press('g');
+  assert.equal(await page.locator('[data-akf-step]').getAttribute('data-akf-step'),'TUTORIAL');
+  await page.keyboard.press('g');
+  assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_PLAY');
+  assert.equal(await page.locator('#akf-backdrop').isHidden(),true);
+},{flow:true});
 
 await browser.close();
 if(failures.length) {

@@ -1411,3 +1411,46 @@ A T-pose guard pulls any foreleg flung past the body's side back in. Sign
 convention: +θ about the body's forward axis pulls a RIGHT-side paw in, so
 key-pose armOutR is −θ and armOutL is +θ. Jaw cap: ~29° when our roar drives
 it, ~12° for source clips (wider stretches the lip mesh into a striped panel).
+
+## Retro skin + arcade flow (2026-12-18, helper/ui-restyle; user approved the style board)
+Board: claude.ai artifact BYihT5Qq8HtF1BkFa1ewfo (Design canvas; Main, Settings, Battle,
+Flow1–Flow9). Project doc `claude/ui-style-board-20261218.md`.
+- `src/retro-skin.css` loads LAST: Michroma for every word and number (user: "no more 8 bit
+  font"; it overrides Press Start 2P / Bartle / Play / Arka Round), Japanese subtitles in
+  Dela Gothic One (kana subset, `.ark-jp`), ink / cream / sunset gradient, clipped corners.
+  Menu panels sit in a right-hand column over the untouched painting; the battle HUD gets
+  sunset slanted bars and clipped strength plates (CSS only; combat files untouched).
+- After PLAY: `src/arcade-flow-core.js` (pure, tests/arcade-flow.test.mjs) +
+  `src/arcade-flow.js` (screen 'FLOW'): [PLAYERS] → STRENGTH (solo) → ANIMAL / STRONG /
+  MIRACLE from the binder (per player in versus; G picks, Y = keep / no card) → READY (OK!)
+  → ROUTE (solo) → OPPONENT → TUTORIAL → `NoahsCombat.start({mode,picks,cpuAim})`.
+  Enemy strength only sets `cpuAim` (.3 / .45); rules unchanged. The mode menu's 1P/2P skip
+  PLAYERS; post-match MODE SELECT opens the flow with PLAYERS.
+- Backdrop: one of `assets/stages/{city,jungle,beach}.mp4` (our own loops from the user's
+  stages folder, 1280×720, 8 s, no audio) per game, never the same twice in a row, held for
+  the whole flow (`#akf-backdrop`, outside #ui so it never restarts); poster under reduced
+  motion. The battle keeps the live 3D arena.
+- `window.__arkClassicFlow=true` restores the old animal-select path (the older smoke
+  journeys set it; `arcade-flow-1440x810` covers the new one).
+- Desktop layout only: the flow is a 16:9 stage scaled to fit, so phones get it letterboxed.
+- LIVE 3D ANIMALS in the flow (user: "the actual 3d model animal ... like the actual game"):
+  `src/flow-models.js` (`NoahsFlowModels`) draws the real model into every `[data-akf-model]`
+  box (card steps' big hero, OK!, route and opponent cards, opponent rows): one transparent
+  canvas `#akf-3d` (z 15, above the UI, scissored per box), idle clip, slow sway, own lights;
+  the paid Bear roars on OK! (`data-akf-roar`, only with a native mouth). Loads through
+  `NoahsArena3DLoader.loadPacked/loadBundled` (its own copy, disposed when the battle
+  starts; preloaded from `begin()`). Off under ?no3d / `__arkNoPacked` / `__arkFlowNo3d` /
+  no WebGL: the portrait <img> stays. Pose 'hero' faces right, 'opp' left (turn ±.85 rad).
+- ARCADE CARD-SCREEN ANIMAL (2026-12-18, from the user's 2:38 PM recording 12-25 s, Bengal
+  Tiger; user: "analyze ... why their animal looks better on the menu"): the arcade shows
+  the animal BIG, floating, seen from HIGH ABOVE (~26-32 deg down), mostly side-on with the
+  head toward the lens, PROWLING (a slow walk in place, not an idle), lit flat and bright
+  from the front with no dark side or coloured rim. It arrives under a white scan flash,
+  red rings and sparks while Health/Strength count up from 0; while Strong/Miracle cards
+  are scanned it stands in a white glow that hugs its body. Ours: `ELEV` 26, `TURN` ±.85,
+  `GAIT` {bear: walk ×.55} (the Moose's pack walk rolls its body: idle), camera distance
+  solved from the turned model's box corners (96%), hemi 1.45 + white key 1.9 + top .8,
+  exposure 1.04; `data-akf-arrive` (scale .55→1 over 420 ms + `.akf-arrive` flare/rings/
+  sparks, ANIMAL step), `namePlate(id,true)` count-up (900 ms), `.has-aura` + a
+  drop-shadow glow on the `#akf-3d` canvas on STRONG/MIRACLE steps. Reduced motion: no
+  burst, no glow, no count-up, no sway.
