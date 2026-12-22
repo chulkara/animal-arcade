@@ -178,9 +178,9 @@ function create(ctx){
         'void main(){float ang=acos(clamp(dot(vP,uSpot),-1.,1.))/3.14159;',
         ' float f=n(vP*4.+uT*.5)*.6+n(vP*9.-uT*.8)*.3+n(vP*19.+uT)*.1;',
         ' float edge=uK*1.25-ang+(f-.5)*.22;float a=smoothstep(0.,.07,edge);',
-        ' vec3 hot=mix(vec3(1.,.93,.6),vec3(1.,.42,.06),smoothstep(.0,.3,edge));',
-        ' vec3 col=mix(hot,vec3(.62,.09,.02),smoothstep(.35,.8,f)*smoothstep(.1,.5,edge));',
-        ' gl_FragColor=vec4(col*(1.15+.5*f),a);}'].join('\n')}));
+        ' float m=smoothstep(.34,.66,f);vec3 body=mix(vec3(1.,.74,.22),vec3(.62,.08,.02),m);',
+        ' vec3 col=mix(vec3(1.,.96,.72),body,smoothstep(0.,.22,edge));',
+        ' gl_FragColor=vec4(col,a);}'].join('\n')}));
     scene.add(fire);
     const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:ctx.glowTex(),color:0xff8a3a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
     halo.scale.set(34,34,1);halo.renderOrder=-1;scene.add(halo);

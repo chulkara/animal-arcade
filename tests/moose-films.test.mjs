@@ -134,7 +134,7 @@ test('P (bison world-breaker): showcase to white, the ground bursting, the red s
   assert.ok(V(1800).white&&V(3700).white&&V(5900).white);
   const e=V(2600);assert.ok(e.fx.burst&&e.a.hide&&e.v.clip==='brace');
   assert.ok(V(3500).fx.pillar);
-  const r=V(4600);assert.equal(r.fx.red,1);const rs=span(r.cam,[r.v.x,r.v.y,0],2.6);assert.ok(rs>.06&&rs<.18,'small in the red sky '+rs.toFixed(3));
+  const r=V(4600);assert.equal(r.fx.red,1);const rs=span(r.cam,[r.v.x,r.v.y,r.v.z||0],2.6);assert.ok(rs>.06&&rs<.18,'small in the red sky '+rs.toFixed(3));
   assert.equal(V(6500).fx.planet.mode,'ring');assert.equal(V(8000).fx.planet.mode,'fire');
   assert.ok(V(11500).fx.flash>.9,'ends in white');
   const e2=ev('P'),t=c.duration(e2,2000),sv=c.soloView(e2,t.actionLead+8000,2000);
@@ -144,7 +144,7 @@ test('S (bison ram and carry): rammed, carried off, round the world, into the ro
   const V=(ms)=>mf.view('S',ms);
   for(const ms of [700,2500,3500,8500,9100,10200])assert.ok(V(ms).v.attach,'carried at '+ms);
   assert.ok(V(700).a.x<V(2000).a.x&&V(2500).a.x<V(3900).a.x,'it keeps running the same way');
-  const ram=V(1200),hs=size(ram.cam,[ram.a.x,0,0],2.5);assert.ok(hs>1.2,'the ram is tight: the body overfills the frame');
+  const ram=V(1200),hs=size(ram.cam,[ram.a.x,0,0],2.5);assert.ok(hs>1.0,'the ram is tight: the body overfills the frame');
   const g=V(2600),gs=size(g.cam,[g.a.x,0,0],2.5);assert.ok(gs>.45&&gs<.65,'the gallop shows the whole animal ('+gs.toFixed(2)+')');
   const o0=V(3110),o1=V(3990);assert.ok(size(o0.cam,[o0.a.x,0,0],2.5)>3*size(o1.cam,[o1.a.x,0,0],2.5),'it shrinks into the distance');
   assert.equal(V(6000).fx.planet.mode,'streak');
@@ -152,7 +152,8 @@ test('S (bison ram and carry): rammed, carried off, round the world, into the ro
   const p0=V(9310),p1=V(10040);
   assert.ok(Math.hypot(p1.cam.x-mf.ROCKS.x,p1.cam.z-mf.ROCKS.z)<.6*Math.hypot(p0.cam.x-mf.ROCKS.x,p0.cam.z-mf.ROCKS.z),'the lens rushes at the rocks');
   assert.ok(V(10200).a.x<mf.ROCKS.x&&V(10440).a.x>mf.ROCKS.x-4,'it reaches the rocks');
-  assert.ok(V(10500).fx.crash.rocks&&V(10500).fx.crash.age>=0&&V(10400).fx.crash===undefined);
+  assert.ok(V(10500).fx.crash.rocks&&V(10500).fx.crash.age>=0,'the rocks burst');
+  for(const ms of [8500,9100,9600,10300])assert.ok(V(ms).fx.crash.rocks&&V(ms).fx.crash.age<0,'the outcrop stands whole before it');
   const t0=V(12100+50),t1=V(12100+1450);
   assert.ok(size(t1.cam,[t1.a.x,0,t1.a.z],2.5)>2.5*size(t0.cam,[t0.a.x,0,t0.a.z],2.5),'trots out toward the lens, ending large');
 });

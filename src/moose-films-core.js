@@ -214,21 +214,21 @@ const P=[
   {n:'pillar',ms:250,beat:'CONTACT',hits:[0],
     a:()=>({hide:true}),
     v:k=>({x:V0,y:mix(.3,2.2,k),clip:'splay',t:0}),
-    cam:()=>({x:V0,y:3.2,z:24,tx:V0,ty:3.6,tz:0}),
+    cam:()=>({x:V0,y:2.6,z:17,tx:V0,ty:3.4,tz:0}),
     fx:k=>({burst:{k:1,x:V0,z:0},pillar:1,flash:.5*k})},
   {n:'white2',ms:400,beat:'LAUNCH',white:true,
     a:()=>({hide:true}),v:()=>({hide:true}),
-    cam:()=>({x:V0,y:3.2,z:24,tx:V0,ty:3.6,tz:0}),fx:()=>({flash:1})},
+    cam:()=>({x:V0,y:2.6,z:17,tx:V0,ty:3.4,tz:0}),fx:()=>({flash:1})},
   // 154.5-156.25: thrown up through a red sky among the rock chips, small,
   // turning; the numbers stack; the red bleaches to white
   {n:'redSky',ms:1750,beat:'LAUNCH',chips:[[120,1250]],
     a:()=>({hide:true}),
-    v:k=>({x:2.5+2*k,y:mix(30,44,k),z:0,clip:'splay',t:0,roll:-1-3.6*k,pitch:1.4*k}),
-    cam:k=>({x:1.5,y:1.2,z:7,tx:2.5+2*k,ty:mix(30,44,k)+1.5,tz:0}),
+    v:k=>({x:2.5+2*k,y:mix(14,24,k),z:-30,clip:'splay',t:0,roll:-1-3.6*k,pitch:1.4*k}),
+    cam:k=>({x:1.5,y:.6,z:13,tx:2.5+2*k,ty:mix(14,24,k)+1,tz:-30}),
     fx:k=>({red:1,chipsSky:k,flash:Math.max(1-cl(k/.08),.95*sm((k-.74)/.26))})},
   {n:'white3',ms:250,beat:'LAUNCH',white:true,
     a:()=>({hide:true}),v:()=>({hide:true}),
-    cam:()=>({x:1.5,y:1.2,z:7,tx:4.5,ty:45,tz:0}),fx:()=>({flash:1,red:1})},
+    cam:()=>({x:1.5,y:.6,z:13,tx:4.5,ty:25,tz:-30}),fx:()=>({flash:1,red:1})},
   // 156.75-158.0: our world from space; a ring of light opens where it happened
   {n:'world',ms:1250,beat:'IMPACT',
     a:()=>({hide:true}),v:()=>({hide:true}),
@@ -247,9 +247,10 @@ const P=[
 ];
 // ── S: ram and carry ───────────────────────────────────────────────────────
 const ROCKS=Object.freeze({x:V0+24,z:-5});
-const ON_RACK=Object.freeze({fwd:.95,up:-.35,side:0});
+const ON_RACK=Object.freeze({fwd:.75,up:.25,side:0});
 const ramLoop=ms=>({clip:'ram',t:ms/1000*1.05,loop:true});
-const carried=ms=>({attach:ON_RACK,clip:'recoil',t:.35,roll:-.35+.05*Math.sin(ms/60)});
+// (carried across the rack: lifted off its feet and laid on its side, jolting with the stride)
+const carried=ms=>({attach:ON_RACK,clip:'splay',t:0,roll:-1.15+.07*Math.sin(ms/60)});
 const rubbleCam=Object.freeze({x:13.5,y:2.1,z:9,tx:ROCKS.x,ty:1.6,tz:ROCKS.z});
 const S=[
   // 208.75-209.25: head-on from far down its line: head lowered, the rack alight, pawing
@@ -263,8 +264,8 @@ const S=[
   {n:'ram',ms:1500,beat:'CONTACT',hits:[0,420,840,1260],chips:[[20,1400]],
     a:(k,ms)=>({x:mix(.3,13,k),yaw:0,...ramLoop(ms)}),
     v:(k,ms)=>carried(ms),
-    cam:k=>{const mx=mix(.3,13,k);return {x:mx+2.1,y:1.5,z:3.4,tx:mx+1.9,ty:1.45,tz:0};},
-    fx:(k,ms)=>({streak:1,glow:.55,impact:.5+.5*pop(ms%420,0,200),flash:.6*pop(ms,0,100),shake:.35,
+    cam:k=>{const mx=mix(.3,13,k);return {x:mx+1.5,y:1.6,z:4.3,tx:mx+1.3,ty:1.7,tz:0};},
+    fx:(k,ms)=>({streak:1,glow:.45,impact:.35*pop(ms%420,0,200),flash:.6*pop(ms,0,100),shake:.35,
       dust:[{x:mix(.3,13,k)-1.4,y:.2,z:0,age:240,size:1.5,kind:'trail'}]})},
   // 211.0-211.9: in profile, further back: the whole animal at a gallop, the victim on its rack
   {n:'gallop',ms:1000,beat:'COMBO',
@@ -288,24 +289,24 @@ const S=[
     a:(k,ms)=>({x:mix(-34,-2,k),z:ROCKS.z,yaw:0,...ramLoop(ms)}),
     v:(k,ms)=>carried(ms),
     cam:()=>({x:9,y:1.3,z:1.5,tx:-20,ty:1.25,tz:ROCKS.z}),
-    fx:k=>({rocks:true,dust:[{x:mix(-34,-2,k)-2,y:.3,z:ROCKS.z,age:300,size:2,kind:'trail'}]})},
+    fx:k=>({crash:{age:-1,far:24,side:ROCKS.z,rocks:true,big:1},dust:[{x:mix(-34,-2,k)-2,y:.3,z:ROCKS.z,age:300,size:2,kind:'trail'}]})},
   // 219.0: it tears past the lens
   {n:'pass',ms:250,beat:'COMBO',
     a:(k,ms)=>({x:mix(4,10.5,k),z:ROCKS.z,yaw:0,...ramLoop(ms+750)}),
     v:(k,ms)=>carried(ms),
     cam:k=>({x:8.6,y:1.25,z:-1.0,tx:mix(4,10.5,k)+.9,ty:1.4,tz:ROCKS.z}),
-    fx:()=>({rocks:true,streak:.7})},
+    fx:()=>({crash:{age:-1,far:24,side:ROCKS.z,rocks:true,big:1},streak:.7})},
   // 219.25-219.9: the lens rushes at a rock outcrop standing in the plain
   {n:'rockPush',ms:750,beat:'COMBO',
     a:()=>({hide:true}),v:()=>({hide:true}),
     cam:k=>({x:mix(2,17.5,k*k),y:2.1,z:-3.4,tx:ROCKS.x,ty:2.7,tz:ROCKS.z}),
-    fx:()=>({rocks:true,lines:.9,linesAt:'rocks'})},
+    fx:()=>({crash:{age:-1,far:24,side:ROCKS.z,rocks:true,big:1},lines:.9,linesAt:'rocks'})},
   // 220.0-220.25: low at the foot of the rocks: it arrives with the victim on its rack
   {n:'rockHit',ms:400,beat:'COMBO',
-    a:(k,ms)=>({x:mix(14.5,ROCKS.x-2.6,k),z:ROCKS.z,yaw:0,...ramLoop(ms+1000)}),
+    a:(k,ms)=>({x:mix(19.5,ROCKS.x-2.6,k),z:ROCKS.z,yaw:0,...ramLoop(ms+1000)}),
     v:(k,ms)=>carried(ms),
-    cam:()=>({x:20.3,y:.9,z:.8,tx:ROCKS.x-1,ty:2.3,tz:ROCKS.z}),
-    fx:()=>({rocks:true})},
+    cam:()=>({x:19.2,y:.9,z:2.2,tx:ROCKS.x-2.5,ty:2.0,tz:ROCKS.z}),
+    fx:()=>({crash:{age:-1,far:24,side:ROCKS.z,rocks:true,big:1}})},
   // 220.5-221.0: the rocks burst: white and gold, boulders flying, the total
   {n:'burst',ms:750,beat:'IMPACT',land:60,hits:[0],
     a:()=>({hide:true}),v:()=>({hide:true,x:ROCKS.x,y:.5,z:ROCKS.z}),
