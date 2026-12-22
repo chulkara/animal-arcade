@@ -504,3 +504,84 @@ flip left the frame; the watch shot cropped its head; its aura made the pale bel
 Still different: no school gathering round the shark in P's showcase, P's band comes after the
 bite (arcade: band → POV → white blast, no bite), no vertical-line falling shot, Gold Change
 arts not compared in this pass.
+
+## Moose rebuild 2026-12-19
+User verdict on the Moose's films: "looks nothing like the original game, it should be near
+identical". Earlier passes mixed ideas from different arcade moves. This pass takes ONE arcade
+attack per Moose move and rebuilds its shot list (lengths, camera, staging, effects, number
+moments); models, clips, effects and words are ours. The playlist has no moose, deer, buffalo
+or rhino (38 videos: cats, bears, canids, snakes, birds, sharks, rays, elephant, crocodilians),
+so the sources are the two big horned/tusked chargers: Don Bison (pyfDUI6MCqE) and the African
+Elephant (ERS-rOofV3E, same uploader). Sampled in-page at 4 fps (0.25 s cells), so cut times are
+±0.12 s. "Size" = the subject's height as a share of the frame. Tables: `src/moose-films-core.js`
+(`FILMS`, one entry per shot, in film order); staging: `src/moose-film-runtime.js`. Every film
+starts after the usual clash + title (title: low 3/4 front, rays, 2.75 s, white fade; ours 2.9 s).
+
+### G ANTLER CHARGE = Don Bison Lv.1, 18.5-30.4 s (11.9 s; ours 11.6 s)
+| # | arcade | len | camera | size | attacker | victim | effects | ours (shot, ms) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 18.5-19.1 | 0.6 | head-on, low, static | 15 → 45% | gallops straight at the lens from far | off screen | lines on the last frames | rushLens 600 |
+| 2 | 19.25-19.6 | 0.35 | close, low, lens side, pans with it | body fills the frame | passes the lens at full gallop | at the frame edge | dust behind it | passLens 350 |
+| 3 | 19.75 | 0.25 | wide side shot | both ~30% | head into the victim | struck, pops back | white star, first number | hit 250 |
+| 4 | 20.0-21.1 | 1.25 | from below, sky only | victim ~8% | - | one stiff shape, turning | radial lines, number | sky 1250 |
+| 5 | 21.25-21.6 | 0.45 | low, close | victim ~40% wide | - | drops in, lands, one bounce | tan dust plume, second number | land 450 |
+| 6 | 21.75-22.35 | 0.7 | head-on, close, slow push | 80% | stands, glow on its head swells to a flash | - | ring of light, flash | faceLens 700 |
+| 7 | 22.5-25.35 | 3.0 | head-on, further back, static | 50% | stands, held 1.25 s; then its herd shows on the horizon and comes | - | cut-in from 24.5 (theirs; none in ours) | herd 3000 (herd from 1250) |
+| 8 | 25.5 | 0.25 | extreme close-up of the face | fills | - | - | radial lines | face 250 |
+| 9 | 25.75-28.6 | 3.0 | side on, static, victim centre | runners 45%, victim 15% | herd gallops through left to right, front and back of the victim | bounced up at 26.4, 27.0, 27.3, 27.9, stiff, turning | white stars, numbers stacking, dust building | trample 3000 (hits 650/1250/1550/2150) |
+| 10 | 28.75-30.4 | 1.75 | same | - | - | hidden | dust fills the frame; the total pops at ~29.0 and holds | dust 1750 (total at 250) |
+
+### T ANTLER SWEEP = African Elephant lifter, 23.4-34.0 s (10.6 s; ours 9.95 s)
+| # | arcade | len | camera | size | attacker | victim | effects | ours |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 23.4-23.9 | 0.5 | close side 3/4 from the front | body fills the frame | lowers its head | - | - | ready 500 |
+| 2 | 24.0-25.1 | 1.1 | profile close-up of head and tusks | head fills | scoops low and forward | - | wall of fire behind | scoop 1100 |
+| 3 | 25.25-25.6 | 0.35 | from behind its rump | rump 60%, victim 15% top right | head comes up under the victim | lifted on the tusks | radial lines, flash, cut-in (theirs) | lift 350 |
+| 4 | 25.75-28.4 | 2.7 | close, from its flank, slow drift | body fills the left 2/3 | holds the victim up, shaking it | wriggles on the tusks, small | - | hold 2700 |
+| 5 | 28.5-28.7 | 0.25 | low, wide | - | flings upward | goes straight up | dust streak | fling 250 |
+| 6 | 28.75-29.6 | 0.9 | sky | victim 25% → 12% | - | turning, receding | plain sky | sky 900 |
+| 7 | 29.75 | 0.25 | from above, looking down at the land | victim 20% | - | falling toward the ground | - | fall 250 |
+| 8 | 30.0-31.1 | 1.2 | far wide of the land | - | - | - | dust burst where it lands; total pops at 30.0 | farBlast 1200 (total at 150) |
+| 9 | 31.25-33.9 | 2.7 | same direction, the blast behind | 70-80% | walks in from the left edge, turns to the lens | - | dust hangs; HUD back at 31.75 | stand 2700 |
+
+### P REAR STOMP = Don Bison Lv.3 Great, 150.0-162.4 s (12.4 s; ours 11.6 s)
+| # | arcade | len | camera | size | attacker | victim | effects | ours |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 150.0-151.75 | 1.75 | close 3/4 front, slight push | fills 80% of the width | stands, power gathering | - | ring of light at its head swells, ground glow, burns to white | showcase 1750 (ours rears and stomps into the white) |
+| 2 | 152.0 | 0.25 | white | | | | | white1 250 |
+| 3 | 152.25-153.5 | 1.4 | victim, low front | victim 45% | - | stands in it, shaking | the ground bursts into white light, dark rock chips fly up; cut-in (theirs) | erupt 1400 |
+| 4 | 153.75 | 0.25 | whole arena, far | victim 12% | - | in the light | a pillar of light on it | pillar 250 |
+| 5 | 154.0-154.25 | 0.4 | white | | | | | white2 400 |
+| 6 | 154.5-156.25 | 1.75 | red sky | victim 12% | - | small, tumbling among chips | numbers stack; red bleaches to pink-white | redSky 1750 |
+| 7 | 156.5 | 0.25 | white | | | | | white3 250 |
+| 8 | 156.75-158.0 | 1.25 | the planet from space | planet 80% | - | - | a ring of light opens on its surface | world 1250 |
+| 9 | 158.0-160.9 | 2.9 | same | | - | - | fire spreads until it wraps the planet; HUD back at ~160.3 | worldFire 2900 (damage at 300) |
+| 10 | 161.0-162.4 | 1.4 | same | | | | fades to white | whiteOut 1400 |
+
+### S LEAPING ANTLER DRIVE = Don Bison ram and carry, 208.75-223.5 s (14.75 s; ours 13.6 s)
+| # | arcade | len | camera | size | attacker | victim | effects | ours |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 208.75-209.25 | 0.6 | head-on from far down its line | 45% | head lowered, paws, starts | - | glow on its head | paw 600 |
+| 2 | 209.5-210.9 | 1.5 | tight two-shot travelling with them | its head fills the left half | head driven into the victim, at full gallop | carried on its horns | hot glow where they meet, small numbers, ground streaking | ram 1500 |
+| 3 | 211.0-211.9 | 1.0 | profile, further back, tracking | 55% | gallops, victim on its horns | carried | streaks | gallop 1000 |
+| 4 | 212.0-212.75 | 0.9 | from behind and above, static | 20 → 3% | runs off into the distance | carried | converging lines, dust trail | runOff 900 |
+| 5 | 213.0-218.0 | 5.0 | the planet from space | - | a streak runs round the planet | - | landmark postcards pop in (their gag; not copied) | world 4300 |
+| 6 | 218.25-218.9 | 0.75 | empty plain, static | speck → 15% | arrives out of the distance | carried | - | arrive 750 |
+| 7 | 219.0 | 0.25 | close, side | fills | tears past the lens | carried | glow | pass 250 |
+| 8 | 219.25-219.9 | 0.75 | fast push-in on a rock outcrop | rocks 30 → 70% | - | - | converging lines | rockPush 750 |
+| 9 | 220.0-220.25 | 0.4 | low at the foot of the rocks | 40% | arrives at the rocks | carried | - | rockHit 400 |
+| 10 | 220.5-221.0 | 0.75 | close on the rocks | | - | - | white-gold burst, boulders fly, total | burst 750 (total at 60) |
+| 11 | 221.25-222.0 | 0.9 | wide | | - | - | rubble, smoke column | rubble 900 |
+| 12 | 222.25-223.5+ | 1.5 | same | 10 → 60% | trots out from behind the rubble to the lens | - | HUD back | trot 1500 |
+
+### Built
+- `mfilm` film family in the cinematics core (`mooseFilm`, `mooseAt`; timing `mfilm`, `shots`,
+  `blows`, `tallyWindows`): after the title's white the shot table runs; `landAt` = the arcade's
+  total; shots are named `mf<Name>`; `event.mfilm===false` gives the old grammar.
+- Clips keyed for it (tools/blender/moose_films.py): `Antler_Lift.FBX` (lower, scoop, hook up,
+  hold and shake, fling), `Ram_Run.FBX` (gallop with the rack levelled).
+- Effects, all ours: a herd of six clones of our Moose, dust puffs (plume / trail / cloud),
+  light on the rack, the ground bursting into beams and rock chips, a pillar of light, our Earth
+  with a ring of light, a spreading fire shell and a streak running round it; the existing far
+  crash rocks and dust burst.
+- Side-by-side sheets (our frames; arcade shot described in words): docs/sheets/moose-*.jpg.
