@@ -231,7 +231,8 @@ const POSE_MS=Object.freeze({land:300,pop:420,hold:2000});
 const NADARE_BEATS=Object.freeze([
   Object.freeze({name:'up',ms:250,hit:150,act:'up',react:'tumble'}),
   Object.freeze({name:'sky',ms:670}),
-  Object.freeze({name:'gather',ms:1500,act:'windup'}),
+  // (windFrom: the gather opens partway into the blow's wind-up, already rising)
+  Object.freeze({name:'gather',ms:1500,act:'windup',windFrom:.4}),
   Object.freeze({name:'fall',ms:1370,act:'hold'}),
   Object.freeze({name:'smash',ms:960,hit:600,act:'swing',react:'tumble'})]);
 // SCRIPT films (T, S): no opening strike and no contact two-shot - the beats
@@ -287,7 +288,7 @@ const SOLO=Object.freeze({
     // into the lens over the last 0.17); no contact two-shot - a flash, then ONE
     // shot: the arena washed red, the victim drops in from the top and lands far
     // off, the red turns to day, the number, 2.9 s
-    P:Object.freeze({...SOLO_STYLE.P,film:'batting',launchHeight:2.6,spin:1,crash:false,pov:0,coil:520,rearMs:470,launchDelay:70}),
+    P:Object.freeze({...SOLO_STYLE.P,film:'batting',launchHeight:2.6,spin:1,crash:false,pov:0,coil:250,rearMs:470,launchDelay:70}),
     // Special = the boulder drop (SCRIPT), the explosion wide 1.5 s, the stand 2.8 s
     S:Object.freeze({...SOLO_STYLE.S,film:'boulder',strike:'boulder',launchHeight:2.9,spin:1.2,pov:0,
       script:BOULDER_BEATS,ending:'boom',boomMs:Object.freeze({fly:0,boom:1500,stand:2800})})
@@ -670,7 +671,9 @@ const STAGING=Object.freeze({
     // 4 s recovering and played that at 2.6x)
     T:Object.freeze({windup:.55,windupSpeed:.75,strikeSpeed:1.5,holdMs:150,holdSpeed:.4,recoverSpeed:1.5}),
     // (bear rebuild: Batting Bear rises and cocks its arm over ~1.8 s of head-on shot)
-    P:Object.freeze({windup:.62,windupSpeed:.42,strikeSpeed:1.75,holdMs:170,holdSpeed:.35,recoverSpeed:1.7})
+    // (it is up on its hind legs within ~0.9 s, then `cock`: the raised arm comes round in slow
+    // motion through the rest of the head-on shot, the white frames and the fire void, and snaps)
+    P:Object.freeze({windup:.5,windupSpeed:.7,cock:.88,cockSpeed:.174,strikeSpeed:1.75,holdMs:170,holdSpeed:.35,recoverSpeed:1.7})
   }),
   // The Moose's attacks are our own keyframes; same arcade shape.
   moose:Object.freeze({
@@ -689,9 +692,12 @@ function staging(attackerId,move,clipContactMs,clipLengthMs){
   if(!st||!Number.isFinite(clipContactMs)||!Number.isFinite(clipLengthMs)||
     clipContactMs<=0||clipContactMs>=clipLengthMs)return null;
   const w=clipContactMs*st.windup,c=clipContactMs,h=Math.min(clipLengthMs,c+st.holdMs);
+  // (bear rebuild: an optional slow `cock` segment between the wind-up and the snap)
+  const k=st.cock?Math.max(w,c*st.cock):w;
   const segments=Object.freeze([
     Object.freeze({from:0,to:w,speed:st.windupSpeed}),
-    Object.freeze({from:w,to:c,speed:st.strikeSpeed}),
+    ...(k>w?[Object.freeze({from:w,to:k,speed:st.cockSpeed})]:[]),
+    Object.freeze({from:k,to:c,speed:st.strikeSpeed}),
     Object.freeze({from:c,to:h,speed:st.holdSpeed}),
     Object.freeze({from:h,to:clipLengthMs,speed:st.recoverSpeed})
   ]);
@@ -704,7 +710,7 @@ function staging(attackerId,move,clipContactMs,clipLengthMs){
       if(end>seg.from)real+=(end-seg.from)/seg.speed;if(clipMs<=seg.to)break;}
     return real;};
   const speedAt=clipMs=>(segments.find(seg=>clipMs<seg.to)||segments.at(-1)).speed;
-  return Object.freeze({segments,windupEnd:w,contact:c,holdEnd:h,
+  return Object.freeze({segments,windupEnd:w,cockEnd:k,contact:c,holdEnd:h,
     realContact:Math.round(realAt(c)),realLength:Math.round(realAt(clipLengthMs)),realAt,clipAt,speedAt});
 }
 function clearMeasuredContacts(){for(const key of Object.keys(MEASURED))delete MEASURED[key];}
@@ -1874,7 +1880,7 @@ function camera(event,elapsed,nativeMs){
     }else if(T.film==='nadare'&&(beat.shot==='soloRise'||beat.shot==='soloRear'||beat.shot==='lunge')){
       // ── bear rebuild ── (Nadare Breaker 87.67-88.87 s) ONE head-on shot, low and close: on all
       // fours it is ~60% of the frame; the runtime's dolly is the bound at the lens
-      x=attackerX+facing*4.2*H;y=.45*H;z=1.3*H;targetX=beat.shot==='lunge'?attackerX:attackerX+facing*.5*H;targetY=.7*H;zoom=1.0;
+      x=attackerX+facing*5.7*H;y=.45*H;z=1.75*H;targetX=beat.shot==='lunge'?attackerX:attackerX+facing*.5*H;targetY=.85*H;zoom=1.0;
     }else if(T.film==='batting'&&(beat.shot==='soloRise'||beat.shot==='soloRear'||beat.shot==='showcase')){
       // (Batting Bear 190.0-192.3 s) ONE head-on shot, low: it rises off all
       // fours until it stands ~85% of the frame and cocks its arm
@@ -1884,7 +1890,7 @@ function camera(event,elapsed,nativeMs){
     }else if(T.film==='batting'&&(beat.shot==='soloFire'||beat.shot==='lunge')){
       // (192.5-193.3 s) the fire void: waist up it fills the frame
       const tall=T.premium?1.28:1;
-      x=attackerX+facing*4.4*H*tall;y=1.55*H*tall;z=1.6*H*tall;targetX=attackerX+(beat.shot==='lunge'?0:facing*.3*H);targetY=1.9*H*tall;zoom=1.0;
+      x=attackerX+facing*4.4*H*tall;y=1.55*H*tall;z=1.6*H*tall;targetX=attackerX+(beat.shot==='lunge'?0:facing*.3*H);targetY=2.05*H*tall;zoom=1.0;
     }else if(T.film==='batting'&&beat.shot==='launch'){
       // (193.47-196.37 s) ONE fixed wide from the side, low: the red arena, the
       // victim in from the top and down to where it lies, right of centre
@@ -2059,12 +2065,12 @@ function camera(event,elapsed,nativeMs){
       }else if(T.film==='nadare'&&beat.shot==='comboGather'){
         // (91.13-92.63 s) the fire void, from low and close: knees to head
         const p=ease(c.k||0);
-        x=attackerX+facing*(4.7-.4*p)*H;y=.5*H;z=2.2*H;targetX=attackerX;targetY=(1.75+.1*p)*H;
+        x=attackerX+facing*(5.2-.4*p)*H;y=.5*H;z=2.4*H;targetX=attackerX;targetY=(1.35+.45*p)*H;
       }else if(T.film==='nadare'&&beat.shot==='comboSmash'){
         // (94.0-94.97 s) low and close: the attacker upright at the frame's
         // edge, looking up; the victim drops in over the other side onto the punch
         const bxx=defenderX-away*2.6*Hd;
-        x=bxx+away*1.7;y=.8*H;z=4.5*H;targetX=bxx+away*1.3;targetY=1.75*H;
+        x=bxx+away*2.3;y=.8*H;z=6.4*H;targetX=bxx+away*1.9;targetY=2.0*H;
         // ── end bear rebuild ──
       }else if(beat.shot==='comboGather'){
         // as the strike's fire shot, pushing in slowly

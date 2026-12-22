@@ -425,17 +425,18 @@ test('measured clip contact replaces the ratio guess and can be cleared',()=>{
  assert.equal(director.setMeasuredContact('tiger','P',900),false);
 });
 
-test('High Paw Strike restaging: slower wind-up, snapped strike, lingering impact, shorter overall',()=>{
+test('High Paw Strike restaging (Batting Bear): it rises, the cocked arm comes round slowly, a snapped strike, lingering impact',()=>{
  const st=director.staging('bear','P',983,3000);
  assert.ok(st);
- const windupReal=st.realAt(st.windupEnd),strikeReal=st.realContact-windupReal;
+ const windupReal=st.realAt(st.windupEnd),strikeReal=st.realContact-st.realAt(st.cockEnd);
  assert.ok(windupReal>st.windupEnd*1.3,'wind-up plays slower than the source');
- assert.ok(strikeReal<(st.contact-st.windupEnd)*.7,'strike plays faster than the source');
- // (Bear rebuild: the wind-up is long on purpose - Batting Bear rises and cocks its arm through
- // ~1.8 s of head-on shot - so only the recovery keeps the move from dragging)
- assert.ok(st.realLength<3400,'recovery is brisker so the move does not drag');
- assert.ok(windupReal>1200,'the rise and the cocked arm fill the head-on shot');
- assert.equal(st.speedAt(st.contact+50),st.segments[2].speed,'impact linger');
+ assert.ok(strikeReal<(st.contact-st.cockEnd)*.7,'the snap plays faster than the source');
+ // (Bear rebuild: between them the raised arm comes round in slow motion - the arcade's 1.2 s of
+ // head-on shot, the two white frames and the fire void)
+ assert.ok(windupReal<1000,'up on its hind legs within the first second');
+ assert.ok(st.realAt(st.cockEnd)-windupReal>1800,'the cocked arm fills the rest');
+ assert.ok(st.realLength-st.realContact<1700,'recovery is brisker than the source');
+ assert.equal(st.speedAt(st.contact+50),st.segments[3].speed,'impact linger');
  director.setMeasuredContact('bear','P',983);
  // (pov:false: the POV beat holds the clip and moves the blow later by POV_MS)
  const evt={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30,pov:false};

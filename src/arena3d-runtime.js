@@ -2886,7 +2886,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         sequence.comboPhase=cph.name;
         if(cph.act==='up')strike(M.up,contactOf(M.up,'up')-cph.hit,1);
         // rear up slowly through the wind-up while the fire burns...
-        else if(cph.act==='windup')strike(M.blow,0,contactOf(M.blow,'blow')*.62/cph.ms);
+        // (bear rebuild: `windFrom` opens the wind-up partway in)
+        else if(cph.act==='windup'){const wf=cph.beat?.windFrom||0;strike(M.blow,contactOf(M.blow,'blow')*wf,contactOf(M.blow,'blow')*(.62-wf)/cph.ms);}
         // ...then the rest of the swing lands on the strike beat
         else if(cph.act==='swing'){
           if(kind==='bear'&&attacker.current&&attacker.currentKey===M.blow)attacker.current.time=contactOf(M.blow,'blow')*.62/1000;

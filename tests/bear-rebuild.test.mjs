@@ -100,11 +100,11 @@ test('P = Batting Bear: the arcade shot list, lengths within 15% (paid Bear take
 }));
 
 test('P (free Bear): the same film - the slowed wind-up fills the head-on shot',()=>{
-  c.setMeasuredContact('bear','P',1500);
+  c.setMeasuredContact('bear','P',983); // (as measured on the packed rig)
   try{
     const e=ev('P'),t=c.duration(e,3000),s=shots(e,3000),len=n=>s.filter(x=>x[0]===n).reduce((a,x)=>a+x[1],0);
     assert.deepEqual(s.map(x=>x[0]),['soloRise','soloRear','soloFire','lunge','launch']);
-    near(len('soloRise'),1.83,'head-on: rises and cocks its arm',.25);
+    near(len('soloRise'),1.83,'head-on: rises and cocks its arm');
     near(len('soloRear'),.47,'between the white frames');
     assert.equal(t.showcase,0);
   }finally{c.clearMeasuredContacts();}
