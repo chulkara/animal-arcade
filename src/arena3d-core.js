@@ -71,6 +71,8 @@
       // cross-antler sweep, a rear-up two-hoof slam, the pack's JumpStand
       // leap retimed in place with the antlers driven down at contact
       sweep:'Antler_Sweep.FBX',stomp:'Rear_Stomp.FBX',leap:'Leap_Drive.FBX',
+      // ── moose rebuild ── the replicated films' own clips (tools/blender/moose_films.py): the lifter, the ram's gallop
+      lift:'Antler_Lift.FBX',ram:'Ram_Run.FBX',
       recoil:'Recoil.FBX',brace:'Brace.FBX',braceUp:'BraceUp.FBX',stagger:'Stagger.FBX',splay:'Splay.FBX',down:'Down.FBX',rise:'Rise.FBX',
       tumble:'CanonBall.FBX',groundHit:'Hit_Lying_L01.FBX',getup:'Trans_Lying_to_Stand.FBX'})
   });

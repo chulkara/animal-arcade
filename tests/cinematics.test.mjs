@@ -6,7 +6,9 @@ const require=createRequire(import.meta.url);
 const director=require('../src/combat-cinematics-core.js');
 const arena=require('../src/arena3d-core.js');
 // film:false → the shared-frame fallback grammar; attack-film tests opt in.
-const base={attacker:0,defender:1,attackerId:'moose',defenderId:'bear',
+// (mfilm:false: the Moose's own films are replicated shot lists now, tests/moose-films.test.mjs;
+// here it keeps the shared grammar covered)
+const base={mfilm:false,attacker:0,defender:1,attackerId:'moose',defenderId:'bear',
  move:'P',finished:false,damage:48,knockout:false,miracleName:null,film:false};
 
 test('each animal has three repeatable signature shot sequences plus a fourth special',()=>{

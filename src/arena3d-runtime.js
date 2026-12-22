@@ -1275,6 +1275,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   }
   function proceduralLayer(dt){
     if(!PP||!THREE)return;
+    // ── moose rebuild ── (a Moose film scrubs whole-body clips shot by shot: no foot latches, no look-at)
+    if(sequence?.mfView&&!sequence.finished)return;
     const dtMs=dt*1000,trace=Array.isArray(window.__arkIKTrace)?window.__arkIKTrace:null;
     const debug=Boolean(window.__arkIKDebug),noIK=Boolean(window.__arkNoIK);
     const fast=[false,false];
@@ -2320,6 +2322,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     layer?.remove();stage=null;
   }
   function clearActors(){
+    mfRT?.dispose?.(); // ── moose rebuild ──
     for(const actor of actors)actor?.destroy();
     actors=[null,null];
   }
@@ -2775,6 +2778,15 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const close=gap-cinematics.contactKeep(event.attackerId,event.move);
     return Number.isFinite(close)?Math.max(0,Math.min(1.7,close)):0;
   }
+  // ── moose rebuild ── the Moose's replicated films (src/moose-film-runtime.js):
+  // one staging module, made on first use; the hooks below hand it the film's frames
+  let mfRT=null;
+  function mfilms(){
+    if(mfRT===null)mfRT=window.NoahsMooseFilmRuntime?.create({THREE,cinematics,layout:()=>layout,scene:()=>scene,seq:()=>sequence,
+      camera:()=>filmCamera||camera,makeActor,puffTexture,glowTex,reduced})||false;
+    return mfRT||null;
+  }
+  // ── end moose rebuild ──
   function advanceEvent(delta){
     if(!sequence)return;
     sequence.elapsed+=delta*1000;
@@ -2782,6 +2794,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const length=nativeLength(event);
     const timing=cinematics?.duration(event,length);
     const lead=timing?.actionLead||0;
+    // ── moose rebuild ── (a Moose film stages itself from its shot table until it hands back)
+    if(timing?.mfilm&&mfilms()?.advance(event,timing,attacker,defender))return;
     // The Lv.3 showcase (cinematics BOOM_MS note): after the title's white
     // the attacker does one big readable thing, slowly, before its move: the
     // Bear's four-paw roar (Roar_Quad), the Moose swinging its rack through
@@ -3139,6 +3153,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         return;
       }
       if(sequence.clash&&!sequence.clash.over)endClash(sequence.clash);
+    }
+    // ── moose rebuild ── (a Moose film: both animals are placed by its shot table)
+    if(timing.mfilm&&!sequence.finished&&actionElapsed>=0&&sequence.mfView){
+      mfilms()?.stage(event,timing,attacker,defender,performance.now());
+      paintCracks(cinematics.soloView(event,sequence.elapsed,nativeLength(event)),defender);return;
     }
     // Before a signature hit, hold weight low and settle into the pose.
     if(actionElapsed<0){
@@ -4128,6 +4147,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     }
     applyBlocking();
     applyTieClash(dt);
+    mfRT?.frame?.();   // ── moose rebuild ── nothing of a film outlives it
     // The finishing actor has already received native FBX and additive
     // howl joints at this point. Ground those final posed hind feet now.
     if(winner?.id==='bear'&&sequence.finished)winner.groundHindFeet();
@@ -4148,7 +4168,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // the volley: a Gold art's wave beat or the Shark barrage, in 3D
       const vol=!ph?volleyOf(lastSoloView):null,vs=vol?artStage():null;
       const champ=championK(),es=champ!=null?earthShow():null;
-      if(es){
+      // ── moose rebuild ── the shots that leave the arena for our world from space
+      const mfw=!es&&lastSoloView?.mfilm?.fx?.planet?mfilms()?.planet(lastSoloView.mfilm.fx.planet,time||0,
+        renderer.domElement.width/Math.max(1,renderer.domElement.height)):null;
+      if(mfw){renderer.render(mfw.scene,mfw.camera);}
+      else if(es){
         es.update({k:champ,time:time||0,aspect:renderer.domElement.width/Math.max(1,renderer.domElement.height)});
         renderer.render(es.scene,es.camera);
       }else if(vs&&vs.update({...vol,aspect:renderer.domElement.width/Math.max(1,renderer.domElement.height),time:time||0})){
@@ -4600,6 +4624,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // Where the victim is on screen (0–1), so the damage number pops on it.
     getHitAnchor:()=>{
       if(!sequence||!filmCamera)return null;
+      const mfa=mfRT?.hitAnchor?.();if(mfa)return mfa; // ── moose rebuild ──
       const d=actors[sequence.event.defender];if(!d)return null;
       const c=d.joint?.get('RigSpine2')||d.joint?.get('RigChest');
       const v=c?c.getWorldPosition(new THREE.Vector3()):d.pivot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1,0));
@@ -4607,6 +4632,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     },
     getPopAnchor:()=>{
       if(!sequence||!filmCamera)return null;
+      const mfp=mfRT?.popAnchor?.();if(mfp)return mfp; // ── moose rebuild ──
       const posing=sequence.solo&&cinematics.soloView(sequence.event,sequence.elapsed,nativeLength(sequence.event))?.pose;
       const d=actors[posing?sequence.event.attacker:sequence.event.defender];if(!d)return null;
       const v=d.pivot.getWorldPosition(new THREE.Vector3());v.y+=(posing?2.1:1.7)*(cinematics.SOLO_SCALE?.[d.id]||1);

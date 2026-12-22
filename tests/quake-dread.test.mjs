@@ -15,7 +15,7 @@ const quakeFilms=[['bear','moose','T'],['moose','bear','G']];
 const premiumKeys=[...Object.keys(c.PREMIUM_CLIP_MS.bear),'jumpStart'];
 
 function checkDread(attackerId,defenderId,move,label){
-  const ev={attacker:0,attackerId,defenderId,move,solo:true,film:true,damage:30,key:'qd'};
+  const ev={mfilm:false,attacker:0,attackerId,defenderId,move,solo:true,film:true,damage:30,key:'qd'};
   const T=c.duration(ev);
   assert.equal(T.ending,'quake',label);
   assert.ok(T.dreadAt>T.launchAt&&T.landAt>T.dreadAt,label);

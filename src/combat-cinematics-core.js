@@ -484,6 +484,24 @@ function premiumFilm(event){
 }
 // a premium clip's own contact ms (null when unknown)
 function premiumContact(id,key){return PREMIUM_CLIP_MS[id]?.[key]?.contact??null;}
+// ── moose rebuild ── the Moose's replicated films (src/moose-films-core.js, 2026-12-19)
+// Each Moose attack is one real arcade attack rebuilt shot for shot; the film
+// is a table of shots there. `mooseFilm(event)` = that move's plan when the
+// Moose attacks (not a Miracle / Gold art; `event.mfilm===false`,
+// `event.rebuild===false` and `event.film===false` opt out to the older grammar).
+const MFILMS=(typeof module==='object'&&module.exports&&typeof require==='function')?require('./moose-films-core.js'):
+  (typeof window!=='undefined'?window.NoahsMooseFilms:null);
+function mooseFilm(event){
+  if(!MFILMS||event?.attackerId!=='moose'||event.mfilm===false||event.rebuild===false||event.film===false)return null;
+  if(miracleFilm(event)||goldFilm(event))return null;
+  return MFILMS.PLANS[event.move]||null;
+}
+// where a film time falls in a Moose film: null outside its shots
+function mooseAt(event,t,timing){
+  if(!timing?.mfilm||t<timing.actionLead||t>=Math.min(timing.returnAt,timing.victoryStart))return null;
+  return MFILMS.view(event.move,t-timing.actionLead);
+}
+// ── end moose rebuild ──
 function soloSpec(event){
   if(event?.film===false)return null;
   if(event?.premium!==false){const p=PREMIUM_SPEC[event?.attackerId]?.[event?.move];if(p)return p;}
@@ -712,6 +730,28 @@ function timeline(event,attack,contact,windup){
       launchAt,fallAt,landAt,returnAt,finish,victoryStart,reviveAt,poseAt,bannerAt,
       total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
   }
+  // ── moose rebuild ── the clash and the title as ever, then the film's shot
+  // list from the title's white (no coil); the damage lands where the arcade's
+  // total pops; a Resurrection holds the last shot for the banner
+  const mfp=mooseFilm(event);
+  if(mfp&&soloSpec(event)){
+    const sp=soloSpec(event);
+    const titleIn=miracleLead+SOLO_MS.titleIn,actionLead=miracleLead+SOLO_MS.lead,titleEnd=actionLead;
+    const landAt=actionLead+mfp.landAt,base=actionLead+mfp.length;
+    const revive=Boolean(event.resurrected&&!event.knockout);
+    const returnAt=base+(revive?REVIVE_MS.pose:0),finish=returnAt+SOLO_MS.ret;
+    const victoryStart=event.finished?returnAt-300:Infinity;
+    const first=mfp.blows[0]??mfp.landAt;
+    return Object.freeze({solo:true,mfilm:true,mfilmMove:event.move,strike:sp.strike,launch:sp.launch,hitStop:0,
+      attack:mfp.length,contact:first,windup:0,cutAt:0,fireStart:0,lungeAt:0,
+      miracleLead,miracleAt:CLASH_MS.hit,focusLead:SOLO_MS.lead,actionLead,titleIn,titleEnd,
+      shots:mfp.shots,blows:Object.freeze(mfp.blows.map(b=>actionLead+b)),
+      tallyWindows:Object.freeze(mfp.chips.map(([a,b])=>Object.freeze([actionLead+a,actionLead+b]))),
+      launchAt:landAt,landAt,returnAt,finish,victoryStart,
+      reviveAt:revive?returnAt:null,poseAt:null,bannerAt:revive?base+REVIVE_MS.banner:null,
+      total:event.finished?victoryStart+VICTORY_END_MS:finish+150});
+  }
+  // ── end moose rebuild ──
   if(soloSpec(event)){
     const sp=soloSpec(event);
     // the showcase (BOOM_MS note above) stands in for the still coil
@@ -850,6 +890,7 @@ const PUSH_BACK=.55;
 const SHOVE=.22,SHOVE_MS=120;
 function victimBlows(timing){
   if(!timing?.solo)return [];
+  if(timing.mfilm)return [...timing.blows,timing.landAt].sort((a,b)=>a-b); // ── moose rebuild ──
   const out=[];
   if(timing.gold){let a=timing.titleIn;for(const [nm,d] of timing.goldBeats||GOLD_FILM){
     if(nm==='hit'||nm==='cross')out.push(a+Math.round(d*.25));
@@ -868,6 +909,8 @@ function victimReaction(event,elapsed,nativeMs){
   if(!timing.solo)return Object.freeze({pose:null,burn:0});
   const t=clamp(Number(elapsed)||0,0,timing.total);
   if(t>=Math.min(timing.returnAt??Infinity,timing.victoryStart??Infinity))return Object.freeze({pose:null,burn:0});
+  // ── moose rebuild ── (a Moose film stages its victim itself, shot by shot)
+  if(timing.mfilm&&t>=timing.actionLead)return Object.freeze({pose:null,burn:0});
   const contactAt=(timing.actionLead||0)+(timing.contact||0);
   let pose=null,air=false;
   const cph=comboPhase(t,timing);
@@ -943,6 +986,8 @@ function shot(event,elapsed,nativeMs){
     const at=t-timing.actionLead;
     const pick=t<mAt-CLASH_MS.intro?['FOCUS','clash']:t<mAt?['FOCUS','clashIntro']:
       t<(timing.titleEnd??timing.actionLead)?['TITLE','soloTitle']:
+      // ── moose rebuild ── the film's own shots (mf<Name>)
+      timing.mfilm?(mv=>mv?[mv.beat,'mf'+mv.name[0].toUpperCase()+mv.name.slice(1)]:['REACTION','returnWide'])(mooseAt(event,t,timing)):
       timing.showcase&&t<timing.actionLead?['ATTACK','showcase']:
       // the premium leap: coiled, up into the sky, the victim's POV, the dive onto it
       timing.leap&&at<timing.contact?(at<timing.leap.upAt?['ATTACK','leapCoil']:at<timing.leap.povAt?['ATTACK','leapUp']:
@@ -1003,6 +1048,28 @@ function soloView(event,elapsed,nativeMs){
   if(!timing.solo||!sp)return none;
   const t=clamp(Number(elapsed)||0,0,timing.total);
   if((t>=(timing.miracleAt||0)&&t<(timing.miracleAt||0)+timing.miracleLead)||t>=Math.min(timing.finish,timing.victoryStart))return none;
+  // ── moose rebuild ── the runtime stages both animals and the effects from
+  // `mfilm` (moose-films-core view); the fields the arena and the overlay
+  // already understand are filled from it
+  if(timing.mfilm&&t>=timing.actionLead){
+    const mv=mooseAt(event,t,timing);
+    if(!mv){
+      // a Resurrection: the last shot holds under the banner
+      const hold=MFILMS.view(event.move,t-timing.actionLead);
+      return Object.freeze({...none,active:true,strike:sp.strike,mfilm:hold,showAttacker:!hold.a.hide,showDefender:false,
+        crash:hold.fx.crash?Object.freeze({...hold.fx.crash}):undefined,aura:.5});
+    }
+    const fx=mv.fx,white=mv.white;
+    return Object.freeze({...none,active:true,strike:sp.strike,mfilm:mv,
+      showAttacker:!mv.a.hide&&!fx.planet,showDefender:!mv.v.hide&&!fx.planet,
+      flash:clamp(fx.flash||0,0,1),streak:fx.streak||0,flight:fx.sun||0,pov:fx.sun?0:(fx.lines||0),lines:fx.lines||0,
+      fire:fx.fire||0,impact:fx.impact||0,ring:fx.impact||0,shake:fx.shake||0,
+      redSky:fx.red||0,stage:fx.red?'red':null,skyKind:'red',
+      crash:fx.crash?Object.freeze({...fx.crash}):undefined,
+      dread:fx.cracks?Object.freeze({k:1,crack:fx.cracks,rumble:0}):undefined,
+      aura:white?0:.6});
+  }
+  // ── end moose rebuild ──
   if(timing.miracle&&t>=timing.titleIn&&t<timing.launchAt)return phenomenonView(event,t,timing);
   if(timing.gold&&t>=timing.titleIn&&t<timing.launchAt)return goldView(event,t,timing);
   if(timing.goldEnding==='crush'&&t>=timing.landAt&&t<timing.returnAt){
@@ -1462,6 +1529,7 @@ function tally(event,timing){
     windows=at.pound?[[at.hit[0]+40,at.hit[1]-80],[at.pound[0]+STOMP.first,at.pound[1]-200]]:
       [[at.hit[0]+40,at.hit[1]-80],[at.cross[0]+200,land]];
   }else if(timing?.miracle)windows=[[timing.launchAt+80,timing.launchAt+MIRACLE_BLAST_MS-100]];
+  else if(timing?.mfilm)windows=timing.tallyWindows.map(w=>[...w]); // ── moose rebuild ──
   else if(timing?.barrage)windows=[[contactAt,timing.barrageAt-40],[timing.launchAt+20,land]];
   else if(timing?.combo){
     // the first blow, then each of the combo's blows, and its flights up
@@ -1581,6 +1649,16 @@ function camera(event,elapsed,nativeMs){
       attackerX===defenderX)throw new RangeError('Cinematic slots must be distinct');
   const facing=event.attacker===0?1:-1;
   let x=0,targetX=0,y=2.8,z=12.2,targetY=1.23,zoom=1,targetZ=0;
+  // ── moose rebuild ── a Moose film's shot: its own camera, in the attack frame (X mirrored by the slot)
+  if(beat.solo&&beat.timing.mfilm&&(Number(elapsed)||0)>=beat.timing.actionLead){
+    const mv=(Number(elapsed)||0)<Math.min(beat.timing.returnAt,beat.timing.victoryStart)?
+      MFILMS.view(event.move,(Number(elapsed)||0)-beat.timing.actionLead):null;
+    if(mv){const c=mv.cam,k=mv.fx.shake||0;
+      return Object.freeze({x:facing*c.x+.09*k*Math.sin((Number(elapsed)||0)/17),y:c.y+.06*k*Math.cos((Number(elapsed)||0)/13),z:c.z,
+        targetX:facing*c.tx,targetY:c.ty,targetZ:c.tz||0,zoom:c.zoom||1,shake:0,slam:0,angle:(c.roll||0)*facing,
+        beat:beat.beat,shot:beat.shot,cut:true,lunge:0,snap:true,mfilm:true});}
+  }
+  // ── end moose rebuild ──
   if(beat.solo){
     const view=soloView(event,elapsed,nativeMs),T=beat.timing;
     const H=SOLO_SCALE[event.attackerId]||1,Hd=SOLO_SCALE[event.defenderId]||1;
@@ -2080,6 +2158,7 @@ const HIT_STOP_MS=88;
 function hitStop(event,elapsed,nativeMs){
   if(!event||!Number.isFinite(elapsed))return false;
   const timing=duration(event,nativeMs);
+  if(timing.mfilm)return false; // ── moose rebuild ──
   const age=elapsed-timing.actionLead-timing.contact;
   return age>=0&&age<(timing.solo?(timing.hitStop||SOLO_MS.hitStop):HIT_STOP_MS);
 }
@@ -2118,7 +2197,7 @@ function blocking(event,elapsed,nativeMs){
   const recoil=ease(clamp(recoilMs/140,0,1))*
     (1-ease(clamp((recoilMs-120)/510,0,1)));
   return Object.freeze({
-    attackerTravel:offset,closing:approach*withdrawal,windup:prep,strike,recoil,
+    attackerTravel:offset,closing:approach*withdrawal,windup:timing.mfilm?0:prep,strike:timing.mfilm?0:strike,recoil,
     // These small rig-container adjustments give impact mass without
     // forcing every animal to use the same procedural leg animation.
     attackerLean:-.045*prep+.085*strike,
@@ -2155,7 +2234,7 @@ function panel(event,elapsed,nativeMs){
     attacker:event.attacker,defender:event.defender,finished:b.beat==='VICTORY',
     duration:b.timing.total});
 }
-return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
+return Object.freeze({mooseFilm,mooseAt,MOOSE_FILMS:MFILMS,ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
