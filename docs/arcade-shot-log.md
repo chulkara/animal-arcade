@@ -504,3 +504,77 @@ flip left the frame; the watch shot cropped its head; its aura made the pale bel
 Still different: no school gathering round the shark in P's showcase, P's band comes after the
 bite (arcade: band → POV → white blast, no bite), no vertical-line falling shot, Gold Change
 arts not compared in this pass.
+
+## Round flow 2026-12-22 (everything in a round outside the attack film)
+Reference: Brown Bear y36Y_Ue2Pr0, round 1 (9.4-33.6 s, an ordinary hit: Batting Bear, 20 vs 10)
+and the bout-1 knockout + victory (92-113.6 s), sampled at 5 fps from the user's capture of the
+video (clock = the video's); cut times to 1/30 s are the earlier passes' (top of this file, Pass 6).
+Sizes are of the frame (16:9): w = width, h = height.
+
+### The arcade round, beat by beat
+| beat | s | camera | animals in frame | HUD / effects |
+|---|---|---|---|---|
+| arena fades in from white | 9.4-10.2 | THE WIDE: side on, from above the animals' backs looking DOWN ~12-16 deg: the plain fills the frame behind them, the horizon is a strip at 5-8% from the top | bear x 6-42% w (36% w, 28% h), feet at 65% h; opponent x 62-92%; ~20% w of open ground between them | none; bear in its fire aura; ground a light khaki, RGB ~(122,109,60); bear flank ~(93,53,22) |
+| HUD in, round banner | 10.2-11.4 | same, drifting slowly along the line of the animals (the bear slides to the left edge, cropped) | idle, breathing, on their marks | names/health/strength plates, stat rows; big ROUND 1 across the middle 10.6-11.3 |
+| reels slide up, FIGHT! | 11.8-12.9 | same | same | reels up from the bottom 11.8; FIGHT! 12.0-12.9 (0.9 s) over spinning attack reels |
+| set your attack | 13.0-15.4 | same (still drifting) | bear x -5..30%, opponent 60-92% | fire coin 5..3 + "Set your attack!" only AFTER FIGHT!; the player locks at 15.4 |
+| spin close-up, attacker | 15.53-17.23 (1.70) | low 3/4 front, head and shoulders, sky behind | bear fills ~80% h, roars | power reels spinning; "Attack!" coin from ~16.9 |
+| spin close-up, opponent | 17.23-18.93 (1.70) | same on the other animal | fills the frame | coin 5..3 |
+| wide, reels stopped | 18.93-20.2 | THE WIDE again (a little lower and nearer: bear ~40% h at the left edge) | on marks | stopped numbers 20 / 10, no coin |
+| plates | 20.2-20.9 | same, a jolt as they meet | same | two number plates fly in from the edges, meet 20.67-20.87, the winner's goes on through |
+| hold | 20.9-22.5 | same | the loser shies (wings out), the winner growls | shards gone by 21.4 |
+| swoop, attacker alone | 22.53-22.73 | fast move onto the attacker | attacker alone | HUD leaves |
+| (film: title 22.73-25.87, head-on 25.87-27.67, fire void 28.33-29.2) | | | | |
+| throw | 29.33-30.0 | victim falls into frame under the red sky, lands far off | victim ~12% h, shadow under it | red wash |
+| landing | 30.0-32.2 (2.2) | same far shot, day light | victim tiny, lying, a dirt burst at 30.2-30.5 | HUD back at 30.2 WITHOUT stat rows or reels; the damage (1400) big and low-centre 30.2-30.9; red total under the victim's plate 30.6-32.0; bar drained by 30.6 |
+| cut back | 32.2-33.1 | THE WIDE, both on their marks (the victim on its feet at the cut) | bear 8-42% w, opponent 62-90% | stat rows back at 32.4 |
+| reels slide in | 33.1-33.4 | same | same | reels |
+| FIGHT! (next round) | 33.6-34.5 | same | same | coin + "Set your attack!" at 34.6 |
+Round length FIGHT -> FIGHT 21.6 s; cut back -> FIGHT 1.4 s; film (plates -> cut back) ~12 s.
+
+### The arcade knockout + victory (bout 1, Nadare Breaker ends it)
+| beat | s | what |
+|---|---|---|
+| last film shot | 97.7-99.3 | over the attacker's shoulder (it is LIT, big at the right edge), smoke far off; HUD back 98.0, red total 1800, the bar drains to nothing |
+| dark dip | 99.3-99.9 | screen to near black, PERFECT! slides across |
+| winner, profile | 99.9-101.3 | medium side shot, low; the winner 50-60% h, head up, roaring; PERFECT! + You win! (100.3) |
+| winner, head-on | 101.4-102.0 | it comes at the lens, ~35% h, growing |
+| winner, low close | 102.0-102.6 | under the jaw, fills the frame |
+| sky | 102.7-105.5 | blue sky, You win! held |
+| crest on white | 105.6-109.4 | wipe to the next arena |
+| next arena | 109.6-113.5 | wide fades in; ROUND 2 110.6-111.4; reels 111.8; FIGHT! 112.2-113.2; coin 113.5 |
+The loser is never in the victory shots.
+
+### Ours before this pass (packed rigs, 12 fps game clock, stills at 4 fps)
+Biggest differences first:
+1. THE WIDE: lens at y 2.35 z 10.6 looking almost level (6 deg): horizon at 40% h with trees,
+   boulders and mountains right behind the animals; animals 25% w each, nose to nose in the
+   middle (centres at 31% / 68% w; arcade 23% / 77%).
+2. Dark: ground RGB (55,42,10) (arcade 122,109,60); bear flank (31,24,17), Moose (24,11,4)
+   (arcade bear 93,53,22): two dark shapes on a dark brown field.
+3. A dashed rail (old deck CSS) drawn straight across the arena at the animals' knees.
+4. Spin close-ups: cut off the moment the player locked (a quick lock showed only the bear),
+   and a third close-up if the player waited; the animals unlit in them.
+5. FIGHT! and the coin + SET YOUR ATTACK! on screen together.
+6. Cut back -> FIGHT! 0.4-0.5 s (arcade 1.4 s): the reels were back on the cut.
+7. Victory: winner a third of the frame tall, 7 m off; the loser lying beside it, its legs a
+   dark shape at the frame edge.
+8. The watch shot after a far crash: the attacker's back an unlit black slab.
+
+### Built (blocks marked `// ── round flow ──`)
+- `WIDE_CAM` {y 2.9, z 9.0, targetY .45} (cinematics core; `wideCam()`, dev `window.__arkWide`):
+  one wide for the reels (runtime default), the film's clash, the tie clash and the cut back
+  ('returnWide'). 15 deg down; marks project to +-0.48 of the half-width. A slow drift along the
+  animals' line between films (+-0.3 m over 11 s; off under reduced motion, `__arkNoDrift`).
+- Plains ground lifted to khaki (`GROUND_LIFT`, forest-arena.js; dev `__arkGroundLift`).
+- `wideKey`: a warm light from the lens (1.6), on only in the wide, the spin close-ups, the
+  attacker-alone clash shot and the watch shot; the film's own shots keep their light.
+- Spin close-ups: one each (1.72 s), then the wide until the reels stop; a quick power lock is
+  held (reels stopped, nothing else changes) until the second close-up has played
+  (`NoahsArena3D.spinLeft()`, combat-ui `commitSoon`; not on a tie reroll / reduced motion / 2D).
+- FIGHT! first, the coin and label fade in 0.95 s later (CSS only; the timer is unchanged).
+- `SOLO_MS.ret` 300 -> 1000: the cut back holds on the wide ~1.5 s before FIGHT!.
+- Victory: lens 5.2 m in front of the Bear (6.4 the Moose), easing in 1 m; the loser is hidden.
+- The dashed rail is gone.
+- Harness (in the repo): `tools/rig/serve.sh` (this worktree on :4176), `tools/rig/flow.py`
+  (plays a solo bout on the 3D models on a virtual clock, stills + events), `tools/rig/sheet.py`.
