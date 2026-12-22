@@ -17,36 +17,33 @@ function ndc(cam,p){
 }
 const inFrame=q=>q.d>0&&Math.abs(q.x)<=1&&Math.abs(q.y)<=1;
 const ALL=Object.keys(c.PREMIUM_CLIP_MS.bear);
-const ev=(attackerId,defenderId,attacker,move)=>({attackerId,defenderId,attacker,defender:1-attacker,move,key:attackerId+move+attacker});
+// (rebuild:false: the shared stand / watch cameras, on the Bear's pre-rebuild rows; its rebuilt
+// films have their own framings, tests/bear-rebuild.test.mjs)
+const ev=(attackerId,defenderId,attacker,move,extra={rebuild:false})=>({attackerId,defenderId,attacker,defender:1-attacker,move,key:attackerId+move+attacker,...extra});
 const X=s=>s===0?-2.02:2.02;
 
-test('framing: the paid Bear\'s leap shrinks fast into the sky, then grows coming down onto the victim',()=>{
-  c.setPremium('bear',ALL);
-  try{
-    for(const slot of [0,1]){
-      const e=ev('bear','moose',slot,'P'),t=c.duration(e,4000),A=t.actionLead,L=t.leap,f=slot===0?1:-1;
-      const ax=X(slot),spot=X(1-slot)-f*1.55*(1+1.18);
-      const bear=(ms,tall)=>{const v=c.soloView(e,A+ms,4000).leap,cam=c.camera(e,A+ms,4000);
-        const bx=ax+(spot-ax)*v.reach,lo=ndc(cam,[bx,v.y,0]),hi=ndc(cam,[bx,v.y+tall,0]);
-        return {shot:cam.shot,frac:(hi.y-lo.y)/2,lo,hi};};
-      // up: ~2.8 m stretched out in the jump
-      const up=[L.upAt+20,L.upAt+300,L.upAt+600,L.povAt-10].map(ms=>bear(ms,2.8));
-      for(const b of up){assert.equal(b.shot,'leapUp');assert.ok(inFrame(b.lo)&&inFrame(b.hi),'the leaping bear stays in the frame');}
-      for(let i=1;i<up.length;i++)assert.ok(up[i].frac<up[i-1].frac,'it keeps shrinking as it rises');
-      assert.ok(up[0].frac>.3,'big as it springs ('+up[0].frac.toFixed(2)+')');
-      assert.ok(up[2].frac<.2,'small by two thirds of the rise ('+up[2].frac.toFixed(2)+')');
-      assert.ok(up.at(-1).frac<=.16&&up.at(-1).frac>=.08,'~12% of the frame at the top ('+up.at(-1).frac.toFixed(2)+')');
-      assert.ok(up.at(-1).lo.y>0,'high in the frame: the lens tilted up after it');
-      // dive (~2.2 m in the pounce)
-      const dn=[L.diveAt+10,L.diveAt+(t.contact-L.diveAt)/2,t.contact-10].map(ms=>bear(ms,2.2));
-      for(const b of dn){assert.equal(b.shot,'leapDive');assert.ok(Math.abs(b.hi.x)<.9&&b.hi.y<1,'the diving bear is in the frame');}
-      assert.ok(dn[0].frac<.25,'it comes out of the sky small ('+dn[0].frac.toFixed(2)+')');
-      assert.ok(dn.at(-1).frac>1.8*dn[0].frac,'and grows toward the victim');
-      // the victim is in the shot by the blow
-      const cam=c.camera(e,A+t.contact-10,4000),v=ndc(cam,[X(1-slot),1.6,0]);
-      assert.ok(inFrame(v),'the victim is in frame at the blow');
-    }
-  }finally{c.setPremium('bear',null);}
+test('framing: the Bear\'s leap (Technique, a script film since the rebuild) shrinks fast into the sky, then grows coming down at the lens',()=>{
+  for(const prem of [true,false]){
+    c.setPremium('bear',prem?ALL:null);
+    try{
+      for(const slot of [0,1]){
+        const e=ev('bear','moose',slot,'T',{}),t=c.duration(e,4000),f=slot===0?1:-1,at={};
+        let a=t.comboAt;for(const b of t.comboBeats){at[b.name]=[a,a+b.ms];a+=b.ms;}
+        // its size on screen from below = its body length
+        const bear=ms=>{const v=c.soloView(e,ms,4000).combo,cam=c.camera(e,ms,4000),bx=X(slot)+f*v.aX;
+          const p=ndc(cam,[bx-1.2,v.aY+1,0]),q=ndc(cam,[bx+1.2,v.aY+1,0]);
+          return {shot:cam.shot,frac:Math.hypot((p.x-q.x)*ASPECT,p.y-q.y)/2,p,q};};
+        const up=[.03,.35,.7,.98].map(k=>bear(at.up[0]+(at.up[1]-at.up[0])*k));
+        for(const b of up){assert.equal(b.shot,'comboUp');assert.ok(inFrame(b.p)&&inFrame(b.q),'the leaping bear stays in the frame');}
+        for(let i=1;i<up.length;i++)assert.ok(up[i].frac<up[i-1].frac,'it keeps shrinking as it rises');
+        assert.ok(up[0].frac>.2,'a good part of the frame as it leaves the ground ('+up[0].frac.toFixed(2)+')');
+        assert.ok(up.at(-1).frac<=.12,'small at the top ('+up.at(-1).frac.toFixed(2)+')');
+        const dn=[.03,.5,.98].map(k=>bear(at.drop[0]+(at.drop[1]-at.drop[0])*k));
+        for(const b of dn)assert.equal(b.shot,'comboDrop');
+        assert.ok(dn[0].frac<.2&&dn[1].frac>dn[0].frac&&dn[2].frac>.9,'it grows until it fills the lens');
+      }
+    }finally{c.setPremium('bear',null);}
+  }
 });
 
 test('framing: after the distant explosion the attacker stands at one edge, the blast fills the rest',()=>{

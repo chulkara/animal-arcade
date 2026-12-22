@@ -245,6 +245,8 @@ function draw(time){
  const lines=live?Math.max(solo.flight||0,solo.pov||0):0;
  overlay.style.setProperty('--flight',lines.toFixed(3));
  overlay.dataset.pov=live&&solo.pov>0?'1':'';
+ // (bear rebuild: the script films' speed lines have no lens ring)
+ overlay.dataset.ring=live&&solo.script?'0':'';
  if(lines>0){
    const hit=window.NoahsArena3D?.getHitAnchor?.();
    if(hit&&Number.isFinite(hit.x)){overlay.style.setProperty('--fl-x',(hit.x*100).toFixed(1)+'%');overlay.style.setProperty('--fl-y',(hit.y*100).toFixed(1)+'%');}

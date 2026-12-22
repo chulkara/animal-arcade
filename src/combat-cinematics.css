@@ -779,3 +779,4 @@
   mix-blend-mode:screen}
 @media (prefers-reduced-motion:reduce){.ark-flight{display:none}}
 .game.reduce-motion .ark-flight{display:none}
+.ark-cinema[data-ring="0"] .ark-flight-ring{display:none}
