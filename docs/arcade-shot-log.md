@@ -578,3 +578,16 @@ Biggest differences first:
 - The dashed rail is gone.
 - Harness (in the repo): `tools/rig/serve.sh` (this worktree on :4176), `tools/rig/flow.py`
   (plays a solo bout on the 3D models on a virtual clock, stills + events), `tools/rig/sheet.py`.
+
+### After (free Bear vs Moose, `tools/rig/flow.py`, SEED 11; beat sheets docs/sheets/flow-round.jpg, flow-ko.jpg)
+Ours, game seconds from FIGHT!: FIGHT! 0.1-1.4 (arcade 0.9 s long); coin 1.0; attack lock 2.25 (bot);
+close-up A 2.33-4.05, B 4.05-5.77 (1.72 each; arcade 1.70); wide 5.8; lock 6.0; plates meet 7.83
+(1.75 s into the clash; arcade 1.74); hold to 9.58; attacker alone 9.58-10.2 (arcade 0.2-0.7); title.
+Cut back 22.5; film ends 24.1; FIGHT! follows ~1.6-2 s after the cut (arcade 1.4) unless a trait
+awakens first (ours +1.9 s). Wide: bear x 3-40% w, Moose 58-98%; ground RGB ~(110-125, 100-115, 60-75);
+free Bear flank ~(105,75,45) (arcade 93,53,22); the Moose's coat stays near black-brown (its texture).
+Victory: winner ~45% h (was 30%), alone.
+Still different: no ROUND n banner / reel slide-in at a bout's start; FIGHT! is 1.3 s; the victory is
+one head-on shot with no sky outro (user decision) and the solo BOUT COMPLETE panel covers the
+winner's legs from 1.3 s; our animals stand taller for their length than the arcade's bear (model
+proportions), so at the same width they are ~45% h against its 28-40%; no always-on fire aura.
