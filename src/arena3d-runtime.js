@@ -1406,6 +1406,14 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     scene.add(sun);
     const fill=new THREE.DirectionalLight(0xb9d7d6,forest?1.4:1.1);fillLight=fill;
     fill.position.set(5,3,-4);scene.add(fill);
+    // ── round flow ── THE WIDE'S KEY: in the arcade's side shot the animals are
+    // brightly lit from the lens side (Brown Bear flank RGB ~(93,53,22) at
+    // 9.8 s); ours measured (31,24,17) / the Moose (24,11,4), dark shapes on
+    // the plain. A warm light from the lens, on only in the wide side shot,
+    // the spin close-ups, the attacker-alone clash shot and the watch shot:
+    // the film's own shots keep their light. Dev: window.__arkWideKey.
+    wideKey=new THREE.DirectionalLight(0xffe6c8,0);wideKey.position.set(0,5,9);scene.add(wideKey);
+    // ── end round flow ──
     lightBase={hemi:[hemiLight.color.getHex(),hemiLight.groundColor.getHex(),hemiLight.intensity],
       sun:[sun.color.getHex(),sun.intensity],fill:[fill.color.getHex(),fill.intensity]};
     // Warm procedural key light for charged attacks and the winner.
@@ -2160,6 +2168,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     if(defender)defender.pivot.visible=view?view.showDefender:true;
     const timing=sequence?cinematics.duration(sequence.event,nativeLength(sequence.event)):null;
     const victor=Boolean(sequence?.event?.finished&&timing&&sequence.elapsed>=timing.victoryStart&&!reduced());
+    // ── round flow ── the victory is the winner's alone (the arcade never shows
+    // the loser in it; ours lay beside the winner, its legs a dark shape at the
+    // frame edge)
+    if(victor&&defender)defender.pivot.visible=false;
     const victimBurn=sequence?.solo&&view?.active?cinematics.victimReaction?.(sequence.event,sequence.elapsed,nativeLength(sequence.event))?.burn||0:0;
     // Streak aura (user, 2026-11-30): an animal that has landed two or more hits
     // in a row glows between its strikes, a steady golden rim as in the real
@@ -3361,6 +3373,12 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   // While the ATTACK! (power) reels spin, the arcade cuts between close-ups
   // of each animal growling at the lens: wide for 0.7 s, then 1.5 s each.
   let spinKey='',spinAt=0,spinFeature=null;
+  // ── round flow ──
+  let wideKey=null;
+  const SPIN_MS=1720,WIDE_KEY=1.6,WIDE_DRIFT=.3,WIDE_DRIFT_S=11;
+  // the one wide side shot (cinematics WIDE_CAM: reels, clash, return)
+  function wideOf(){return cinematics?.wideCam?.()||{y:2.9,z:9.0,targetY:.45};}
+  // ── end round flow ──
   function spinCamera(){
     spinFeature=null;
     const st=window.NoahsCombat?.getState?.();
@@ -3368,12 +3386,16 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const key=[st.session?.bout,st.round,st.tieCharge].join(':'),now=performance.now();
     if(key!==spinKey){spinKey=key;spinAt=now;}
     // a tie's clash holds the low side view; the close-ups start after it
-    if(tieClash&&!tieClash.over){spinAt=now;return {x:0,y:2.3,z:12.4,targetX:0,targetY:1.35,zoom:1,shot:'tieclash'};}
+    if(tieClash&&!tieClash.over){spinAt=now;const Wd=wideOf();return {x:0,y:Wd.y,z:Wd.z,targetX:0,targetY:Wd.targetY,zoom:1,shot:'tieclash'};}
     const t=now-spinAt,hold=window.__arkSpinHold; // (dev/render hook: freeze a close-up)
     // (measured 2026-12-17: the close-ups start as soon as the power reels do
     // and hold 1.70-1.73 s each, no wide first: Brown Bear 15.53/17.23 s,
     // 36.47/38.20 s, 77.43/79.17 s, 114.63/116.33 s)
-    const SPIN=1720;
+    const SPIN=SPIN_MS;
+    // ── round flow ── one close-up each, then the wide again until the reels
+    // stop (the arcade never comes back for a third: Brown Bear 19.0 s,
+    // 39.87 s, 80.8 s)
+    if(!hold&&t>=2*SPIN)return null;
     const k=hold?hold.k:Math.floor(t/SPIN)%2,age=hold?hold.age:t%SPIN;
     const actor=actors[k],H=cinematics.SOLO_SCALE?.[actor.id]||1,X=k===0?-2.02:2.02,f=k===0?1:-1;
     spinFeature={actor,age};
@@ -3400,9 +3422,24 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const focusX=(wants?.targetX??0)*fit;
     // Camera azimuth must survive portrait-stage scaling. Scaling the
     // camera's orbit offset by .27 made all four angles indistinguishable.
-    const x=focusX+((wants?.x??0)-(wants?.targetX??0));
-    const y=wants?.y??2.35,z=wants?.z??10.6; // (2026-12-01: lower, closer, as the arcade's wide shot)
-    const focusY=(wants?.targetY??1.18)*fit;
+    // ── round flow ── the arcade's wide looks down on the animals from close
+    // in, and is never locked off: it drifts a little along the line of the
+    // two animals while the reels turn (Brown Bear 11.4-15.4 s)
+    const Wd=wideOf();
+    const drift=!wants&&!reduced()&&!window.__arkNoDrift?WIDE_DRIFT*Math.sin(performance.now()/1000*2*Math.PI/WIDE_DRIFT_S):0;
+    const x=focusX+((wants?.x??0)-(wants?.targetX??0))+drift;
+    const y=wants?.y??Wd.y,z=wants?.z??Wd.z;
+    const focusY=(wants?.targetY??Wd.targetY)*fit;
+    if(wideKey){
+      // (also the over-the-shoulder watch after a far crash: the attacker's
+      // back was a black slab across a third of the frame)
+      const on=!wants||wants.shot==='clash'||wants.shot==='tieclash'||wants.shot==='returnWide'||wants.shot==='clashIntro'||wants.shot==='watch'||wants.beat==='SPIN';
+      const lvl=on?(Number.isFinite(window.__arkWideKey)?window.__arkWideKey:WIDE_KEY):0;
+      wideKey.intensity+=(lvl-wideKey.intensity)*(on?Math.min(1,dt*8):1);
+      // it shines from the lens: along the view, a little above it
+      if(on)wideKey.position.set(x-focusX,y-focusY+2.6,z-(wants?.targetZ??0));
+    }
+    // ── end round flow ──
     const wanted=new THREE.Vector3(x,y,z);
     const focus=new THREE.Vector3(focusX,focusY,wants?.targetZ??0);
     const key=event?.key+':'+(wants?.shot||'wide');
@@ -4627,6 +4664,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       return {part:s.part,target:s.spec.target.name,gap:+(s.gapBefore??NaN).toFixed(3),along:+(s.alongBefore??NaN).toFixed(3),
         tip:s.tip&&[s.tip.x,s.tip.y,s.tip.z].map(n=>+n.toFixed(2)),spot:s.spot&&[s.spot.x,s.spot.y,s.spot.z].map(n=>+n.toFixed(2)),depth:Number.isFinite(core)?+core.toFixed(3):null};},
     // The live 3D film clock, so the DOM overlay and the rigs share one time.
+    // ── round flow ── ms left of the two spin close-ups this round (0 when none are playing)
+    spinLeft:()=>spinFeature&&renderer&&!document.hidden&&!window.__arkSpinHold?Math.max(0,2*SPIN_MS-(performance.now()-spinAt)):0,
     getSequence:()=>sequence&&renderer&&!document.hidden?{key:sequence.event.key,elapsed:sequence.elapsed}:null,
     // Diagnostic only: materials/programs of an actor (debugging renders).
     getMaterialDebug:(index=0)=>{

@@ -354,6 +354,16 @@ const FLIP_CAM=Object.freeze({past:1.2,y:.4,dist:8.6,lead:1.3,ty:2.3});
 // ~0.6 s shot of the attacker alone (0.57-0.73 s) and the title.
 // hit = titleIn; plates = when the DOM plates start (--clash-delay); slam = the
 // meet; shy = the loser's alarm window; intro = the attacker's pre-title shot.
+// ── round flow ── THE WIDE (2026-12-22; arcade Brown Bear 9.8 s, 19.0-22.5 s,
+// 32.4 s): one side shot for the reels, the number clash and the return. The
+// lens sits above the animals' backs and looks DOWN at them (~15 deg), so the
+// open ground fills the frame behind them and the horizon is a thin strip
+// under the HUD; each animal is about a third of the frame wide, out toward
+// its own edge with the middle free for the coin and the plates.
+// Dev: window.__arkWide={y,z,targetY}.
+const WIDE_CAM=Object.freeze({y:2.9,z:9.0,targetY:.45});
+function wideCam(){const o=typeof window!=='undefined'&&window.__arkWide;return o?{...WIDE_CAM,...o}:WIDE_CAM;}
+// ── end round flow ──
 const CLASH_MS=Object.freeze({hit:4150,tie:1300,plates:1000,slam:1750,shy:[1900,3500],intro:600,tieBump:760,impactLen:140});
 function powerClash(u,{tie=false}={}){
   const total=tie?CLASH_MS.tie:CLASH_MS.hit;
@@ -369,7 +379,7 @@ function powerClash(u,{tie=false}={}){
 // starts (arcade 1.87 s head-on in all, with the clip's own wind-up). A fire
 // strike burns ~0.7 s before the lunge (arcade 0.9 s with the glint).
 const SOLO_MS=Object.freeze({titleIn:CLASH_MS.hit,lead:CLASH_MS.hit+2900,coil:1300,lunge:170,
-  hitStop:45,launchDelay:330,pressure:430,enter:140,launch:800,fall:420,land:2000,ret:300,pop:950,koHold:1250,downHold:450,getUp:1300,whiteOut:600,impact:240,redFade:400,
+  hitStop:45,launchDelay:330,pressure:430,enter:140,launch:800,fall:420,land:2000,ret:1000,pop:950,koHold:1250,downHold:450,getUp:1300,whiteOut:600,impact:240,redFade:400,
   // (reviveHold: the old on-screen get-up; no longer used, see REVIVE_MS)
   reviveHold:600});
 // Resurrection, as the arcade plays it (Brown Bear y36Y_Ue2Pr0 388.6-393.8 s):
@@ -1590,7 +1600,7 @@ function camera(event,elapsed,nativeMs){
     const Hc=H*(event.attackerId==='moose'?1.16:1);
     // low side view of the two animals meeting in the middle (arcade framing)
     // the wide side shot of both animals on their marks (real footage)
-    if(beat.shot==='clash'){x=0;targetX=0;y=2.3;z=12.4;targetY=1.35;zoom=1;}
+    if(beat.shot==='clash'){const Wd=wideCam();x=0;targetX=0;y=Wd.y;z=Wd.z;targetY=Wd.targetY;zoom=1;} // ── round flow ──
     else if(beat.shot==='clashIntro'){
       // the attacker alone before its title, low 3/4 front, easing in (arcade
       // 22.73 s, 43.43 s, 84.43 s, 121.90 s)
@@ -1907,7 +1917,7 @@ function camera(event,elapsed,nativeMs){
       // Hard cut to the arena wide: the landing in the distance.
       const away=event.attacker===0?1:-1,landX=defenderX+away*(soloSpec(event)?.distance||2);
       targetX=landX;targetY=.75;x=landX-away*2.6;y=2.3;z=11.6;zoom=1.0;
-    }else{x=0;targetX=0;y=2.8;z=12.2;targetY=1.23;zoom=1;}
+    }else{const Wd=wideCam();x=0;targetX=0;y=Wd.y;z=Wd.z;targetY=Wd.targetY;zoom=1;} // ── round flow ── (the cut back)
     const k=reducedShake(view.shake)*(view.slam?1.8:1);
     return Object.freeze({x:x+.11*k,y:y+.06*k*(view.slam?3:1),z,targetX,targetY,targetZ,zoom,shake:k,slam:view.slam||0,
       angle:(event.attacker===0?1:-1)*(beat.shot==='lunge'?(view.tilt||0):beat.shot==='contact'?(view.slam?.31:.26):0),
@@ -1929,7 +1939,11 @@ function camera(event,elapsed,nativeMs){
     // head stays clear of the PERFECT! / You win! banner across the top
     // (the Moose rears up on its hind legs at the end: frame it lower still)
     const moose=event.attackerId==='moose';
-    at((moose?8.0:7.0)-1.1*push,.7,.62,moose?1.85:1.55);
+    // ── round flow ── (the arcade's winner fills half the frame's height and
+    // more, Brown Bear 100.4-102.6 s; from 7 m ours stood a third of the frame
+    // tall, far off in the field. The runtime's frame guard still dollies out
+    // for the thrown-back head and the Moose's rear.)
+    at((moose?6.4:5.2)-1.0*push,.7,.62,moose?1.85:1.55);
     zoom=1.0;
     return Object.freeze({x,y,z,targetX,targetY,targetZ:wz,zoom,angle:0,
       // The arcade's sky-coloured outro is a cabinet screen transition; held
@@ -2159,5 +2173,5 @@ return Object.freeze({ATTACKS,MIRACLES,POSES,HIT_STOP_MS,
   VICTORY_LOWER_START_MS,VICTORY_LOWER_READY_MS,
   VICTORY_APPROACH_START_MS,VICTORY_APPROACH_END_MS,
   VICTORY_HOWL_START_MS,VICTORY_HOWL_CUE_MS,VICTORY_BANNER_MS,VICTORY_END_MS,VICTORY_OUTRO_MS,VICTORY_SHOTS,victoryShot,
-  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,SHOVE,SHOVE_MS,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn,POV_MS,BOOM_MS,BOOM_AT,povWindow,povCamera,PREMIUM_CLIP_MS,PREMIUM_FILMS,LEAP_MS,setPremium,premiumFilm,premiumContact,premiumStrike,RUSH_CAM,GROUND_CAM,FLIP_CAM,STAND_CAM});
+  spec,miracle,duration,shot,camera,CRASH_MS,CRASH_AT,victoryApproach,bearHowl,hitStop,blocking,contactKeep,setMeasuredContact,clearMeasuredContacts,measuredContact,staging,MOOSE_CONTACT,SHARK_CONTACT,AUTHORED_LENGTH,keyPose,KEY_POSES,POSE_FIELDS,SOLO,SOLO_MS,SOLO_SCALE,LAUNCH_MS,MIRACLE_FILM,MIRACLE_FILM_MS,MIRACLE_BLAST_MS,miraclePhase,miracleFilm,GOLD_FILM,GOLD_FILM_MS,GOLD_ARTS,goldPhase,goldFilm,TALLY_CHIPS,TALLY_MS,tally,tallyBonus,DISPLAY_SCALE,soloSpec,rankLine,powerClash,CLASH_MS,soloView,panel,COMBO_MS,COMBO_BEATS,COMBO_KINDS,comboPhase,QUAKE_MS,POSE_MS,REVIVE_MS,GOLD_CRUSH,GOLD_CRUSH_MS,STOMP,ENGULF_MS,THROUGH_MS,REACT_MS,PUSH_BACK,SHOVE,SHOVE_MS,victimReaction,victimBlows,LAUNCH_TURN,FLIGHT_CAM,rigidTurn,POV_MS,BOOM_MS,BOOM_AT,povWindow,povCamera,PREMIUM_CLIP_MS,PREMIUM_FILMS,LEAP_MS,setPremium,premiumFilm,premiumContact,premiumStrike,RUSH_CAM,GROUND_CAM,FLIP_CAM,STAND_CAM,WIDE_CAM,wideCam});
 });

@@ -212,9 +212,28 @@
     if(flow.locks[player]!=null&&before==null){
       window.NoahsAudio?.cue('arcadeStop');
       paintFlow();
-      if(flow.ready)commitFlow();
+      if(flow.ready)commitSoon();
     }
   }
+  // ── round flow ── Both spin close-ups play before the plates meet (arcade:
+  // 1.7 s on each animal from the moment the power reels start, every round:
+  // Brown Bear 15.53 / 36.47 / 77.43 / 114.63 s; the player there locked
+  // during the second one). A quick lock holds its stopped reels until the 3D
+  // arena's second close-up has run; nothing about the pick or the result
+  // changes. Not on a tie reroll, under reduced motion, or without the 3D
+  // close-ups.
+  let commitWait=0;
+  function commitSoon(){
+    if(committing||!flow?.ready)return;
+    const s=current();
+    const left=s?.phase==='POWER'&&!(s.tieCharge>0)&&!reducedMotion()?Number(window.NoahsArena3D?.spinLeft?.())||0:0;
+    if(left>30){
+      if(!commitWait){const key=flowKey;commitWait=window.setTimeout(()=>{commitWait=0;if(flowKey===key)commitFlow();},Math.min(left,3600));}
+      return;
+    }
+    commitFlow();
+  }
+  // ── end round flow ──
   function commitFlow(){
     if(committing||!flow?.ready)return;
     committing=true;stopTimer();
@@ -339,7 +358,7 @@
         }
         node.style.setProperty('--left',String(Math.max(0,1-Math.max(0,flow.elapsed)/flowApi.LIMIT_MS)));
       }
-      if(flow.ready){commitFlow();return;}
+      if(flow.ready){commitSoon();if(committing)return;}
       if(s)interval=requestAnimationFrame(frame);
       return;
     }

@@ -793,3 +793,15 @@
 @keyframes ark-num-lock{0%{filter:brightness(2.6) drop-shadow(0 0 16px #fff6a0)}100%{filter:drop-shadow(2px 0 0 #0b1206) drop-shadow(-2px 0 0 #0b1206) drop-shadow(0 2px 0 #0b1206) drop-shadow(0 -2px 0 #0b1206) drop-shadow(0 5px 0 rgba(0,0,0,.45))}}
 @media (prefers-reduced-motion:reduce){.game .ark-reference-layout .fight-deck .fight-slot-power.is-locked{animation:none!important}}
 .game.reduce-motion.game.game.painted-enabled .ark-reference-layout .fight-deck .fight-slot-power.is-locked{animation:none!important}
+
+/* ── round flow (2026-12-22) ── the old deck's dashed rail was still drawn
+   straight across the arena at the animals' knees (nothing crosses the
+   arcade's field between the HUD and the reels). */
+.ark-reference-layout .combat-controls:before{content:none}
+/* FIGHT! comes first; the fire coin and "SET YOUR ATTACK!" follow it (arcade
+   Brown Bear 33.6-34.5 s FIGHT!, the coin at 34.6 s). Display only: the timer
+   itself is unchanged. */
+@keyframes ark-after-fight{from{opacity:0}to{opacity:1}}
+.game.painted-enabled .ark-reference-layout:has(.fight-callout-fight) .fight-deck[data-phase="ATTACK"] :is(.fight-countdown,.combat-reel-label){animation:ark-after-fight .25s .95s both}
+.game.reduce-motion .ark-reference-layout:has(.fight-callout-fight) .fight-deck :is(.fight-countdown,.combat-reel-label){animation:none}
+@media (prefers-reduced-motion:reduce){.game.painted-enabled .ark-reference-layout:has(.fight-callout-fight) .fight-deck :is(.fight-countdown,.combat-reel-label){animation:none}}

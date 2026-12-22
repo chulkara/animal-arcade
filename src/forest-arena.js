@@ -462,6 +462,7 @@
     for(let x=0;x<W;x+=3){const h=3+r()*6+Math.sin(x*.01)*2;g.fillStyle=`rgba(${58+r()*20|0},${64+r()*16|0},34,.92)`;g.fillRect(x,470-h,3,h+44);}
     return c;
   }
+  const GROUND_LIFT=[2.9,4.0,10]; // ── round flow ──
   function buildPlainsArena(THREE,scene,{shadows=true}={}){
     // root/sky names match the forest's: the runtime's stage tint (red launch
     // sky, Miracle skies) finds them the same way
@@ -490,7 +491,12 @@
       const m=macro((x+55)/110,(z+55)/110),far=smooth(14,46,Math.hypot(x,z));
       const base=[mix(.78,1.0,m),mix(.78,.98,m),mix(.72,.9,m)];
       const earth=[.98,.78,.6],far2=[.92,.9,.84];
-      for(let k=0;k<3;k++)col[i*3+k]=mix(mix(base[k],earth[k],wear),far2[k],far*.3);
+      // ── round flow ── the arcade plain measures a light khaki, RGB
+      // ~(122,109,60) under the animals at 9.8 s / 32.6 s; ours rendered
+      // (55,42,10), a dark saturated brown. GROUND_LIFT brightens the turf and
+      // pulls it toward straw; dev: window.__arkGroundLift=[r,g,b]
+      const lift=(typeof window!=='undefined'&&window.__arkGroundLift)||GROUND_LIFT;
+      for(let k=0;k<3;k++)col[i*3+k]=mix(mix(base[k],earth[k],wear),far2[k],far*.3)*lift[k];
     }
     geo.setAttribute('color',new THREE.BufferAttribute(col,3));
     const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:texture(THREE,grasslandCanvas(),{wrap:true,repeat:22}),vertexColors:true}));
