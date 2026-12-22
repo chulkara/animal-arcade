@@ -1454,3 +1454,32 @@ Flow1–Flow9). Project doc `claude/ui-style-board-20261218.md`.
   sparks, ANIMAL step), `namePlate(id,true)` count-up (900 ms), `.has-aura` + a
   drop-shadow glow on the `#akf-3d` canvas on STRONG/MIRACLE steps. Reduced motion: no
   burst, no glow, no count-up, no sway.
+
+## Round flow (2026-12-22; user: "LOOKS NOTHING LIKE THE ORIGINAL"; docs/arcade-shot-log.md "Round flow 2026-12-22")
+Everything in a round OUTSIDE the attack film, against Brown Bear y36Y_Ue2Pr0 round 1 (9.4-33.6 s)
+and its bout-1 knockout (92-113.6 s). Code in blocks marked `// ── round flow ──`.
+- THE WIDE: `WIDE_CAM` {y 2.9, z 9.0, targetY .45} (cinematics core, `wideCam()`, dev
+  `window.__arkWide`): the lens above the animals' backs looking ~15° down, so the plain fills the
+  frame and the horizon is a strip under the HUD; each animal ~a third of the frame wide, out at
+  its own edge. ONE camera for the reels (runtime default), the clash, the tie clash and the cut
+  back ('returnWide'). Slow drift ±.3 m / 11 s between films (off: reduced motion, `__arkNoDrift`).
+- Plains ground `GROUND_LIFT` [2.7,3.5,6] (forest-arena.js; arcade khaki ~(122,109,60), ours was
+  (55,42,10)); dev `__arkGroundLift`.
+- `wideKey` (runtime): warm directional light from the lens, `WIDE_KEY` 1.2, on only in the wide,
+  the spin close-ups, 'clashIntro' and 'watch'; film shots keep their own light. Dev `__arkWideKey`.
+- Spin close-ups: one each (`SPIN_MS` 1720), then the wide until the reels stop. A quick power
+  lock is HELD (combat-ui `commitSoon`, `NoahsArena3D.spinLeft()`) until the second close-up has
+  played; not on a tie reroll, under reduced motion or in 2D. Rules/result unchanged.
+- FIGHT! first; the coin + label fade in .95 s later (arcade-skin.css, display only).
+- `SOLO_MS.ret` 1000: the cut back holds on the wide ~1.5 s before FIGHT! (arcade 1.4 s).
+- Victory: lens 5.2 m in front of the Bear (Moose 6.4), easing in 1 m; the loser is hidden
+  (winner-faces-camera stays: user decision). The old dashed deck rail across the arena is gone.
+- Harness IN THE REPO: `tools/rig/serve.sh` (:4176), `tools/rig/flow.py OUT [s]` (solo bout on the
+  3D models, virtual 12 fps clock, stills + events.jsonl; jsDelivr is routed to a local
+  `npm i three@0.180.0` at /home/claude/three-local: the CDN is blocked in the cloud workspace),
+  `sheet.py`, `beats.py` (beat sheet with the arcade beat described under each frame). Always
+  inside `flock /tmp/render.lock`. Tests: tests/round-flow.test.mjs.
+- Not done: the arcade's big ROUND n banner at a bout's start, its profile → head-on → low-close
+  victory cuts and blue-sky outro (user decision keeps ours), a slide-in for the reels, the
+  always-on fire aura (ours is the streak/trait aura), animal spacing on the marks (±2.02 kept:
+  the films measure from it; the closer lens does the spreading).
