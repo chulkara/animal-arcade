@@ -101,8 +101,8 @@ const G=[
   {n:'face',ms:250,beat:'ATTACK',
     a:(k,ms)=>({x:0,yaw:PI/2,clip:'charge',t:.15+ms/1000*.5}),
     v:()=>({hide:true}),
-    cam:k=>({x:.15,y:1.9,z:mix(4.9,4.4,k),tx:0,ty:1.85,tz:.9}),
-    fx:()=>({lines:1,linesAt:'head',glow:.5})},
+    cam:k=>({x:.15,y:2.0,z:mix(6.6,6.0,k),tx:0,ty:2.05,tz:.9}),
+    fx:()=>({lines:1,linesAt:'head',glow:.12})},
   // 25.75-28.6: side on, the herd tramples through the victim, pass after
   // pass bouncing it up; flashes, numbers stacking; their dust builds
   {n:'trample',ms:3000,beat:'COMBO',hits:TRAMPLE_HITS,chips:TRAMPLE_HITS.map(h=>[h,h+260]),

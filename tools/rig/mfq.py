@@ -37,10 +37,18 @@ def flush(cur,shots):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"])
     pg=b.new_context(viewport={"width":W,"height":int(W*.625)}).new_page()
+    # this workspace cannot reach the jsDelivr CDN: serve three.js 0.180 from a local npm copy
+    # (cd /home/claude/three180 && npm pack three@0.180.0 && tar xzf three-0.180.0.tgz)
+    TD=os.environ.get('THREE_DIR','/home/claude/three180/package')
+    def three(route):
+        f=TD+route.request.url.split('three@0.180.0',1)[1].split('?')[0]
+        if os.path.exists(f): route.fulfill(path=f,content_type='text/javascript')
+        else: route.continue_()
+    if os.path.isdir(TD): pg.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",three)
     logs=[]
     pg.on("console",lambda m:logs.append(f"{m.type}: {m.text}")); pg.on("pageerror",lambda e:logs.append(f"PAGEERROR: {e}"))
     # harness only: the classic select path, and the review toolbar / DEV drawer out of the picture
-    pg.add_init_script("window.__arkClassicFlow=true;document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.ark3d-review,[data-ark3d-review],.combat-footer{opacity:0!important}';document.head.appendChild(s);});")
+    pg.add_init_script("window.__arkClassicFlow=true;document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.ark-bear-review-toolbar,.combat-footer{opacity:0!important}';document.head.appendChild(s);});")
     pg.clock.install(); pg.clock.resume()
     pg.goto(URL); pg.wait_for_selector("#painted-stage"); pg.wait_for_timeout(300)
     pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
