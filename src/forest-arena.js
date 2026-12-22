@@ -462,7 +462,7 @@
     for(let x=0;x<W;x+=3){const h=3+r()*6+Math.sin(x*.01)*2;g.fillStyle=`rgba(${58+r()*20|0},${64+r()*16|0},34,.92)`;g.fillRect(x,470-h,3,h+44);}
     return c;
   }
-  const GROUND_LIFT=[2.9,4.0,10]; // ── round flow ──
+  const GROUND_LIFT=[2.7,3.5,6]; // ── round flow ──
   function buildPlainsArena(THREE,scene,{shadows=true}={}){
     // root/sky names match the forest's: the runtime's stage tint (red launch
     // sky, Miracle skies) finds them the same way

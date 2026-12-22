@@ -3375,7 +3375,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   let spinKey='',spinAt=0,spinFeature=null;
   // ── round flow ──
   let wideKey=null;
-  const SPIN_MS=1720,WIDE_KEY=1.6,WIDE_DRIFT=.3,WIDE_DRIFT_S=11;
+  const SPIN_MS=1720,WIDE_KEY=1.2,WIDE_DRIFT=.3,WIDE_DRIFT_S=11;
   // the one wide side shot (cinematics WIDE_CAM: reels, clash, return)
   function wideOf(){return cinematics?.wideCam?.()||{y:2.9,z:9.0,targetY:.45};}
   // ── end round flow ──
