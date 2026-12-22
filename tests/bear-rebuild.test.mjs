@@ -196,7 +196,7 @@ test('S: the boulder - held overhead, hurled, at the lens, onto the victim, the 
     const e=ev('S',slot),t=c.duration(e,1700),at={},away=slot===0?1:-1;let a=t.comboAt;for(const b of t.comboBeats){at[b.name]=[a,a+b.ms];a+=b.ms;}
     const V=(n,f)=>c.soloView(e,at[n][0]+(at[n][1]-at[n][0])*f,1700),K=(n,f)=>c.camera(e,at[n][0]+(at[n][1]-at[n][0])*f,1700);
     assert.equal(V('close',.5).script.rock,null);
-    const cu=K('close',.5);assert.ok(Math.hypot(cu.x-(X(slot)+away*.9),cu.z)<2.6,'extreme close-up');
+    const cu=K('close',.5);assert.ok(Math.hypot(cu.x-(X(slot)+away*.9),cu.z)<2.8,'extreme close-up');
     // lift: over its head, in the frame, more than half of it
     const lf=V('lift',.8).script.rock,lc=K('lift',.8);
     assert.ok(lf.on&&lf.y-lf.r>1.9,'the boulder is over its head');assert.ok(Math.abs(lf.x-X(slot))<.6);

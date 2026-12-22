@@ -1493,7 +1493,7 @@ function scriptCamera(event,beat,view,T){
     const R=ROCK_R;
     if(n==='close'){
       // extreme close-up: head and shoulder fill the frame, low, 3/4 front
-      x=ax+away*(1.95-.15*p)*H;y=.6*H;z=1.0*H;targetX=ax+away*.85*H;targetY=.98*H;
+      x=ax+away*(3.0-.2*p)*H;y=.8*H;z=1.45*H;targetX=ax+away*.9*H;targetY=1.12*H;
     }else if(n==='lift'){
       // from low in front, looking up at the boulder over its head
       x=ax+away*(7.0-.5*p)*H;y=.35*H;z=2.9*H;targetX=ax+away*.2;targetY=(1.6+1.9*ease(clamp(k/.3,0,1)))*H;
@@ -1502,7 +1502,7 @@ function scriptCamera(event,beat,view,T){
       x=ax+away*1.6;y=1.1;z=10.5*H;targetX=ax+away*1.2;targetY=2.6*H;
     }else if(n==='stand'){
       // upright, 3/4, nearly the whole animal
-      x=ax+away*(4.4-.3*p)*H;y=1.25*H;z=3.3*H;targetX=ax+away*.1;targetY=1.55*H;
+      x=ax+away*(5.1-.3*p)*H;y=1.2*H;z=3.9*H;targetX=ax+away*.1;targetY=1.4*H;
     }else if(n==='lens'){
       x=dx-away*.2;y=.9;z=.5;targetX=rock?rock.x-away*.1:dx;targetY=rock?rock.y:10;
     }else if(n==='land'){

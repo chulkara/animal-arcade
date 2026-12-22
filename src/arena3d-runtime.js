@@ -3571,7 +3571,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   function ensureScriptRock(){
     if(scriptRock||!THREE||!scene)return scriptRock;
     const AS=window.NoahsArtStage,geo=AS?.rockGeometry?AS.rockGeometry(THREE,977,2):new THREE.IcosahedronGeometry(1,2);
-    scriptRock=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x6a6058,roughness:.96,metalness:0,flatShading:true}));
+    scriptRock=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x8d8174,emissive:0x2e2822,roughness:.96,metalness:0,flatShading:true}));
     scriptRock.castShadow=true;scriptRock.receiveShadow=true;scriptRock.name='ArkScriptRock';scriptRock.visible=false;
     (layout||scene).add(scriptRock);return scriptRock;
   }
