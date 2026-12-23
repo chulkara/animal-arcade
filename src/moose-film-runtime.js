@@ -121,7 +121,7 @@ function create(ctx){
     const on=fx.burst||fx.chipsSky!=null;
     if(!on){if(burst)burst.g.visible=false;return;}
     const b=ensureBurst();b.g.visible=true;
-    const t=time/1000;
+    const t=(time/1000)%600;
     if(fx.burst){
       const k=fx.burst.k,x=dir*fx.burst.x,z=fx.burst.z||0;
       b.beams.forEach((s,i)=>{const a=rnd(i+1)*Math.PI*2,r=.3+rnd(i+31)*1.7,fl=.55+.45*Math.sin(t*23+i*2.1),h=(2.2+4.5*rnd(i+7))*(.4+.6*k)*fl;
@@ -199,7 +199,7 @@ function create(ctx){
     w.ring.visible=mode==='ring';w.flare.visible=mode==='ring';
     if(mode==='ring'){const s=1.5+15*k*k;w.ring.scale.set(s,s,1);w.ring.material.opacity=.95*(1-.4*k);const f=3+7*Math.sin(Math.PI*Math.min(1,k*1.4));w.flare.scale.set(f,f,1);}
     w.fire.visible=mode==='fire';w.halo.material.opacity=mode==='fire'?.75*cl(k*1.4):0;
-    if(mode==='fire'){w.fire.material.uniforms.uK.value=cl(.1+k*.95,0,1.3);w.fire.material.uniforms.uT.value=time/1000;}
+    if(mode==='fire'){w.fire.material.uniforms.uK.value=cl(.1+k*.95,0,1.3);w.fire.material.uniforms.uT.value=(time/1000)%600;}
     const on=mode==='streak';
     if(on){
       // two and a half laps, quick
