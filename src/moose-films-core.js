@@ -169,7 +169,7 @@ const T=[
     a:()=>({hide:true}),
     v:k=>({x:4,y:mix(14,27,k),z:0,clip:'splay',t:0,roll:-1.7-2.0*k}),
     cam:k=>({x:3.2,y:1.5,z:6,tx:4,ty:mix(14,27,k),tz:0}),
-    fx:()=>({sun:.6})},
+    fx:()=>({})},
   // 29.75: from above: it falls toward the land far below
   {n:'fall',ms:250,beat:'LAUNCH',
     a:()=>({hide:true}),
