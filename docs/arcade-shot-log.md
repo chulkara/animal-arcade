@@ -569,3 +569,26 @@ The same tables drive the harness: `tools/rig/bearshots.py`.
 | 9 | 139.88-140.72 | 0.6+ | close on the boulder | 75% | - | comes down on it | it cracks, explosion, total 140.44 |
 | 10 | 141.0-142.4 | 1.5 | wide | - | - | - | fireball, rubble |
 | 11 | 142.68-145.5 | 2.8 | medium, the attacker in front of the blast | 40% | walks in from the left, ends centre | - | HUD back 143.5 |
+
+### As built (free Bear, rendered 2026-12-23) and what still differs
+Sheets (our frame per arcade shot, the arcade shot described in words): `docs/sheets/bear-G.jpg`,
+`bear-T.jpg`, `bear-P.jpg`, `bear-S.jpg`; made with `tools/rig/film.py` (SBS=1) + `tools/rig/sbs.py`.
+Shot counts and order match the four tables; our lengths are within 15% of the arcade's, except:
+G head-on 1.59 vs 1.20 s, G uppercut 0.25 vs 0.20 s, T spring 0.40 vs 0.50 s, T victim close
+0.25 vs 0.30 s, S crack + blast 0.60 vs 0.84 s.
+- All four: the title shot is our existing title (same camera, our lettering). Stand / watch shots
+  are static: the arcade attacker walks into them. No cut-in portraits of the victim or attacker.
+  Totals are our damage x50, so the numbers are bigger than the arcade's. Our fireball is the
+  existing soft orange sprite blast, not the arcade's sharp-edged one.
+- G (Nadare Breaker): the fire-void wait and the over-the-shoulder watch are mirrored when the
+  Bear is player one (it stands on the left). The falling view is straight down on the ground with
+  the victim small; the arcade shows the bear as the growing dot. The free Bear's knock-up is its
+  Claw Swipe and the punch its High Paw Strike.
+- P (Batting Bear): no black frame between the lens hit and the red arena (white flash only). The
+  free clip rears late, so the head-on shot shows the rise in its last third.
+- T (panda leap): the free Bear has no jump clips; it holds its Brace for the coil and the Bull
+  Rush pounce pose in the air.
+- S (boulder drop): the free Bear lifts with its hind-leg idle and throws with High Paw Strike;
+  the boulder is a flat-shaded rock, not textured; the close-up is from slightly lower.
+- Paid Bear: the take mapping (`PREMIUM_FILMS.bear`, script beats' first clip) was rebuilt from
+  notes without the paid files. UNVERIFIED on the rig.
