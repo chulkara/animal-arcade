@@ -585,3 +585,22 @@ starts after the usual clash + title (title: low 3/4 front, rays, 2.75 s, white 
   with a ring of light, a spreading fire shell and a streak running round it; the existing far
   crash rocks and dust burst.
 - Side-by-side sheets (our frames; arcade shot described in words): docs/sheets/moose-*.jpg.
+
+### Rendered on the rigs and compared (2026-12-23; sheets docs/sheets/moose-G/T/P/S.jpg)
+All four films were rendered on the packed rigs at the 16 arcade-paired moments each and laid
+under the arcade frames. Shot order, shot count and lengths match. What still differs:
+- All: the review harness puts the Moose on the right (slot 1), so our frames are mirrored
+  against the arcade's; in a real match the player's Moose stands on the left as the arcade does.
+  The arcade's portrait cut-in ("Focus") is theirs and is not replicated. Our victim (the Bear)
+  is as big as the attacker; the arcade's victims in these takes are small (ray, beetle, eagle).
+- G: our herd is six animals in a loose line (the arcade's is a wall of ~20); in the first shot
+  the Moose ends at ~35% of the frame (arcade ~45%); trample runners are Moose-coloured, the
+  arcade's are dark silhouettes.
+- T: the victim stands upright on the rack in the lift (the arcade's hangs level); the far blast
+  is our fireball + rock chips + smoke (the arcade's is a low dust burst); no ruins backdrop.
+- P: the showcase is a rear-and-stomp into the white (the arcade bison stands still while it
+  glows); the red sky is a brighter pink-red than the arcade's brick red; our ring of light is
+  smaller than theirs; no HUD overlay in the last world shot (ours returns after the white).
+- S: the carried victim lies across the rack as big as the Moose, so the tight ram shot is
+  mostly the victim's body; the world shot is 4.3 s (arcade 5.0) with no postcards; the rocks
+  are our boulder stack, lower than the arcade's outcrop.
