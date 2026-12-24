@@ -17,7 +17,7 @@ const premiumKeys=[...Object.keys(c.PREMIUM_CLIP_MS.bear),'jumpStart'];
 function checkDread(attackerId,defenderId,move,label){
   // (rebuild:false: the Bear's Technique was the quake film before the rebuild; that row stays as
   // the quake grammar's fixture)
-  const ev={rebuild:false,attacker:0,attackerId,defenderId,move,solo:true,film:true,damage:30,key:'qd'};
+  const ev={rebuild:false,mfilm:false,attacker:0,attackerId,defenderId,move,solo:true,film:true,damage:30,key:'qd'};
   const T=c.duration(ev);
   assert.equal(T.ending,'quake',label);
   assert.ok(T.dreadAt>T.launchAt&&T.landAt>T.dreadAt,label);

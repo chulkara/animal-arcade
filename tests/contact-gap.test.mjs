@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const require=createRequire(import.meta.url);
 const director=require('../src/combat-cinematics-core.js');
 // (rebuild:false: the Bear's pre-rebuild launcher row, the shared-grammar fixture)
-const base={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'G',damage:30,
+const base={rebuild:false,mfilm:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'G',damage:30,
  knockout:false,finished:false,miracleName:null,film:true};
 // where the runtime puts the victim: its mark + launch.drift in a combo / a
 // flight, mark + away·driven·scale in the contact beat (arena3d-runtime applyBlocking)

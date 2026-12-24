@@ -7,7 +7,9 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const director=require('../src/combat-cinematics-core.js');
 const shark=require('../src/shark-action-core.js');
-const mk=(id,move,extra={})=>({film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
+// (mfilm:false: the Moose's own films are replicated shot lists now, tests/moose-films.test.mjs;
+// here it keeps the shared grammar covered)
+const mk=(id,move,extra={})=>({mfilm:false,film:true,attacker:0,defender:1,attackerId:id,defenderId:id==='bear'?'moose':'bear',move,damage:30,...extra});
 const shots=(e,from,to)=>{const out=[];for(let ms=from;ms<to;ms+=10){const n=director.shot(e,ms).shot;if(out.at(-1)!==n)out.push(n);}return out;};
 
 test('rush opening: the coil is the attacker coming at the lens, the dolly ends on the cut',()=>{

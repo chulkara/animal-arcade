@@ -1516,3 +1516,44 @@ key the Bear framings on `timing.film`; code in `// ── bear rebuild ──` 
   three@0.180.0` → /home/claude/three-local; `STEP`/`FROM`/`TO`, `T=ms,..`, `SBS=1`, `NOPREM=1`),
   `sheet.py`, `bearshots.py` (arcade shot tables), `sbs.py` (our frame per arcade shot, labelled).
   Sheets: docs/sheets/bear-*.jpg. Tests: tests/bear-rebuild.test.mjs.
+
+## Moose rebuild: four replicated arcade films (2026-12-19/22; user: "looks nothing like the original, should be near identical")
+ONE arcade attack per Moose move, rebuilt shot for shot (docs/arcade-shot-log.md "Moose rebuild
+2026-12-19": shot tables with arcade times). The playlist has no deer/buffalo/rhino; sources are
+Don Bison pyfDUI6MCqE and African Elephant ERS-rOofV3E (same uploader).
+- G ANTLER CHARGE = bison Lv.1 18.5-30.4 s: gallops at the lens, passes it, the blow, sky, lands in
+  dust, head-on with the light on its rack, its HERD comes from the horizon, a face flash, the herd
+  tramples the victim (4 bounces), dust fills the frame + total.
+- T ANTLER SWEEP = elephant lifter 23.4-34.0 s: head down, scoop before a wall of fire, the victim
+  up on the rack, held and shaken 2.7 s, flung, sky, fall, far dust blast + total, the stand.
+- P REAR STOMP = bison Lv.3 Great 150-162.4 s: showcase burning to white, the ground bursting into
+  light under the victim, a pillar, red sky with rock chips, our Earth: ring of light, fire wraps it.
+- S LEAPING ANTLER DRIVE = bison ram-and-carry 208.75-223.5 s: paws, rams (tight travelling
+  two-shot), gallops with the victim on its rack, runs off, a streak round our Earth, arrives,
+  passes the lens, push-in on rocks, hits them, burst + total, rubble, trots back to the lens.
+- `src/moose-films-core.js` (`NoahsMooseFilms`, pure): `FILMS[move]` = shots {n, ms, beat, cam(k,ms),
+  a(k,ms), v(k,ms), fx(k,ms), hits, chips, land}; ATTACK FRAME: X from the attacker's mark (-2.02) to
+  the victim's (+2.02), Z toward the lens, yaw 0 = facing the opponent, pi/2 = the lens; clips are
+  scrubbed by time (`clip`, `t` s, `loop`); `v.attach` hangs the victim from the attacker's RigHead.
+  `plan(move)` / `PLANS`, `view(move,ms)`, `SOURCE`.
+- Cinematics core (blocks marked `// ── moose rebuild ──`): `mooseFilm(event)` (Moose attacker, not
+  Miracle/Gold; `event.mfilm===false`, `rebuild===false`, `film===false` opt out to the old
+  SOLO.moose grammar, which also serves reduced motion), timing `{mfilm, shots, blows,
+  tallyWindows}` with actionLead = the title's white (no coil), landAt = the arcade's total; shot
+  names `mf<Name>`; soloView `.mfilm` = the view; camera mirrored by slot, always `snap`. A KO goes
+  from the last shot to the win; a Resurrection holds it for the banner.
+- Runtime: `src/moose-film-runtime.js` (`NoahsMooseFilmRuntime.create(ctx)`, made by `mfilms()` in
+  arena3d-runtime): `advance` (clips, cues, hand-back at returnAt/victoryStart), `stage` (placing,
+  herd = 6 `makeActor` clones, dust pool, rack glow, light beams + chips, anchors), `planet`
+  (own scene: art-stage `makeEarth`, ring, fire shell shader, orbiting streak; rendered instead of
+  the arena while `fx.planet`), `frame` (clean-up). The procedural IK/look-at layer is off in a film.
+- Clips (tools/blender/moose_films.py, `pip install bpy --break-system-packages`): `Antler_Lift.FBX`
+  (OPTIONAL `lift`; seconds = `LIFT` in the films core), `Ram_Run.FBX` (`ram`, one gallop cycle,
+  rack levelled). Stand-ins if missing.
+- Harness IN the repo: `python3 -m http.server 4175` from the repo root, then
+  `flock /tmp/render.lock python3 tools/rig/mfq.py TAG MOVES 640` (`PAIR=1` = frames at the
+  arcade-paired moments of `tools/rig/pair.py`; three.js served from a local npm copy in
+  /home/claude/three180 because the cloud workspace cannot reach jsDelivr); `pair.py MOVE TAG`
+  builds /home/claude/sheets/moose-<MOVE>.jpg (arcade cell above ours when
+  /home/claude/sheets/ref/<MOVE>.jpg exists, never committed) and docs/sheets/moose-<MOVE>.jpg
+  (our frames + the arcade shot in words). Tests: tests/moose-films.test.mjs.

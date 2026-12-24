@@ -8,7 +8,7 @@ const arena=require('../src/arena3d-core.js');
 // film:false → the shared-frame fallback grammar; attack-film tests opt in.
 // rebuild:false = the Bear's pre-rebuild rows (SOLO_LEGACY), the fixture for the
 // shared film grammars these tests cover; its rebuilt films: tests/bear-rebuild.test.mjs
-const base={rebuild:false,attacker:0,defender:1,attackerId:'moose',defenderId:'bear',
+const base={rebuild:false,mfilm:false,attacker:0,defender:1,attackerId:'moose',defenderId:'bear',
  move:'P',finished:false,damage:48,knockout:false,miracleName:null,film:false};
 
 test('each animal has three repeatable signature shot sequences plus a fourth special',()=>{
