@@ -66,7 +66,7 @@ test("the Shark's tail move, as the arcade: rush, ground rush, flip two-shot, sl
 
 test('closer head-on shots for the shark, and it ends large in the stand shot',()=>{
  const dist=(e,ms)=>{const c=director.camera(e,ms);return Math.hypot(c.x-(-2.02),c.z);};
- const sp=mk('shark','P'),bp=mk('bear','P',{premium:false,showcase:false}),ts=director.duration(sp),tb=director.duration(bp);
+ const sp=mk('shark','P'),bp=mk('bear','P',{rebuild:false,premium:false,showcase:false}),ts=director.duration(sp),tb=director.duration(bp);
  assert.ok(dist(sp,ts.actionLead-400)<dist(bp,tb.actionLead-400)*.75,'the narrow swimmer is filmed nearer');
  const ss=mk('shark','S'),ms=mk('moose','S'),t1=director.duration(ss),t2=director.duration(ms);
  assert.equal(director.shot(ss,t1.watchAt+500).shot,'stand');

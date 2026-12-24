@@ -6,7 +6,9 @@ const require=createRequire(import.meta.url);
 const director=require('../src/combat-cinematics-core.js');
 const arena=require('../src/arena3d-core.js');
 // film:false → the shared-frame fallback grammar; attack-film tests opt in.
-const base={attacker:0,defender:1,attackerId:'moose',defenderId:'bear',
+// rebuild:false = the Bear's pre-rebuild rows (SOLO_LEGACY), the fixture for the
+// shared film grammars these tests cover; its rebuilt films: tests/bear-rebuild.test.mjs
+const base={rebuild:false,attacker:0,defender:1,attackerId:'moose',defenderId:'bear',
  move:'P',finished:false,damage:48,knockout:false,miracleName:null,film:false};
 
 test('each animal has three repeatable signature shot sequences plus a fourth special',()=>{
@@ -394,7 +396,7 @@ test('attack closing is a bounded curve that returns to the start mark',()=>{
  for(const attackerId of ['bear','moose'])for(const move of ['G','T','P','S']){
   const keep=director.contactKeep(attackerId,move);
   assert.ok(keep>0&&keep<2,'keep gap must be a sane world distance');
-  const evt={attacker:attackerId==='bear'?0:1,defender:attackerId==='bear'?1:0,attackerId,defenderId:attackerId==='bear'?'moose':'bear',move,damage:10};
+  const evt={rebuild:false,attacker:attackerId==='bear'?0:1,defender:attackerId==='bear'?1:0,attackerId,defenderId:attackerId==='bear'?'moose':'bear',move,damage:10};
   const t=director.duration(evt,1200);
   assert.equal(director.blocking(evt,0,1200).closing,0,'no closing before the windup');
   const at=director.blocking(evt,t.actionLead+t.contact,1200).closing;
@@ -404,7 +406,7 @@ test('attack closing is a bounded curve that returns to the start mark',()=>{
 });
 
 test('knockout drives the loser back and keeps it there',()=>{
- const evt={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:40,finished:true,knockout:true};
+ const evt={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:40,finished:true,knockout:true};
  const t=director.duration(evt,1200),hit=t.actionLead+t.contact;
  assert.equal(director.blocking(evt,hit-10,1200).defenderKnock,0);
  const late=director.blocking(evt,hit+2000,1200);
@@ -413,7 +415,7 @@ test('knockout drives the loser back and keeps it there',()=>{
 });
 
 test('measured clip contact replaces the ratio guess and can be cleared',()=>{
- const evt={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'S',damage:10};
+ const evt={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'S',damage:10};
  const guess=director.duration(evt,1833).contact;
  assert.ok(director.setMeasuredContact('bear','S',900));
  assert.equal(director.duration(evt,1833).contact,900);
@@ -423,17 +425,21 @@ test('measured clip contact replaces the ratio guess and can be cleared',()=>{
  assert.equal(director.setMeasuredContact('tiger','P',900),false);
 });
 
-test('High Paw Strike restaging: slower wind-up, snapped strike, lingering impact, shorter overall',()=>{
+test('High Paw Strike restaging (Batting Bear): it rises, the cocked arm comes round slowly, a snapped strike, lingering impact',()=>{
  const st=director.staging('bear','P',983,3000);
  assert.ok(st);
- const windupReal=st.realAt(st.windupEnd),strikeReal=st.realContact-windupReal;
+ const windupReal=st.realAt(st.windupEnd),strikeReal=st.realContact-st.realAt(st.cockEnd);
  assert.ok(windupReal>st.windupEnd*1.3,'wind-up plays slower than the source');
- assert.ok(strikeReal<(st.contact-st.windupEnd)*.7,'strike plays faster than the source');
- assert.ok(st.realLength<3000,'recovery is brisker so the move is shorter overall');
- assert.equal(st.speedAt(st.contact+50),st.segments[2].speed,'impact linger');
+ assert.ok(strikeReal<(st.contact-st.cockEnd)*.7,'the snap plays faster than the source');
+ // (Bear rebuild: between them the raised arm comes round in slow motion - the arcade's 1.2 s of
+ // head-on shot, the two white frames and the fire void)
+ assert.ok(windupReal<1000,'up on its hind legs within the first second');
+ assert.ok(st.realAt(st.cockEnd)-windupReal>1800,'the cocked arm fills the rest');
+ assert.ok(st.realLength-st.realContact<1700,'recovery is brisker than the source');
+ assert.equal(st.speedAt(st.contact+50),st.segments[3].speed,'impact linger');
  director.setMeasuredContact('bear','P',983);
  // (pov:false: the POV beat holds the clip and moves the blow later by POV_MS)
- const evt={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30,pov:false};
+ const evt={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30,pov:false};
  assert.equal(director.duration(evt,3000).contact,st.realContact,'director uses real (warped) contact');
  assert.equal(director.duration({...evt,pov:true},3000).contact,st.realContact+director.POV_MS);
  assert.equal(director.duration(evt,3000).attack,st.realLength);
@@ -447,7 +453,7 @@ test('High Paw Strike restaging: slower wind-up, snapped strike, lingering impac
 });
 
 test('after an ordinary exchange the camera settles back to the two-shot',()=>{
- const evt={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'G',damage:30,finished:false,knockout:false};
+ const evt={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'G',damage:30,finished:false,knockout:false};
  const t=director.duration(evt,1833);
  const held=director.camera(evt,t.finish+300,1833);
  assert.equal(held.targetX,0);assert.equal(held.x,0);
@@ -630,7 +636,7 @@ test('each move has its own impact: hit-stop, tilt and launch; victims land lyin
 });
 
 test('iteration 5: contact beat reads (≥300 ms), victim flinches, burst + ring on the blow',()=>{
-  const ev={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'T',damage:60,key:'i5',mode:'SOLO'};
+  const ev={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'T',damage:60,key:'i5',mode:'SOLO'};
   const t=director.duration(ev,3000),contactAt=t.actionLead+t.contact;
   assert.ok(t.launchAt-contactAt>=300,'contact two-shot long enough to read');
   const v=director.soloView(ev,contactAt+20,3000);
@@ -640,7 +646,7 @@ test('iteration 5: contact beat reads (≥300 ms), victim flinches, burst + ring
 });
 
 test('iteration 5: Super Miracle has its own cosmic sequence; Resurrection cuts to the attacker, the bar refills on the return',()=>{
-  const sup={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'S',damage:90,key:'sm',mode:'SOLO',
+  const sup={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'S',damage:90,key:'sm',mode:'SOLO',
     goldChange:true,superMiracle:true,finished:true,knockout:true};
   const t=director.duration(sup,3000),contactAt=t.actionLead+t.contact;
   const mid=director.soloView(sup,t.actionLead+t.fireStart+100,3000);
@@ -649,7 +655,7 @@ test('iteration 5: Super Miracle has its own cosmic sequence; Resurrection cuts 
   assert.ok(director.soloView(sup,contactAt+20,3000).xslash>.9,'X-slash on the blow');
   const plain=director.soloView({...sup,goldChange:false,superMiracle:false,key:'p'},t.actionLead+t.fireStart+100,3000);
   assert.equal(plain.fireKind,'fire');assert.equal(plain.star,0);
-  const rev={attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'T',damage:60,key:'rv',mode:'SOLO',resurrected:true,combo:false};
+  const rev={rebuild:false,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'T',damage:60,key:'rv',mode:'SOLO',resurrected:true,combo:false};
   const normal=director.duration({...rev,resurrected:false,key:'nr'},3000),r=director.duration(rev,3000);
   assert.equal(normal.reviveAt,null);assert.equal(normal.poseAt,null);
   // arcade 388.6-393.8 s: after the landing, the attacker roars at the lens with

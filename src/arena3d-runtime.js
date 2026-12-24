@@ -2807,7 +2807,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(clip){
         attacker.native(key,.25);
         if(attacker.current&&attacker.currentKey===key){attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;
-          attacker.current.timeScale=clip.duration/(timing.showcase/1000+(own?.15:key==='roar'?.1:.35));}
+          attacker.current.timeScale=clip.duration/(timing.showcase/1000+(own?.15:key==='roar'?.1:.35));
+          // ── bear rebuild ── a take may open partway in, at its own rate (Batting Bear's rear-up)
+          if(own&&timing.premium?.showcaseFrom!=null){attacker.current.time=timing.premium.showcaseFrom/1000;attacker.current.timeScale=timing.premium.showcaseRate||1;}}
         if(!window.NoahsForestfall?.getStatus?.().playing)window.NoahsAudio?.cue(attacker.id==='moose'?'mooseBellow':'bearHowl');
       }
     }
@@ -2827,7 +2829,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       // (the paid Bear plays its own take from its own start: PREMIUM_FILMS; the
       // leap opens on its spring, jumpStart)
       const pm=timing?.premium,pk=pm?(timing.leap?'jumpStart':pm.clip):null;
-      if(pm&&attacker?.asset?.clips?.[pk]){
+      // ── bear rebuild ── (a script film's beats play their own clips)
+      if(timing?.script){}
+      else if(pm&&attacker?.asset?.clips?.[pk]){
         attacker.native(pk,.12);
         if(attacker.current&&attacker.currentKey===pk){attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;
           attacker.current.time=timing.leap?0:(pm.from||0)/1000;attacker.current.timeScale=timing.leap?1:(pm.rate||1);}
@@ -2849,6 +2853,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // One source of truth: the director's contact (measured from the clip
     // when available) drives both the 3D reaction and the DOM cinematic.
     const contact=timing?.contact??core.contactMs(event.attackerId,event.move,length);
+    // ── bear rebuild ── (a script film has no opening blow)
+    if(sequence.attackStarted&&!sequence.contact&&actionTime>=contact&&timing?.script){sequence.contact=true;}
     if(sequence.attackStarted&&!sequence.contact&&actionTime>=contact){
       sequence.contact=true;
       // In an attack film the victim is off screen at contact; it flails
@@ -2892,7 +2898,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         sequence.comboPhase=cph.name;
         if(cph.act==='up')strike(M.up,contactOf(M.up,'up')-cph.hit,1);
         // rear up slowly through the wind-up while the fire burns...
-        else if(cph.act==='windup')strike(M.blow,0,contactOf(M.blow,'blow')*.62/cph.ms);
+        // (bear rebuild: `windFrom` opens the wind-up partway in)
+        else if(cph.act==='windup'){const wf=cph.beat?.windFrom||0;strike(M.blow,contactOf(M.blow,'blow')*wf,contactOf(M.blow,'blow')*(.62-wf)/cph.ms);}
         // ...then the rest of the swing lands on the strike beat
         else if(cph.act==='swing'){
           if(kind==='bear'&&attacker.current&&attacker.currentKey===M.blow)attacker.current.time=contactOf(M.blow,'blow')*.62/1000;
@@ -2902,6 +2909,24 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
         else if(cph.act==='blowHit')strike(M.blow,contactOf(M.blow,'blow')-cph.hit,1);
         else if(cph.act==='pass')strike(M.pass,0,1);
         else if(cph.act==='passHit')strike(M.pass,Math.max(0,contactOf(M.pass,'pass')-cph.hit),1);
+        // ── bear rebuild ── 'hold' = the wind-up's last frame held (Nadare's wait)
+        else if(cph.act==='hold')rate(0);
+        // a script beat names its own clip: the first of [paid, free] this animal has
+        else if(cph.beat?.script){
+          const pick=(cph.beat.clip||[]).find(c=>attacker.asset?.clips?.[c.key]);
+          if(pick){
+            attacker.currentKey=null;attacker.native(pick.key,.08);
+            if(attacker.current){
+              const dur=attacker.asset.clips[pick.key].duration*1000;
+              // `lead` = start so that the clip's own contact lands `lead` ms into the beat
+              const from=pick.lead!=null?Math.max(0,(cinematics.measuredContact?.('bear',pick.key)||dur*.5)-pick.lead*(pick.rate||1)):pick.from||0;
+              if(pick.loop)attacker.current.setLoop(THREE.LoopRepeat,Infinity);
+              else{attacker.current.setLoop(THREE.LoopOnce,1);attacker.current.clampWhenFinished=true;}
+              attacker.current.time=Math.min(from,dur-1)/1000;attacker.current.timeScale=pick.rate??1;attacker.current.paused=false;
+            }
+          }
+        }
+        // ── end bear rebuild ──
         else rate(1);
         if((cph.name==='sky'||cph.name==='toss'||cph.name==='rise')&&!reduced())window.NoahsAudio?.cue('cinemaRush');
       }
@@ -2909,7 +2934,9 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(cph.hit!=null&&cph.local>=cph.hit&&!sequence[key]){
         sequence[key]=true;
         if(!reduced())window.NoahsAudio?.cue('impact');
-        defender?.hitReact?.(cph.name==='hit2'?'T':'P',cph.react==='recoil'?.9:1.2);
+        if(!cph.beat?.script)defender?.hitReact?.(cph.name==='hit2'?'T':'P',cph.react==='recoil'?.9:1.2);
+        // ── bear rebuild ── (script beats: a dirt plume at the attacker's or the victim's feet)
+        if(cph.beat?.dust){sequence.thumpAt=sequence.elapsed;sequence.thumpX=cph.beat.dust==='attacker'?attacker.baseX:(defender?.pivot?.position?.x??0);sequence.noDirt=false;}
         if(cph.react==='recoil'&&defender?.asset?.clips?.recoil&&!sequence.tumbled){
           defender.native('recoil',0);if(defender.current)defender.current.time=0;
         }else if(cph.react==='tumble'&&(defender?.asset?.clips?.splay||defender?.asset?.clips?.tumble)&&!sequence.tumbled){
@@ -3307,7 +3334,11 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
       if(c.aAt==='under'&&defender&&view.launch)ax=defender.baseX+(view.launch.drift||0)-direction*.15;
       attacker.pivot.position.set(ax,(c.aY||0)*sc,0);
       attacker.orientation.rotation.z=0;
-    }
+      // ── bear rebuild ── script films place the attacker themselves
+      if(c.kind==='script'){attacker.pivot.position.set(attacker.baseX+direction*(c.aX||0),(c.aY||0)*sc,c.aZ||0);
+        attacker.pivot.rotation.set(0,-direction*(c.aYaw||0),0);sequence.scriptPlaced=true;}
+    }else if(sequence?.scriptPlaced&&attacker&&!view?.crash){sequence.scriptPlaced=false;attacker.pivot.rotation.set(0,0,0);}
+    paintScriptRock(view); // (bear rebuild)
     // ── authored contact targets ── combo blows: the spark on the landing spot
     if(view?.combo&&attacker&&defender)ctComboBlow(event,view,timing,attacker,defender,direction);
     // ── end authored contact targets ──
@@ -3571,6 +3602,24 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     sun.position.copy(filmCamera.position).addScaledVector(dir,46).addScaledVector(up,1.4);
     sun.scale.setScalar(13);sun.material.opacity=k;sun.visible=true;
   }
+  // ── bear rebuild ── the boulder of the Bear's Special (cinematics scriptView
+  // `script.rock`: centre, radius, spin): one sculpted rock, world placed
+  let scriptRock=null;
+  function ensureScriptRock(){
+    if(scriptRock||!THREE||!scene)return scriptRock;
+    const AS=window.NoahsArtStage,geo=AS?.rockGeometry?AS.rockGeometry(THREE,977,2):new THREE.IcosahedronGeometry(1,2);
+    scriptRock=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x8d8174,emissive:0x2e2822,roughness:.96,metalness:0,flatShading:true}));
+    scriptRock.castShadow=true;scriptRock.receiveShadow=true;scriptRock.name='ArkScriptRock';scriptRock.visible=false;
+    (layout||scene).add(scriptRock);return scriptRock;
+  }
+  function paintScriptRock(view){
+    const r=view?.script?.rock;
+    if(!r||!r.on){if(scriptRock)scriptRock.visible=false;return;}
+    const m=ensureScriptRock();if(!m)return;
+    m.visible=true;m.position.set(r.x,r.y,r.z||0);m.scale.set(r.r*1.12,r.r*.92,r.r);
+    m.rotation.set(.3+.6*(r.spin||0),.5*(r.spin||0),(r.spin||0));
+  }
+  // ── end bear rebuild ──
   let poundRock=null;
   function paintPound(view,attacker,defender,direction){
     const g=view?.gold,on=g?.ending==='crush'&&g.phase==='pound'&&attacker&&defender;
@@ -4637,7 +4686,10 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     // Where the victim is on screen (0–1), so the damage number pops on it.
     getHitAnchor:()=>{
       if(!sequence||!filmCamera)return null;
-      const d=actors[sequence.event.defender];if(!d)return null;
+      // ── bear rebuild ── (script beats: the lines close on the attacker or the boulder)
+      const sl=lastSoloView?.script?.lines;
+      if(sl==='rock'&&scriptRock?.visible){const v=scriptRock.getWorldPosition(new THREE.Vector3());v.project(filmCamera);return {x:(v.x+1)/2,y:(1-v.y)/2};}
+      const d=actors[sl==='attacker'?sequence.event.attacker:sequence.event.defender];if(!d)return null;
       const c=d.joint?.get('RigSpine2')||d.joint?.get('RigChest');
       const v=c?c.getWorldPosition(new THREE.Vector3()):d.pivot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1,0));
       v.project(filmCamera);return {x:(v.x+1)/2,y:(1-v.y)/2};

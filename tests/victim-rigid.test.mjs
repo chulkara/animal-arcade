@@ -11,7 +11,7 @@ const director=require('../src/combat-cinematics-core.js');
 const ids=['bear','moose','shark'];
 const films=[];
 for(const a of ids)for(const d of ids)if(a!==d)for(const move of ['G','T','P','S']){
-  const e={key:a+d+move,film:true,attacker:0,defender:1,attackerId:a,defenderId:d,move,damage:30,
+  const e={rebuild:false,key:a+d+move,film:true,attacker:0,defender:1,attackerId:a,defenderId:d,move,damage:30,
     hits:[10,20],knockout:false,finished:false,miracleName:null};
   films.push(e,{...e,attacker:1,defender:0},{...e,knockout:true,finished:true},{...e,resurrected:true},
     {...e,through:false},{...e,combo:false},{...e,special:true,goldChange:true});
@@ -47,7 +47,7 @@ test('a thrown victim turns slowly about one axis: bounded rate, no yaw spin',()
 });
 
 test('the flight is seen small against the sky with its speed lines (no Miracle)',()=>{
-  const e={key:'p',film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30,
+  const e={rebuild:false,key:'p',film:true,attacker:0,defender:1,attackerId:'bear',defenderId:'moose',move:'P',damage:30,
     hits:[10],knockout:false,finished:false,miracleName:null};
   const t=director.duration(e,3000),mid=(t.launchAt+t.landAt)/2;
   const v=director.soloView(e,mid,3000),c=director.camera(e,mid,3000),F=director.FLIGHT_CAM;

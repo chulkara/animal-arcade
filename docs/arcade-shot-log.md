@@ -591,3 +591,91 @@ Still different: no ROUND n banner / reel slide-in at a bout's start; FIGHT! is 
 one head-on shot with no sky outro (user decision) and the solo BOUT COMPLETE panel covers the
 winner's legs from 1.3 s; our animals stand taller for their length than the arcade's bear (model
 proportions), so at the same width they are ~45% h against its 28-40%; no always-on fire aura.
+
+## Bear rebuild (2026-12-19 / redone 2026-12-22)
+One arcade bear attack per move, replicated shot for shot (`SOLO.bear.*.film`). Measured on:
+Brown Bear y36Y_Ue2Pr0 from the 30 fps local capture (cuts = frame differences); Giant Panda
+pbzFslAMQBY and Asiatic Black Bear lDg1uRG3rrM from in-page contact sheets (0.25 s / 0.28 s a
+cell). Size = the subject's height as a share of the frame height. Times are the video's.
+The same tables drive the harness: `tools/rig/bearshots.py`.
+
+### G = Nadare Breaker (Brown Bear, 84.53-99.77 s)
+| # | start-end | len | camera | size | attacker | victim | effects |
+|---|---|---|---|---|---|---|---|
+| 1 | 84.53-87.67 | 3.1 | profile, low, slow push | 45% | stands, aura, roars | - | ray burst 85.2-85.5, name, white fade 87.0-87.6 |
+| 2 | 87.67-88.87 | 1.2 | head-on 3/4, low, close | 62% | crouched on all fours, aura flares | - | - |
+| 3 | 88.87-89.07 | 0.2 | same | fills | bounds at the lens | - | dust |
+| 4 | 89.07-89.57 | 0.5 | low, close, from the attacker's side | 85% wide | - | alone, braced | - |
+| 5 | 89.57-90.27 | 0.7 | same shot, easing back | both | comes in from the lens side, rams it across the ground, rears at 90.2 | driven back | dust |
+| 6 | 90.27-90.47 | 0.2 | same, wider | 75% | upright, uppercut | thrown up | light streak, burst, hit number |
+| 7 | 90.47-91.13 | 0.67 | low, looking up | 8% | - | small in the sky, rigid | radial lines, the number rides along |
+| 8 | 91.13-92.63 | 1.5 | low 3/4 front, close, slow push | 110% (knees up) | upright, arm cocked, gathers | - | fire void |
+| 9 | 92.63-94.0 | 1.37 | straight down from high above, falling | 6% to 22% | upright, waiting, looking up | (its own view) | bare ground |
+| 10 | 94.0-94.53 | 0.53 | low, close, attacker at the frame edge | 130% | upright, looks up | - | - |
+| 11 | 94.53-94.97 | 0.43 | same | - | punches | drops in from the top, hit at 94.6 | white burst, number |
+| 12 | 94.97-97.7 | 2.73 | wide, low, on a rock outcrop (30% wide) | - | - | streaks in at 95.1-95.25 | speed lines, number 95.5, flash 95.57, rocks slump, smoke |
+| 13 | 97.7-99.77 | 2.07 | over the attacker's shoulder, close | 38% wide | head and back at the frame edge | - | smoke centre, HUD back |
+
+### P = Batting Bear (Brown Bear, 186.9-196.37 s)
+| # | start-end | len | camera | size | attacker | victim | effects |
+|---|---|---|---|---|---|---|---|
+| 1 | 186.9-190.0 | 3.1 | profile, low | 45% | stands, roars | - | rays 187.5-187.8, name, white fade 189.0-189.9 |
+| 2 | 190.0-191.83 | 1.83 | head-on, low | 55% to 85% | rises off all fours by 190.6, cocks the right arm out by 191.5 | - | aura |
+| - | 191.83-191.93 | 0.1 | white | | | | |
+| 3 | 191.97-192.27 | 0.3 | same shot | 85% | arm cocked high | - | - |
+| - | 192.3-192.5 | 0.2 | white, then grey fading up into the fire | | | | |
+| 4 | 192.5-193.13 | 0.63 | medium close, waist up | 160% | the arm comes round toward the lens | - | fire void, 4-point glint on the paw 192.8-193.0 |
+| 5 | 193.13-193.33 | 0.2 | same, dolly into the face | fills | face, then fur | - | - |
+| - | 193.37-193.47 | 0.1 | one black frame, one red-white frame | | | | |
+| 6 | 193.47-196.37 | 2.9 | ONE fixed wide from the side, low | 14% | - | drops in from the top left (193.6), lands right of centre (194.0), lies | arena washed red until 194.1, day by 194.3, total at the landing spot 194.3-195.0, HUD back |
+
+### T = the leap (Giant Panda, 16.5-29.5 s)
+| # | start-end | len | camera | size | attacker | victim | effects |
+|---|---|---|---|---|---|---|---|
+| 1 | 16.5-19.4 | 2.9 | profile, low | 50% | stands | - | rays, name, white |
+| 2 | 19.5-20.4 | 1.0 | head-on 3/4, low, close | 78% | on all fours, coils lower | - | - |
+| 3 | 20.4-20.9 | 0.4 | same | out of frame by 20.6 | springs straight up | - | dust column |
+| 4 | 20.9-21.6 | 0.65 | from the ground, looking up | 35% to 8% | rising, small | cut-in portrait | blue sky |
+| 5 | 21.7-22.6 | 0.9 | from the ground, looking up | 10% to full | falls AT the lens | cut-ins | radial lines from 22.25 |
+| 6 | 22.7-23.3 | 0.6 | straight down from high above | 5% | - | tiny on the ground, looking up | radial lines |
+| 7 | 23.4-23.7 | 0.25 | above and in front, close | fills | - | close | lines, white |
+| 8 | 23.75-26.0 | 2.25 | wide | - | - | - | white-out, fireball 60% of the frame, total 23.75-24.6 |
+| 9 | 26.1-29.5 | 3.3 | medium, the attacker in front of the smoke | 50% | walks in, ends centre-right, faces the lens | - | smoke, HUD back 27.75 |
+
+### S = the boulder drop (Asiatic Black Bear, 128.4-146 s)
+| # | start-end | len | camera | size | attacker | victim | effects |
+|---|---|---|---|---|---|---|---|
+| 1 | 128.4-131.3 | 2.9 | profile, low | 50% | stands | - | rays, name, white |
+| 2 | 131.48-133.0 | 1.5 | extreme close-up, low, 3/4 front | head and shoulder fill it | heaving | - | - |
+| 3 | 133.16-134.7 | 1.5 | low, looking up | boulder 60% | upright under the boulder it holds overhead | - | dust |
+| 4 | 134.84-135.7 | 0.85 | wide, side | boulder 45% | hurls it, drops to all fours | - | sparks |
+| 5 | 135.96-137.4 | 1.4 | medium, 3/4 | 85% | upright, watching it go | cut-in | - |
+| 6 | 137.64-137.92 | 0.3 | from under it | fills | - | - | the boulder comes down at the lens |
+| 7 | 138.2-138.8 | 0.6 | wide | boulder 25% | - | under it | dust, small numbers |
+| 8 | 139.04-139.7 | 0.7 | low, far | 8% | - | small against the sun, rigid | dark sky, radial lines |
+| 9 | 139.88-140.72 | 0.6+ | close on the boulder | 75% | - | comes down on it | it cracks, explosion, total 140.44 |
+| 10 | 141.0-142.4 | 1.5 | wide | - | - | - | fireball, rubble |
+| 11 | 142.68-145.5 | 2.8 | medium, the attacker in front of the blast | 40% | walks in from the left, ends centre | - | HUD back 143.5 |
+
+### As built (free Bear, rendered 2026-12-23) and what still differs
+Sheets (our frame per arcade shot, the arcade shot described in words): `docs/sheets/bear-G.jpg`,
+`bear-T.jpg`, `bear-P.jpg`, `bear-S.jpg`; made with `tools/rig/film.py` (SBS=1) + `tools/rig/sbs.py`.
+Shot counts and order match the four tables; our lengths are within 15% of the arcade's, except:
+G head-on 1.59 vs 1.20 s, G uppercut 0.25 vs 0.20 s, T spring 0.40 vs 0.50 s, T victim close
+0.25 vs 0.30 s, S crack + blast 0.60 vs 0.84 s.
+- All four: the title shot is our existing title (same camera, our lettering). Stand / watch shots
+  are static: the arcade attacker walks into them. No cut-in portraits of the victim or attacker.
+  Totals are our damage x50, so the numbers are bigger than the arcade's. Our fireball is the
+  existing soft orange sprite blast, not the arcade's sharp-edged one.
+- G (Nadare Breaker): the fire-void wait and the over-the-shoulder watch are mirrored when the
+  Bear is player one (it stands on the left). The falling view is straight down on the ground with
+  the victim small; the arcade shows the bear as the growing dot. The free Bear's knock-up is its
+  Claw Swipe and the punch its High Paw Strike.
+- P (Batting Bear): no black frame between the lens hit and the red arena (white flash only). The
+  free clip rears late, so the head-on shot shows the rise in its last third.
+- T (panda leap): the free Bear has no jump clips; it holds its Brace for the coil and the Bull
+  Rush pounce pose in the air.
+- S (boulder drop): the free Bear lifts with its hind-leg idle and throws with High Paw Strike;
+  the boulder is a flat-shaded rock, not textured; the close-up is from slightly lower.
+- Paid Bear: the take mapping (`PREMIUM_FILMS.bear`, script beats' first clip) was rebuilt from
+  notes without the paid files. UNVERIFIED on the rig.

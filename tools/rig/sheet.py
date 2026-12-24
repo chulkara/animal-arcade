@@ -1,12 +1,13 @@
-"""Contact sheet of a flow.py recording: sheet.py DIR OUT.jpg FROM_S TO_S [STEP] (labels = game seconds; C=cols)"""
-import sys,glob,os
+"""Contact sheet of one render. usage: sheet.py tag out.jpg [cols] [cell width]"""
+import sys,glob,json,os
 from PIL import Image,ImageDraw
-d,out=sys.argv[1],sys.argv[2];a=float(sys.argv[3]);b=float(sys.argv[4]);step=int(sys.argv[5]) if len(sys.argv)>5 else 1
-C=int(os.environ.get('C','6'));W,H=320,180
-sel=[(int(os.path.basename(f)[:5])/12,f) for f in sorted(glob.glob(d+'/[0-9]*.jpg'))]
-sel=[x for x in sel if a<=x[0]<=b][::step];R=(len(sel)+C-1)//C
-S=Image.new('RGB',(W*C,H*max(R,1)))
-for i,(t,f) in enumerate(sel):
-    im=Image.open(f).resize((W,H));g=ImageDraw.Draw(im);g.rectangle([0,0,58,13],fill=(0,0,0));g.text((2,1),f'{t:.2f}',fill=(0,255,255))
-    S.paste(im,((i%C)*W,(i//C)*H))
-S.save(out,quality=80);print(out,len(sel))
+OUT=os.environ.get('OUT','/home/claude/rigout')
+tag=sys.argv[1];out=sys.argv[2];cols=int(sys.argv[3]) if len(sys.argv)>3 else 8;cw=int(sys.argv[4]) if len(sys.argv)>4 else 240
+fs=sorted(glob.glob(f'{OUT}/{tag}_*.png'))
+sh={int(a):c for a,b,c in json.load(open(f'{OUT}/{tag}.shots.json'))} if os.path.exists(f'{OUT}/{tag}.shots.json') else {}
+T=json.load(open(f'{OUT}/{tag}.json'))['timing'];ch=int(cw*.625)
+S=Image.new('RGB',(cols*cw,((len(fs)+cols-1)//cols)*(ch+12)));D=ImageDraw.Draw(S)
+for i,f in enumerate(fs):
+    ms=int(f.split('_')[-1][:-4]);im=Image.open(f).convert('RGB').resize((cw,ch));x=(i%cols)*cw;y=(i//cols)*(ch+12)
+    S.paste(im,(x,y+12));D.text((x+2,y),'%.2f %s'%((ms-T['titleEnd'])/1000,sh.get(ms,'')),fill='yellow')
+S.save(out,quality=85);print(len(fs),S.size)

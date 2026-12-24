@@ -1483,3 +1483,36 @@ and its bout-1 knockout (92-113.6 s). Code in blocks marked `// ── round flo
   victory cuts and blue-sky outro (user decision keeps ours), a slide-in for the reels, the
   always-on fire aura (ours is the streak/trait aura), animal spacing on the marks (±2.02 kept:
   the films measure from it; the closer lens does the spreading).
+
+## Bear rebuild (2026-12-19, redone 2026-12-22; user: "LOOKS NOTHING LIKE THE ORIGINAL ... SHOULD BE NEAR IDENTICAL")
+Each Bear film replicates ONE arcade bear attack shot for shot (shot lists and what still
+differs: docs/arcade-shot-log.md "Bear rebuild"; `SOLO.bear.*.film`, camera() and the runtime
+key the Bear framings on `timing.film`; code in `// ── bear rebuild ──` blocks).
+- G `nadare` = Brown Bear Nadare Breaker (y36Y 84.5-99.8): head-on on all fours (ONE camera,
+  `coil` 600, no flash cut, `lunge` 240) → victim alone 500 → ram (`pressure` 700) → `NADARE_BEATS`
+  (`combo.beats` overrides a kind's beats): up 250 / sky 670 / gather 1500 / NEW `fall` 1370
+  (the falling victim's view straight down at the Bear, act 'hold') / smash 960 → rocks
+  (`crashMs` fly 280, boom 2450, watch 2070; own crash zoom and `NADARE_WATCH`).
+- P `batting` = Brown Bear Batting Bear (186.9-196.4): head-on rise 1.83 s (free: `coil` 520 +
+  STAGING.P wind-up ×.42; paid: showcase = roarStand `showcaseFrom` 500 at `showcaseRate` .7) →
+  white → same shot (`rearMs` 470) → white → fire void → face into the lens → NO contact two-shot
+  (`launchDelay` 70, shot stays 'lunge', flash) → ONE fixed side-on wide (camera 'launch' for
+  batting): red arena, the victim drops in from the top, lands right of centre, total only.
+- T `leap` = Giant Panda leap (pbzFslAMQBY 16.5-29.5) and S `boulder` = Asiatic Black Bear
+  boulder drop (lDg1uRG3rrM 128.4-146): SCRIPT films (`sp.script` = beats; `timing.script`,
+  comboKind 'script'): no opening strike, no contact, no hit-stop, neutral `blocking`.
+  `scriptView` stages each beat (attacker place `combo.aX/aY/aYaw`, `script.rock`, `script.lines`),
+  `scriptCamera` frames it; a beat's `clip` = [paid take, free clip] ({key, from|lead, rate, loop});
+  `hit` + `chips:false` = not a blow on the victim; `dust`. Both end in the explosion where the
+  victim stood (`SCRIPT_AT`, `boomMs`) and the attacker big in front of the smoke. Runtime:
+  script clip picker, placement, `paintScriptRock` (`ArkScriptRock`), hit anchor for the lines.
+- `event.rebuild===false` plays the Bear's pre-rebuild rows (`SOLO_LEGACY`): the fixture the
+  shared-grammar tests (launcher+quake, showcase+POV+boom, rush+pose) run on. The paid leap
+  (`LEAP_MS`, shots leapCoil/leapUp/leapDive) is no longer used by any film.
+- The paid Bear's takes (PREMIUM_FILMS G/P, the first clip of each script beat) were set on the
+  paid rig on 2026-12-19 but NOT re-verified after the redo (the pack was not in the workspace).
+- Harness (in the repo): `tools/rig/serve.sh` (:4174), `tools/rig/film.py tag MOVE [W]` (classic
+  flow, virtual clock, three.js from a local npm copy when the CDN is blocked: `npm pack
+  three@0.180.0` → /home/claude/three-local; `STEP`/`FROM`/`TO`, `T=ms,..`, `SBS=1`, `NOPREM=1`),
+  `sheet.py`, `bearshots.py` (arcade shot tables), `sbs.py` (our frame per arcade shot, labelled).
+  Sheets: docs/sheets/bear-*.jpg. Tests: tests/bear-rebuild.test.mjs.

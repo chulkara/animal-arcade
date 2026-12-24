@@ -15,7 +15,9 @@ const quakeFilms=[['bear','moose','T'],['moose','bear','G']];
 const premiumKeys=[...Object.keys(c.PREMIUM_CLIP_MS.bear),'jumpStart'];
 
 function checkDread(attackerId,defenderId,move,label){
-  const ev={attacker:0,attackerId,defenderId,move,solo:true,film:true,damage:30,key:'qd'};
+  // (rebuild:false: the Bear's Technique was the quake film before the rebuild; that row stays as
+  // the quake grammar's fixture)
+  const ev={rebuild:false,attacker:0,attackerId,defenderId,move,solo:true,film:true,damage:30,key:'qd'};
   const T=c.duration(ev);
   assert.equal(T.ending,'quake',label);
   assert.ok(T.dreadAt>T.launchAt&&T.landAt>T.dreadAt,label);
@@ -44,11 +46,11 @@ test('quake dread: the victim stands level in its brace (free rigs)',()=>{
   for(const [a,d,m] of quakeFilms)checkDread(a,d,m,`free ${a} ${m}`);
 });
 
-test('quake dread: the victim stands level in its brace (paid Bear Technique)',()=>{
+test('quake dread: the victim stands level in its brace (with the paid Bear loaded: the fixture ignores its takes)',()=>{
   assert.equal(c.setPremium('bear',premiumKeys),true);
   try{
-    const ev={attacker:0,attackerId:'bear',defenderId:'moose',move:'T',solo:true,film:true,damage:30,key:'qd'};
-    assert.ok(c.duration(ev).premium,'premium film');
+    const ev={rebuild:false,attacker:0,attackerId:'bear',defenderId:'moose',move:'T',solo:true,film:true,damage:30,key:'qd'};
+    assert.equal(c.duration(ev).premium,undefined,'the fixture row never takes the paid takes');
     checkDread('bear','moose','T','paid bear T');
   }finally{c.setPremium('bear',null);}
 });
