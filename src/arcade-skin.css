@@ -805,3 +805,17 @@
 .game.painted-enabled .ark-reference-layout:has(.fight-callout-fight) .fight-deck[data-phase="ATTACK"] :is(.fight-countdown,.combat-reel-label){animation:ark-after-fight .25s .95s both}
 .game.reduce-motion .ark-reference-layout:has(.fight-callout-fight) .fight-deck :is(.fight-countdown,.combat-reel-label){animation:none}
 @media (prefers-reduced-motion:reduce){.game.painted-enabled .ark-reference-layout:has(.fight-callout-fight) .fight-deck :is(.fight-countdown,.combat-reel-label){animation:none}}
+
+/* ── round flow: a bout opens on the big ROUND n banner (arcade Brown Bear 10.6-11.3 s), then
+   the reels come up from the bottom and FIGHT! lands (11.8-12.9 s) ── */
+@keyframes ark-round-banner{0%{opacity:0;transform:scale(1.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
+@keyframes ark-deck-up{from{translate:0 130%}to{translate:0 0}}
+.game.painted-enabled .ark-reference-layout .fight-callout.ark-round-banner{animation:ark-round-banner .9s .1s both!important;top:36%!important}
+.game.painted-enabled .ark-reference-layout .fight-callout.ark-round-banner b{font-size:clamp(70px,9.5vw,150px)!important;color:#fff!important;white-space:nowrap}
+.game.painted-enabled .ark-reference-layout .fight-callout-fight.is-bout-start{animation-delay:1.2s!important}
+.game.game.game.painted-enabled .ark-reference-layout.ark-reference-layout:has(.is-bout-start) .fight-deck.fight-deck[data-phase="ATTACK"]{animation:ark-deck-up .28s 1s cubic-bezier(.2,.9,.3,1) both!important}
+.game.painted-enabled .ark-reference-layout:has(.is-bout-start) .fight-deck[data-phase="ATTACK"] :is(.fight-countdown,.combat-reel-label){animation:ark-after-fight .25s 2.15s both}
+.game.reduce-motion .ark-round-banner{display:none!important}
+.game.reduce-motion .ark-reference-layout:has(.is-bout-start) .fight-deck,.game.reduce-motion .ark-reference-layout:has(.is-bout-start) .fight-deck :is(.fight-countdown,.combat-reel-label){animation:none!important}
+@media (prefers-reduced-motion:reduce){.game.painted-enabled .ark-round-banner{display:none!important}
+  .game.painted-enabled .ark-reference-layout:has(.is-bout-start) .fight-deck,.game.painted-enabled .ark-reference-layout:has(.is-bout-start) .fight-deck :is(.fight-countdown,.combat-reel-label){animation:none!important}}

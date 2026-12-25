@@ -34,12 +34,12 @@ test('strips: 8 fixed slots per reel, stepped in order and wrapping around',()=>
   assert.equal(locked.locks[0],combat.NUMBER_STRIP[6]);
 });
 
-test('cadence: 155 ms, 115 ms on a tiebreak reroll, 95 ms jammed, per player',()=>{
-  assert.equal(flow.STEP_MS,155);
-  assert.equal(flow.stepFor('TYPE_SPIN',{jammed:true}),155,'only number reels are jammed');
-  assert.equal(flow.stepFor('NUMBER_SPIN'),155);
-  assert.equal(flow.stepFor('NUMBER_SPIN',{tie:true}),115);
-  assert.equal(flow.stepFor('NUMBER_SPIN',{tie:true,jammed:true}),95);
+test('cadence (arcade): 67 ms, 50 ms on a tiebreak reroll, 42 ms jammed, per player',()=>{
+  assert.equal(flow.STEP_MS,67);
+  assert.equal(flow.stepFor('TYPE_SPIN',{jammed:true}),67,'only number reels are jammed');
+  assert.equal(flow.stepFor('NUMBER_SPIN'),67);
+  assert.equal(flow.stepFor('NUMBER_SPIN',{tie:true}),50);
+  assert.equal(flow.stepFor('NUMBER_SPIN',{tie:true,jammed:true}),42);
   const f=flow.start({mode:'DUEL',phase:'NUMBER_SPIN',stepMs:[155,95]});
   const t={...f,elapsed:95*4};
   assert.equal(flow.reelIndex(t,0,8),2);

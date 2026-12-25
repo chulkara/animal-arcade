@@ -3483,7 +3483,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     if(wideKey){
       // (also the over-the-shoulder watch after a far crash: the attacker's
       // back was a black slab across a third of the frame)
-      const on=!wants||wants.shot==='clash'||wants.shot==='tieclash'||wants.shot==='returnWide'||wants.shot==='clashIntro'||wants.shot==='watch'||wants.beat==='SPIN';
+      const on=!wants||wants.shot==='clash'||wants.shot==='tieclash'||wants.shot==='returnWide'||wants.shot==='clashIntro'||wants.shot==='watch'||wants.shot==='soloRise'||wants.shot==='soloRear'||wants.shot==='showcase'||wants.beat==='SPIN'; // (head-on shots: the front was in its own shadow)
       const lvl=on?(Number.isFinite(window.__arkWideKey)?window.__arkWideKey:WIDE_KEY):0;
       wideKey.intensity+=(lvl-wideKey.intensity)*(on?Math.min(1,dt*8):1);
       // it shines from the lens: along the view, a little above it

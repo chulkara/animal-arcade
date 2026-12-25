@@ -1557,3 +1557,16 @@ Don Bison pyfDUI6MCqE and African Elephant ERS-rOofV3E (same uploader).
   builds /home/claude/sheets/moose-<MOVE>.jpg (arcade cell above ours when
   /home/claude/sheets/ref/<MOVE>.jpg exists, never committed) and docs/sheets/moose-<MOVE>.jpg
   (our frames + the arcade shot in words). Tests: tests/moose-films.test.mjs.
+
+## Identical pass (2026-12-25; user: "make it identical", which settles the reel-speed question)
+- Reels at the arcade's cadence: `STEP_MS` 67 (was 155), tiebreak 50, jammed 42 (match-state-machine).
+  Stopping on a chosen face is now close to luck, as in the arcade. Balance was tuned at 155:
+  re-run `scripts/pace-sim.cjs` before changing rules around it.
+- A bout opens on a big ROUND n banner (n = the bout; FINAL ROUND on the decider), then the reels
+  come up from the bottom and FIGHT! lands: `ROUND_LEAD_MS` 1200 (a flow lead on round 1's attack
+  spin: nothing can be locked in it), `.ark-round-banner`, `.is-bout-start` (arcade-skin.css, end).
+  The HUD centre reads ROUND <bout> (the arcade's "round" is our bout); the BOUT tag is gone.
+- Bear move names: T SKY POUNCE (the leap), S BOULDER CRASH (the boulder drop). Provisional: the
+  user may rename them.
+- Batting Bear head-on rise: camera back (9.4 H) so the standing head is in frame; the lens light
+  (`wideKey`) is also on in soloRise / soloRear / showcase (the front was in shadow).

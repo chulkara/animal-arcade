@@ -19,9 +19,9 @@
 'use strict';
 const LIMIT_MS=5000;      // flame countdown (reference: 5)
 // Reel cadence (2026-11-28): slow enough to learn a strip and time a stop.
-const STEP_MS=155;        // normal spin
-const TIE_STEP_MS=115;    // tiebreak reroll
-const JAM_STEP_MS=95;     // under SLOT JAMMER
+const STEP_MS=67;         // normal spin: the arcade's cadence, ~15 symbols a second (user 2026-12-25: identical)
+const TIE_STEP_MS=50;     // tiebreak reroll
+const JAM_STEP_MS=42;     // under SLOT JAMMER
 const STAKES_MS=700;      // both picked attacks shown before the numbers spin
 const TIE_LEAD_MS=1300;   // a tie: the plates bump and fly back out (CLASH_MS.tie), then the reroll spins
 const PHASES=Object.freeze(['TYPE_SPIN','NUMBER_SPIN','REVEAL']);
@@ -110,6 +110,7 @@ function commits(state){
   if(!state.ready)return [];
   return humans(state).map(p=>Object.freeze({player:p,value:state.locks[p]}));
 }
-return Object.freeze({LIMIT_MS,STEP_MS,TIE_STEP_MS,JAM_STEP_MS,STAKES_MS,TIE_LEAD_MS,PHASES,KEYS,playerForKey,start,stepFor,inStakes,
+const ROUND_LEAD_MS=1200;  // the ROUND n banner at a bout's start, before the reels go live
+return Object.freeze({LIMIT_MS,ROUND_LEAD_MS,STEP_MS,TIE_STEP_MS,JAM_STEP_MS,STAKES_MS,TIE_LEAD_MS,PHASES,KEYS,playerForKey,start,stepFor,inStakes,
   lock,tick,view,reelIndex,secondsLeft,commits,stripOf});
 });

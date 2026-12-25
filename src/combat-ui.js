@@ -122,7 +122,9 @@
     const stepMs=[0,1].map(p=>flowApi.stepFor?flowApi.stepFor(phase,{tie:s.tieCharge>0,jammed:info[p].jammed}):flowApi.STEP_MS);
     // the stakes beat: both picked attacks shown before the first number spin
     // a tie: the plates bump and fly back out before the reroll
-    const lead=phase!=='NUMBER_SPIN'?0:s.tieCharge===0?(flowApi.STAKES_MS||0):
+    // ── round flow ── a bout opens on the big ROUND n banner; the reels come up and go
+    // live after it (arcade Brown Bear 10.6-12.0 s). Display + a hold: rules unchanged.
+    const lead=phase!=='NUMBER_SPIN'?(s.round===1&&s.tieCharge===0&&!reducedMotion()?(flowApi.ROUND_LEAD_MS||0):0):s.tieCharge===0?(flowApi.STAKES_MS||0):
       (reducedMotion()?300:(flowApi.TIE_LEAD_MS||0));
     flow=flowApi.start({mode:s.mode,phase,seed:s.round*3+s.tieCharge,stepMs,lead});
     return flow;
@@ -579,8 +581,7 @@
       ${hud(s,0)}
       <div class="ark-arena-hud-center" aria-label="Bout ${s.session.bout}, exchange ${s.round}">
         <span>NOAH'S ARKADE</span>
-        <b>${finalBout(s)?'FINAL ROUND':'ROUND\u00a0'+s.round}</b>
-        ${finalBout(s)?'':`<small>BOUT ${s.session.bout}</small>`}
+        <b>${finalBout(s)?'FINAL ROUND':'ROUND\u00a0'+s.session.bout}</b>
       </div>
       ${hud(s,1)}
     </header>`;
@@ -754,7 +755,8 @@
     if(s.phase==='ATTACK'&&s.selected.every(x=>x.technique===null)){
       // FIGHT! opens every round, as in the arcade (Brown Bear 147 s, 198.6 s);
       // the bout tag only on the first
-      out.push(`<div class="fight-callout fight-callout-fight" aria-hidden="true">${s.round===1?`<small>BOUT ${s.session.bout}</small>`:''}<b>FIGHT!</b></div>`);
+      if(s.round===1)out.push(`<div class="fight-callout ark-round-banner" aria-hidden="true"><b>${typeof finalBout==='function'&&finalBout(s)?'FINAL ROUND':`ROUND ${s.session.bout}`}</b></div>`);
+      out.push(`<div class="fight-callout fight-callout-fight${s.round===1?' is-bout-start':''}" aria-hidden="true"><b>FIGHT!</b></div>`);
     }
     // a doubled number shows its own ×2 before the plates meet
     const face=(ev,k)=>{const v=token(ev.powers?.[k]??s.selected[k].power);

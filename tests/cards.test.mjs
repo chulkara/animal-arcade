@@ -101,7 +101,7 @@ test('Strong boosts its technique; the special skill + its Strong = ULTIMATE; Mi
   const store=cards.createStore(storage());
   const m=store.getModifiers('p1','bear');
   assert.equal(m.strongTechnique,'P');assert.equal(m.strongBonus,8);
-  assert.equal(m.special,'P');assert.equal(m.ultimateName,'RAGING REAR');assert.equal(m.animalType,'HEAVY');
+  assert.equal(m.special,'P');assert.equal(m.ultimateName,'BOULDER CRASH');assert.equal(m.animalType,'HEAVY');
   assert.equal(m.miracleBonus,10);assert.equal(m.miracleMatch,true,'Falling Star is HEAVY like the Bear');
   const swing=(modifier,tech,power)=>{
     const battle=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[modifier,{}]});
@@ -114,7 +114,7 @@ test('Strong boosts its technique; the special skill + its Strong = ULTIMATE; Mi
   assert.equal(base.damage,dmg(P,3,50,10));assert.equal(base.ultimate,false);
   // the Bear's Power is its special skill and Fang Standard is a Power card: ULTIMATE
   const ult=swing(m,'P',50);
-  assert.equal(ult.ultimate,true);assert.equal(ult.ultimateName,'RAGING REAR');
+  assert.equal(ult.ultimate,true);assert.equal(ult.ultimateName,'BOULDER CRASH');
   assert.equal(ult.damage,dmg(P+8,5,50,10,combat.ULTIMATE_MULT));
   assert.equal(ult.miracleBonus,0);assert.equal(ult.miracle,false);
   // ✦ is the power reel's top mark: a Gold Change, not the Miracle

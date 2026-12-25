@@ -74,7 +74,7 @@ test('runtime + UI wiring of the round flow (source checks: no rigs in CI)',()=>
   assert.doesNotMatch(rt,/y:2\.3,z:12\.4/);
   // the lens-side key is on in the wide / spin / watch shots only
   assert.match(rt,/wideKey=new THREE\.DirectionalLight/);
-  assert.match(rt,/wants\.shot==='returnWide'\|\|wants\.shot==='clashIntro'\|\|wants\.shot==='watch'\|\|wants\.beat==='SPIN'/);
+  assert.match(rt,/wants\.shot==='returnWide'\|\|wants\.shot==='clashIntro'\|\|wants\.shot==='watch'[^;]*wants\.beat==='SPIN'/);
   // one close-up each, then the wide; the UI holds a quick lock until both have played
   assert.match(rt,/if\(!hold&&t>=2\*SPIN\)return null;/);
   assert.match(rt,/spinLeft:\(\)=>/);

@@ -20,7 +20,7 @@
   const CARDS=Object.freeze([
     {id:'animal:bear',type:'animal',name:'BROWN BEAR',tag:'FOREST GUARDIAN',symbol:'熊',
       animalId:'bear',affinity:'forest',art:'./assets/bear-placeholder.svg',portrait:'./assets/portraits/bear.webp',stats:{G:4,T:3,P:5},
-      animalType:'HEAVY',special:'P',ultimate:'RAGING REAR',
+      animalType:'HEAVY',special:'P',ultimate:'BOULDER CRASH',
       description:'A mighty guardian of the old forest.'},
     {id:'animal:moose',type:'animal',name:'MOUNTAIN MOOSE',tag:'HIGHLAND TITAN',symbol:'鹿',
       animalId:'moose',affinity:'highland',art:'./assets/moose-placeholder.svg',portrait:'./assets/portraits/moose.webp',stats:{G:5,T:3,P:4},

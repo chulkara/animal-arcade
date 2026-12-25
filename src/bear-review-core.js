@@ -8,7 +8,7 @@
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
  const MOVES=Object.freeze(['G','T','P']);
- const LABELS=Object.freeze({G:'GUTS · FERAL CHARGE',T:'TECHNIQUE · LOW SWIPE',P:'POWER · HIGH PAW STRIKE + VICTORY',S:'SPECIAL · SIGNATURE'});
+ const LABELS=Object.freeze({G:'GUTS · FERAL CHARGE',T:'TECHNIQUE · SKY POUNCE',P:'POWER · HIGH PAW STRIKE + VICTORY',S:'SPECIAL · SIGNATURE'});
  function events(state){
    const animals=state?.animals;
    if(!Array.isArray(animals)||animals.length!==2)throw new RangeError('Choose a two-animal battle first');

@@ -26,9 +26,9 @@ const POSES=Object.freeze({
 const ATTACKS=Object.freeze({
   bear:Object.freeze({
     G:Object.freeze({name:'FERAL CHARGE',shots:['hunter','wide','impact','recoil'],accent:'earth'}),
-    T:Object.freeze({name:'LOW SWIPE',shots:['ground','hunter','impact','recoil'],accent:'jade'}),
+    T:Object.freeze({name:'SKY POUNCE',shots:['ground','hunter','impact','recoil'],accent:'jade'}),
     P:Object.freeze({name:'HIGH PAW STRIKE',shots:['rising','hunter','impact','recoil'],accent:'ember'}),
-    S:Object.freeze({name:'RAGING REAR',shots:['ground','rising','impact','recoil'],accent:'gold'})
+    S:Object.freeze({name:'BOULDER CRASH',shots:['ground','rising','impact','recoil'],accent:'gold'})
   }),
   moose:Object.freeze({
     G:Object.freeze({name:'ANTLER CHARGE',shots:['hunter','wide','impact','recoil'],accent:'earth'}),
@@ -1974,7 +1974,7 @@ function camera(event,elapsed,nativeMs){
       // fours until it stands ~85% of the frame and cocks its arm
       // (the paid Bear stands ~a quarter taller than the free one)
       const tall=T.premium?1.28:1;
-      x=attackerX+facing*5.3*H*tall;y=.5*H;z=1.6*H*tall;targetX=attackerX+facing*.2*H;targetY=1.3*H*tall;zoom=1.0;
+      x=attackerX+facing*9.4*H*tall;y=.5*H;z=2.5*H*tall;targetX=attackerX+facing*.2*H;targetY=1.62*H*tall;zoom=1.0; // (2026-12-25: back far enough that the standing head is in frame)
     }else if(T.film==='batting'&&(beat.shot==='soloFire'||beat.shot==='lunge')){
       // (192.5-193.3 s) the fire void: waist up it fills the frame
       const tall=T.premium?1.28:1;

@@ -592,7 +592,7 @@ await run('battle-feel-desktop-1440x900',{width:1440,height:900},async page=>{
   // the move summary is not drawn over a filmed hit (the film names the
   // move) but stays in the page as a status for screen readers
   await page.locator('.combat-message').waitFor({state:'attached',timeout:8000});
-  assert.match(await page.locator('.combat-message').textContent(),/FERAL CHARGE|LOW SWIPE|HIGH PAW STRIKE|RAGING REAR|ANTLER CHARGE|CROSS-ANTLER SWEEP|TWO-HOOF STOMP|LEAPING ANTLER DRIVE|MIRACLE/);
+  assert.match(await page.locator('.combat-message').textContent(),/FERAL CHARGE|SKY POUNCE|HIGH PAW STRIKE|BOULDER CRASH|ANTLER CHARGE|CROSS-ANTLER SWEEP|TWO-HOOF STOMP|LEAPING ANTLER DRIVE|MIRACLE/);
   await page.evaluate(()=>window.NoahsCinematics.sync());
   assert.equal(await page.locator('.combat-battlefield .ark-cinema').count(),1,
     'Repeated director sync must not leave ghost move titles');
@@ -664,6 +664,7 @@ await run('reference-arena-layout-desktop',{width:1440,height:900},async page=>{
   assert.equal(await page.locator('#game').getAttribute('data-screen'),'BATTLE_PLAY');
   assert.equal(await page.locator('.ark-arena-hud-player').count(),2);
   assert.equal(await page.locator('.ark-reel-opponent').count(),1);
+  await page.waitForTimeout(1500); // the bout-start ROUND banner: the reels come up after it
   const metrics=await page.evaluate(()=>{
     const rect=x=>{const r=document.querySelector(x).getBoundingClientRect();
       return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
@@ -687,6 +688,7 @@ await run('reference-arena-layout-landscape',{width:844,height:390},async page=>
   await page.locator('[data-animal="bear"]').click();
   await page.locator('[data-prototype-intro]').click();
   await page.locator('[data-prototype-fight]').click();
+  await page.waitForTimeout(1500); // the bout-start ROUND banner: the reels come up after it
   const frame=await page.evaluate(()=>{
     const selectors=['.ark-reference-layout','.combat-controls','.ark-arena-hud'];
     return selectors.map(sel=>{const r=document.querySelector(sel).getBoundingClientRect();
