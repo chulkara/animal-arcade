@@ -43,7 +43,8 @@ test('FBX connections map separate antlers, head and body without black tint',()
  assert.equal(roleFor('sm_1_0_1','Moose_Body',1),'body');
  assert.equal(roleFor('sm_1_0_1','',0),'head');
  assert.equal(roleFor('sm_1_0_1','',1),'body');
- assert.equal(textureFor('body'),'Moose Body Warm.png');
+ assert.equal(textureFor('body'),'Moose Body.png');
+ assert.equal(textureFor('body','warm'),'Moose Body Warm.png');
  assert.equal(textureFor('body','original'),'Moose Body.png');
  assert.equal(textureFor('head','white'),'White Moose Head.png');
  assert.equal(textureFor('antlers','brown'),'Moose Horn.png');

@@ -11,10 +11,10 @@ function storage(){
 }
 
 test('catalog has distinct original cards in all three scanned card classes',()=>{
-  assert.equal(cards.CARDS.length,12);
+  assert.equal(cards.CARDS.length,19);
   assert.deepEqual([...new Set(cards.CARDS.map(c=>c.type))].sort(),['animal','miracle','strong']);
   assert.equal(new Set(cards.CARDS.map(c=>c.id)).size,cards.CARDS.length);
-  assert.equal(cards.CARDS.filter(c=>c.type==='animal').length,2);
+  assert.equal(cards.CARDS.filter(c=>c.type==='animal').length,3);
   for(const c of cards.CARDS){
     assert.equal(cards.BY_ID[c.id],c);
     assert.match(c.description,/.+/);
@@ -24,9 +24,10 @@ test('catalog has distinct original cards in all three scanned card classes',()=
 test('starter collection is playable and independently editable for two players',()=>{
   const db=cards.createStore(storage());
   const s=db.getState();
-  assert.equal(Object.values(s.inventory).filter(n=>n>0).length,6);
+  assert.equal(Object.values(s.inventory).filter(n=>n>0).length,8);
   assert.equal(s.inventory['animal:bear'],1);
   assert.equal(s.inventory['animal:moose'],1);
+  assert.equal(s.inventory['animal:shark'],1,'the shark is a starter card');
   assert.equal(s.inventory['strong:wind'],0);
   assert.equal(db.getDeck('p1').animal,'animal:bear');
   assert.equal(db.getDeck('p2').animal,'animal:moose');
@@ -95,31 +96,51 @@ test('read-only and unavailable browser storage keeps a session inventory',()=>{
   assert.equal(db.getState().wins,1);
 });
 
-test('Strong card applies to its G/T/P feature, Miracle only to special mark',()=>{
+const C=id=>cards.BY_ID[id];
+test('Strong boosts its technique; the special skill + its Strong = ULTIMATE; Miracle = the M face, x1.3 on a MATCH',()=>{
   const store=cards.createStore(storage());
   const m=store.getModifiers('p1','bear');
-  assert.equal(m.strongTechnique,'P');
-  assert.equal(m.strongBonus,8);
-  assert.equal(m.miracleBonus,14,'matching forest affinity +4 is a PROTOTYPE rule');
-  const sameTechnique=(modifier,mark)=>{
-    const battle=combat.createBattle({mode:'DUEL',picks:['bear','moose'],
-      modifiers:[modifier,{}]});
-    battle.stop('P');battle.stop('G');
-    battle.stop(mark? 'MARK':50);battle.stop(10);
+  assert.equal(m.strongTechnique,'P');assert.equal(m.strongBonus,8);
+  assert.equal(m.special,'P');assert.equal(m.ultimateName,'BOULDER CRASH');assert.equal(m.animalType,'HEAVY');
+  assert.equal(m.miracleBonus,10);assert.equal(m.miracleMatch,true,'Falling Star is HEAVY like the Bear');
+  const swing=(modifier,tech,power)=>{
+    const battle=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[modifier,{}]});
+    battle.stop(tech);battle.stop('G');battle.stop(power);battle.stop(10);
     return battle.getState().lastEvent;
   };
-  const base=sameTechnique({},false);
-  const strong=sameTechnique(m,false);
-  assert.equal(strong.damage-base.damage,8);
-  assert.equal(strong.miracleBonus,0);
-  const specialBase=sameTechnique({},true);
-  const special=sameTechnique(m,true);
-  assert.equal(special.damage-specialBase.damage,8+14);
-  assert.equal(special.strongBonus,8);
-  assert.equal(special.miracleBonus,14);
-  const gBattle=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[m,{}]});
-  gBattle.stop('G');gBattle.stop('P');gBattle.stop(50);gBattle.stop(10);
-  assert.equal(gBattle.getState().lastEvent.strongBonus,0);
+  const dmg=(base,lv,w,l,k=1)=>Math.round(base*combat.LEVEL_MULT[lv]*combat.slotPowerMult(w,l)*k);
+  const P=combat.BASE_ATTACK.P;
+  const base=swing({},'P',50);
+  assert.equal(base.damage,dmg(P,3,50,10));assert.equal(base.ultimate,false);
+  // the Bear's Power is its special skill and Fang Standard is a Power card: ULTIMATE
+  const ult=swing(m,'P',50);
+  assert.equal(ult.ultimate,true);assert.equal(ult.ultimateName,'BOULDER CRASH');
+  assert.equal(ult.damage,dmg(P+8,5,50,10,combat.ULTIMATE_MULT));
+  assert.equal(ult.miracleBonus,0);assert.equal(ult.miracle,false);
+  // ✦ is the power reel's top mark: a Gold Change, not the Miracle
+  const gold=swing(m,'P','MARK');
+  assert.equal(gold.goldChange,true);assert.equal(gold.miracle,false);assert.equal(gold.miracleName,null);
+  assert.equal(gold.damage,dmg(P+8,5,60,10,combat.GOLD_MULT*combat.ULTIMATE_MULT));
+  // the Miracle card puts one M face on the attack reel; it hits at level 5, x1.3 on a MATCH
+  const bAtk=combat.createBattle({mode:'DUEL',picks:['bear','moose'],modifiers:[m,{}]});
+  assert.equal(bAtk.reel(0,'ATTACK').filter(v=>v==='M').length,1);
+  assert.equal(bAtk.reel(1,'ATTACK').includes('M'),false,'no Miracle card, no M face');
+  assert.deepEqual(bAtk.reelInfo(0,'ATTACK').marks.filter(Boolean).sort(),['miracle','special','special','special']);
+  const mir=swing(m,'M',50);
+  assert.equal(mir.miracle,true);assert.equal(mir.miracleName,'FALLING STAR');assert.equal(mir.match,true);
+  assert.equal(mir.miracleFresh,true);assert.equal(mir.attackName,'MIRACLE');assert.equal(mir.strongBonus,0);
+  assert.equal(mir.damage,dmg(combat.MIRACLE_BASE+10,5,50,10,combat.MATCH_MULT));
+  const noMatch=swing({...m,miracleMatch:false},'M',50);
+  assert.equal(noMatch.match,false);assert.equal(noMatch.damage,dmg(combat.MIRACLE_BASE+10,5,50,10));
+  // another technique: no Strong bonus, no Ultimate
+  const g=swing(m,'G',50);assert.equal(g.strongBonus,0);assert.equal(g.ultimate,false);
+  // EVEN KEEL (G/T/P evenly) boosts every technique but is no special skill's card
+  const even=cards.modifiersFor(C('animal:bear'),C('strong:balance'),null);
+  const ge=swing(even,'G',50),pe=swing(even,'P',50);
+  assert.equal(ge.strongBonus,4);assert.equal(pe.strongBonus,4);assert.equal(pe.ultimate,false);
+  // MIRACLE AURA adds to the Miracle attack only
+  const aura=cards.modifiersFor(C('animal:bear'),C('strong:aura'),C('miracle:meteor'));
+  assert.equal(swing(aura,'M',50).miracleBonus,20);assert.equal(swing(aura,'P',50).strongBonus,0);
   store.equip('p1','animal:moose');
   assert.equal(store.getModifiers('p1','bear').strongBonus,0,
     'stale loadouts cannot buff a different animal');
@@ -127,12 +148,14 @@ test('Strong card applies to its G/T/P feature, Miracle only to special mark',()
 
 test('combat engine caps arbitrary modifiers to avoid overflow',()=>{
   const battle=combat.createBattle({mode:'DUEL',modifiers:[
-    {strongTechnique:'P',strongBonus:999,miracleBonus:900,strongName:'<unsafe>'},{}
+    {strongTechnique:'P',strongBonus:999,miracleBonus:900,strongName:'<unsafe>',miracleName:'FALLING STAR'},{}
   ]});
-  battle.stop('P');battle.stop('G');battle.stop('MARK');battle.stop(10);
+  battle.stop('M');battle.stop('G');battle.stop('MARK');battle.stop(10);
   const r=battle.getState().lastEvent;
-  assert.equal(r.strongBonus,25);
   assert.equal(r.miracleBonus,40);
+  const b2=combat.createBattle({mode:'DUEL',modifiers:[{strongTechnique:'P',strongBonus:999},{}]});
+  b2.stop('P');b2.stop('G');b2.stop(50);b2.stop(10);
+  assert.equal(b2.getState().lastEvent.strongBonus,25);
   assert.equal(r.strongName,null);
 });
 
@@ -145,7 +168,43 @@ test('collection scripts and routing are present without changing menu original'
   assert.ok(app.includes("MY_CARDS:'CARDS'")&&app.includes("BINDER:'BINDER'"));
   assert.ok(app.includes("window.NoahsCards.render(screen)"));
   assert.ok(p.includes('window.NoahsCards?.equipAnimal('));
-  assert.ok(battle.includes('window.NoahsCards?.grantBattleReward()'));
+  assert.ok(battle.includes('window.NoahsCards?.grantBattleReward('));
   assert.ok(ui.includes('Cloud Binder is planned'));
   assert.ok(readFileSync('src/painted-menu.js','utf8').includes("const ART='./assets/approved-menu.png'"));
+});
+
+test('binder codes, stats and sorts',()=>{
+  const by=id=>cards.BY_ID[id];
+  assert.equal(cards.code(by('animal:bear')),'A01');
+  assert.equal(cards.code(by('strong:fang')),'S01');
+  assert.equal(cards.code(by('miracle:eclipse')),'M06');
+  assert.deepEqual(cards.cardStats(by('animal:bear')),{strength:8000,health:9000});
+  assert.deepEqual(cards.cardStats(by('strong:fang')),{strength:400,health:0});
+  assert.equal(cards.cardStats(by('strong:guard')).health,400);
+  assert.equal(cards.cardStats(by('strong:iron')).health,1350);
+  assert.equal(cards.cardStats(by('miracle:tidal')).health,800);
+  assert.equal(cards.cardStats(by('miracle:dawn')).health,400);
+  // the balance constants mirror the engine
+  assert.equal(cards.BALANCE.CARD_HP,combat.BASE_HP);
+  assert.deepEqual({...cards.BALANCE.ATTACK_BASE},{...combat.BASE_ATTACK});
+  const power=cards.sortCards(cards.CARDS,'power').map(c=>c.id);
+  assert.deepEqual(power.slice(0,3),['animal:bear','animal:moose','animal:shark']);
+  assert.equal(power[3],'miracle:eclipse');
+  const health=cards.sortCards(cards.CARDS.filter(c=>c.type!=='animal'),'health');
+  assert.equal(health[0].id,'strong:iron');
+  const az=cards.sortCards(cards.CARDS,'az').map(c=>c.name);
+  assert.deepEqual(az,[...az].sort((a,b)=>a.localeCompare(b)));
+  assert.deepEqual(cards.sortCards(cards.CARDS,'no').map(c=>c.id),cards.CARDS.map(c=>c.id));
+});
+
+test('a solo run earns a card only when all three opponents are beaten', ()=>{
+  const battle=readFileSync('src/combat-ui.js','utf8');
+  assert.match(battle,/const earned=ses\.mode!=='SOLO'\|\|ses\.result==='CLEARED';/);
+  assert.match(battle,/matchReward=earned\?window\.NoahsCards\?\.grantBattleReward\(/);
+  assert.ok(battle.includes("'RUN CLEAR REWARD'"));
+  // and the store hands out a card the player doesn't own yet while any are locked
+  const store=cards.createStore({storage:null});
+  const before=Object.entries(store.getState().inventory).filter(([,n])=>n===0).map(([id])=>id);
+  const got=store.grantReward(()=>0.5);
+  assert.ok(got.newCard && before.includes(got.id));
 });

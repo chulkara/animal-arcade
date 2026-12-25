@@ -72,7 +72,7 @@
   }
   function setScreen(screen){
     model.screen=screen;game.dataset.screen=screen;
-    ui.innerHTML=screen==='TITLE'?titleScreen():screen==='MAIN_MENU'?mainMenu():screen==='MODE_MENU'?modeMenu():['ANIMAL_SELECT','BATTLE_STAGE'].includes(screen)?window.NoahsPrototype.render(screen):screen==='BATTLE_PLAY'?window.NoahsCombat.render():['CARDS','BINDER'].includes(screen)?window.NoahsCards.render(screen):screen==='OPTIONS'?optionsScreen():previewScreen(screen);
+    ui.innerHTML=screen==='TITLE'?titleScreen():screen==='MAIN_MENU'?mainMenu():screen==='MODE_MENU'?modeMenu():['ANIMAL_SELECT','BATTLE_STAGE'].includes(screen)?window.NoahsPrototype.render(screen):screen==='BATTLE_PLAY'?window.NoahsCombat.render():screen==='FLOW'?(window.NoahsFlow?.render()||''):['CARDS','BINDER'].includes(screen)?window.NoahsCards.render(screen):screen==='OPTIONS'?optionsScreen():previewScreen(screen);
     const main=ui.querySelector('[data-initial-focus]');
     if(screen!=='TITLE'&&main)requestAnimationFrame(()=>main.focus({preventScroll:true}));
     document.title=screen==='TITLE'||screen==='MAIN_MENU'?"NOAH'S ARKADE — The World Is Wild":`${screen.replace('_PREVIEW','').replaceAll('_',' ')} · NOAH'S ARKADE`;
@@ -92,7 +92,8 @@
     model.selection=index; lastHover=-1;
     audio.unlock();audio.cue('confirm');
     if(index===0 || index===1){
-      window.NoahsPrototype?.start(index===0?'SOLO':'DUEL');
+      if(window.NoahsFlow&&!window.__arkClassicFlow)window.NoahsFlow.begin({mode:index===0?'SOLO':'DUEL'});
+      else window.NoahsPrototype?.start(index===0?'SOLO':'DUEL');
       return;
     }
     setScreen(OPTIONS[index].screen);
@@ -105,6 +106,7 @@
     }
     if(model.screen==='TITLE')return;
     audio.cue('back');
+    if(model.screen==='FLOW'){window.NoahsFlow?.back();return;}
     if(model.screen==='BATTLE_PLAY'){setScreen('BATTLE_STAGE');return;}
     if(model.screen==='BATTLE_STAGE'){window.NoahsPrototype?.resetToSelect();return;}
     if(model.screen==='ANIMAL_SELECT'){setScreen('MODE_MENU');return;}
@@ -186,6 +188,7 @@
       ${toggle('globe','ROTATING GLOBE','Continue the atlas animation',s.globe)}
       <p class="settings-note">All settings are saved on this device. Audio begins only after you press Start.</p>
     </div></div>
+    <p class="settings-note settings-credits" data-credits><b>CREDITS</b> · "Great White Shark" 3D model by Mateus Schwaab (sketchfab.com/Mehrus), licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0). Used with the game's own motion layered on top; the creator does not endorse this project.</p>
     <button class="arcade-back" type="button" data-back data-initial-focus><span aria-hidden="true">←</span> RETURN TO MENU</button>
   </section>`;}
 
@@ -199,8 +202,10 @@
     const mode=target.closest('[data-mode]');
     if(mode){
       model.returnScreen='MODE_MENU';audio.unlock();audio.cue('confirm');
-      if(mode.dataset.mode==='SOLO_SELECT'||mode.dataset.mode==='DUEL_SELECT')
-        window.NoahsPrototype?.start(mode.dataset.mode==='SOLO_SELECT'?'SOLO':'DUEL');
+      if(mode.dataset.mode==='SOLO_SELECT'||mode.dataset.mode==='DUEL_SELECT'){
+        const m=mode.dataset.mode==='SOLO_SELECT'?'SOLO':'DUEL';
+        if(window.NoahsFlow&&!window.__arkClassicFlow)window.NoahsFlow.begin({mode:m});else window.NoahsPrototype?.start(m);
+      }
       else setScreen(mode.dataset.mode);
       return;
     }

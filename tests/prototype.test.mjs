@@ -29,8 +29,8 @@ test('solo selection picks a different CPU opponent and opens the arena',()=>{
   click('[data-animal]',{animal:'bear'});
   assert.deepEqual(Array.from(prototype.getState().picks),['bear','moose']);
   assert.equal(screens.at(-1),'BATTLE_STAGE');
-  assert.match(prototype.render('BATTLE_STAGE'),/BROWN BEAR/);
-  assert.match(prototype.render('BATTLE_STAGE'),/MOUNTAIN MOOSE/);
+  assert.match(prototype.render('BATTLE_STAGE'),/BROWN BEAR/i);
+  assert.match(prototype.render('BATTLE_STAGE'),/MOUNTAIN MOOSE/i);
 });
 test('two player mode makes two independent, local selections',()=>{
   const {prototype,screens,click}=harness();

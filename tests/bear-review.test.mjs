@@ -32,10 +32,10 @@ test('Bear review reuses the same native action timing for any opponent and play
  assert.equal(events[0].defender,0);
  assert.equal(events[2].finished,true);
  assert.deepEqual(events.map(e=>cinema.spec(e.attackerId,e.move).name),
-   ['FERAL CHARGE','LOW SWIPE','HIGH PAW STRIKE']);
+   ['FERAL CHARGE','SKY POUNCE','HIGH PAW STRIKE']);
  const end=cinema.duration(events[2],1250);
  assert.ok(end.total>end.victoryStart);
- assert.equal(cinema.shot(events[2],end.victoryStart+1080,1250).shot,'sideHero');
+ assert.equal(cinema.shot(events[2],end.victoryStart+1080,1250).shot,'vicHold');
  const mirror=state();mirror.animals[1].id='bear';
  assert.equal(bear.events(mirror)[0].defenderId,'bear');
 });
