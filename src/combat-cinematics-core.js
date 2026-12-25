@@ -1579,7 +1579,7 @@ function scriptCamera(event,beat,view,T){
       x=ax+away*1.6;y=1.1;z=10.5*H;targetX=ax+away*1.2;targetY=2.6*H;
     }else if(n==='stand'){
       // upright, 3/4, nearly the whole animal
-      x=ax+away*(5.1-.3*p)*H;y=1.2*H;z=3.9*H;targetX=ax+away*.1;targetY=1.4*H;
+      {const tall=T.premium?1.28:1;x=ax+away*(7.2-.3*p)*H*tall;y=1.2*H;z=5.4*H*tall;targetX=ax+away*.1;targetY=1.75*H*tall;} // (2026-12-25: the standing head was out of frame)
     }else if(n==='lens'){
       x=dx-away*.2;y=.9;z=.5;targetX=rock?rock.x-away*.1:dx;targetY=rock?rock.y:10;
     }else if(n==='land'){

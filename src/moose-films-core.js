@@ -36,7 +36,8 @@ const run=(ms,rate=1.1)=>({clip:'run',t:ms/1000*rate,loop:true});
 const pop=(ms,at,len=90)=>ms>=at&&ms<at+len?1-(ms-at)/len:0;
 // ── G: the charge and the herd ─────────────────────────────────────────────
 // the herd: six of our own moose (clones of the attacker's model)
-const HERD=Object.freeze([-8.5,-5.1,-1.7,1.9,5.3,8.7].map((x,i)=>Object.freeze({x,lag:[3,0,5,1.5,4,.5][i]})));
+// (2026-12-25: twelve, in two staggered ranks: the arcade's herd is a wall across the horizon)
+const HERD=Object.freeze([-8.5,-5.1,-1.7,1.9,5.3,8.7,-10.4,-6.9,-3.4,.2,3.7,7.1].map((x,i)=>Object.freeze({x,lag:[3,0,5,1.5,4,.5,9,7.5,10.5,8,11,8.8][i]})));
 // the trample: who crosses the victim when (ms into the shot) and on which
 // line (Z, + = between the lens and the victim); 0 = the Moose itself
 const TRAMPLE=Object.freeze([[650,.3],[1250,2.3],[1550,-1.5],[2150,1.2],[900,-2.4],[1850,3.0],[2450,-.7]]);
@@ -149,19 +150,19 @@ const T=[
   // 25.25-25.6: from behind it: the victim goes up on the rack; radial lines, a flash
   {n:'lift',ms:350,beat:'CONTACT',hits:[50],chips:[[50,330]],
     a:k=>({x:LIFT_X,yaw:0,clip:'lift',t:mix(LIFT.hook,LIFT.hold,k)}),
-    v:(k,ms)=>({attach:RACK,clip:ms<50?'idle':'recoil',t:Math.max(0,ms-50)/1000,roll:-.5*k}),
+    v:(k,ms)=>({attach:RACK,clip:ms<50?'idle':'splay',t:0,roll:-1.15*k}), // (2026-12-25: it hangs level across the rack, as the arcade's does)
     cam:()=>({x:-6.4,y:1.5,z:2.5,tx:.9,ty:2.5,tz:0}),
     fx:(k,ms)=>({lines:.9,linesAt:'v',flash:.8*pop(ms,50,110),shake:pop(ms,50,170),impact:pop(ms,50,170)})},
   // 25.75-28.4: close, from its flank: the victim held high on the rack, shaken
   {n:'hold',ms:2700,beat:'COMBO',
     a:(k,ms)=>({x:LIFT_X,yaw:.05*Math.sin(ms/140),clip:'lift',t:mix(LIFT.hold,LIFT.fling,k)}),
-    v:(k,ms)=>({attach:RACK,clip:'recoil',t:.4,roll:-.5+.12*Math.sin(ms/95),pitch:.1*Math.sin(ms/70)}),
+    v:(k,ms)=>({attach:RACK,clip:'splay',t:0,roll:-1.15+.12*Math.sin(ms/95),pitch:.1*Math.sin(ms/70)}),
     cam:k=>({x:mix(-4.4,-4.1,k),y:1.45,z:4.6,tx:1.25,ty:2.0,tz:0}),
     fx:()=>({})},
   // 28.5-28.7: low and wide: it flings the victim straight up
   {n:'fling',ms:250,beat:'LAUNCH',hits:[60],
     a:k=>({x:LIFT_X,yaw:0,clip:'lift',t:mix(LIFT.fling,LIFT.end,k)}),
-    v:(k,ms)=>ms<60?{attach:RACK,clip:'recoil',t:.4,roll:-.5}:{x:LIFT_X+1.9,y:mix(3.4,17,((ms-60)/190)),clip:'splay',t:0,roll:-.5-1.2*(ms-60)/190},
+    v:(k,ms)=>ms<60?{attach:RACK,clip:'splay',t:0,roll:-1.15}:{x:LIFT_X+1.9,y:mix(3.4,17,((ms-60)/190)),clip:'splay',t:0,roll:-1.15-.55*(ms-60)/190},
     cam:()=>({x:1.2,y:.5,z:12.5,tx:1.2,ty:3.6,tz:0}),
     fx:(k,ms)=>({shake:pop(ms,60,150),dust:ms>=60?[{x:LIFT_X+1.9,y:.3,z:0,age:ms-60,size:1.6,kind:'plume'}]:[]})},
   // 28.75-29.6: the victim in the open sky, a quarter of the frame, turning, receding

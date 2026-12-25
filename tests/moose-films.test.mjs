@@ -98,10 +98,10 @@ test('G (bison charge + herd): framing and staging follow the shot list',()=>{
   // sky: the victim ~8% of the frame, alone
   const s=V(1200+600);assert.ok(s.a.hide&&s.fx.lines===1);
   const sv=span(s.cam,[s.v.x,s.v.y,0],2.6);assert.ok(sv>.05&&sv<.14,'victim small in the sky '+sv.toFixed(3));
-  // the herd: held alone first, then six runners come from the horizon behind it
+  // the herd: held alone first, then twelve runners come from the horizon behind it
   const h0=V(3600+600),h1=V(3600+1400),h2=V(3600+2950);
-  assert.equal(h0.fx.herd,null);assert.equal(h1.fx.herd.length,6);
-  assert.ok(h1.fx.herd.every(m=>m.z<-40)&&h2.fx.herd.every(m=>m.z>-16&&m.z<-8),'from far behind to just behind it');
+  assert.equal(h0.fx.herd,null);assert.equal(h1.fx.herd.length,12);
+  assert.ok(h1.fx.herd.every(m=>m.z<-40)&&h2.fx.herd.every(m=>m.z>-22&&m.z<-8),'from far behind to just behind it');
   const hs=size(h0.cam,[0,0,0],2.5);assert.ok(hs>.42&&hs<.6,'the Moose ~half the frame ('+hs.toFixed(2)+')');
   // trample: four passes each bounce the victim; runners cross left to right
   const T0=6850;

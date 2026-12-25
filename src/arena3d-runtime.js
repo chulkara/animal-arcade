@@ -1712,7 +1712,8 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   function redSkyCanvas(){
     const W=256,H=256,c=document.createElement('canvas');c.width=W;c.height=H;
     const g=c.getContext('2d'),img=g.createImageData(W,H),d=img.data;
-    const stops=[[0,[44,10,34]],[.28,[110,22,52]],[.42,[176,40,58]],[.5,[236,104,74]],[.56,[196,56,44]],[1,[120,28,24]]];
+    // (2026-12-25: brick red all the way up, arcade throw frames ~(170,57,35); the upper sky was crimson-violet)
+    const stops=[[0,[92,22,14]],[.28,[150,40,24]],[.42,[184,58,36]],[.5,[236,110,70]],[.56,[196,60,40]],[1,[120,30,22]]];
     let seed=41;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
     const P=16,lat=Float32Array.from({length:P*P},rnd);
     const vn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,
@@ -3623,11 +3624,32 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
   }
   // ── bear rebuild ── the boulder of the Bear's Special (cinematics scriptView
   // `script.rock`: centre, radius, spin): one sculpted rock, world placed
+  // a boulder that reads as stone: fine noise-displaced mesh, smooth normals, its own
+  // darkened hollows (vertex colours) and a grit + strata texture (2026-12-25: the
+  // flat-shaded low-poly rock read as a paper model)
+  let rockGrit=null;
+  function sculptedRock(seed,color,emissive=0){
+    const AS=window.NoahsArtStage,geo=AS?.rockGeometry?AS.rockGeometry(THREE,seed,4):new THREE.IcosahedronGeometry(1,4);
+    geo.computeVertexNormals();
+    {// the icosphere is not indexed, so its normals are per face: average them per position
+      const P=geo.attributes.position,N=geo.attributes.normal,acc=new Map(),key=i=>`${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`;
+      for(let i=0;i<P.count;i++){const k=key(i),a=acc.get(k)||[0,0,0];a[0]+=N.getX(i);a[1]+=N.getY(i);a[2]+=N.getZ(i);acc.set(k,a);}
+      for(let i=0;i<P.count;i++){const a=acc.get(key(i)),l=Math.hypot(a[0],a[1],a[2])||1;N.setXYZ(i,a[0]/l,a[1]/l,a[2]/l);}
+      N.needsUpdate=true;}
+    if(!rockGrit){
+      const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+      g.fillStyle='#b9b0a4';g.fillRect(0,0,256,256);let q=seed*9301+49297;const R=()=>(q=(q*9301+49297)%233280)/233280;
+      for(let i=0;i<5200;i++){const v=110+Math.floor(R()*120);g.fillStyle=`rgba(${v},${v-6},${v-14},${.18+R()*.3})`;const w=1+R()*3;g.fillRect(R()*256,R()*256,w,w*(.6+R()));}
+      for(let i=0;i<14;i++){g.strokeStyle=`rgba(60,52,44,${.12+R()*.2})`;g.lineWidth=.6+R()*1.6;g.beginPath();let x=R()*256,y=R()*256;g.moveTo(x,y);
+        for(let k=0;k<6;k++){x+=(R()-.5)*70;y+=(R()-.3)*34;g.lineTo(x,y);}g.stroke();}
+      rockGrit=new THREE.CanvasTexture(c);rockGrit.wrapS=rockGrit.wrapT=THREE.RepeatWrapping;rockGrit.repeat.set(3,3);rockGrit.colorSpace=THREE.SRGBColorSpace;
+    }
+    return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,emissive,map:geo.attributes.uv?rockGrit:null,vertexColors:Boolean(geo.attributes.color),roughness:.94,metalness:0}));
+  }
   let scriptRock=null;
   function ensureScriptRock(){
     if(scriptRock||!THREE||!scene)return scriptRock;
-    const AS=window.NoahsArtStage,geo=AS?.rockGeometry?AS.rockGeometry(THREE,977,2):new THREE.IcosahedronGeometry(1,2);
-    scriptRock=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x8d8174,emissive:0x2e2822,roughness:.96,metalness:0,flatShading:true}));
+    scriptRock=sculptedRock(977,0xa3978a,0x241f1a);
     scriptRock.castShadow=true;scriptRock.receiveShadow=true;scriptRock.name='ArkScriptRock';scriptRock.visible=false;
     (layout||scene).add(scriptRock);return scriptRock;
   }
@@ -3644,8 +3666,7 @@ gl_FragColor=vec4(mix(uColor,fire,uFire)*a*uGlow,1.0);}`,
     const g=view?.gold,on=g?.ending==='crush'&&g.phase==='pound'&&attacker&&defender;
     if(!on){if(poundRock?.visible){poundRock.visible=false;attacker?.pivot.rotation.set(0,0,0);}return;}
     if(!poundRock){
-      const AS=window.NoahsArtStage,geo=AS?.rockGeometry?AS.rockGeometry(THREE,131,2):new THREE.IcosahedronGeometry(1,2);
-      poundRock=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x5c544c,roughness:.95,metalness:0,flatShading:true}));
+      poundRock=sculptedRock(131,0x6e655c);
       poundRock.castShadow=true;poundRock.receiveShadow=true;poundRock.name='ArkPoundRock';
       (layout||scene).add(poundRock);
     }

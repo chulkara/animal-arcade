@@ -1570,3 +1570,10 @@ Don Bison pyfDUI6MCqE and African Elephant ERS-rOofV3E (same uploader).
   user may rename them.
 - Batting Bear head-on rise: camera back (9.4 H) so the standing head is in frame; the lens light
   (`wideKey`) is also on in soloRise / soloRear / showcase (the front was in shadow).
+- Later the same day (items 1-3): paid Bear re-verified on rendered frames in the rebuilt T (leap) and
+  S (boulder) films: its takes play (private-assets staged from the Mac into the workspace, never
+  committed). `sculptedRock()` (arena3d-runtime): the Special's boulder and the Gold art's pound rock
+  are a fine mesh with averaged (smooth) normals, vertex-dark hollows and a grit texture. Script
+  'stand' camera back (7.2 H, x1.28 paid) so the standing head is in frame. Moose: `HERD` 12 in two
+  ranks (was 6); the lifted victim hangs level on the rack (Splay, roll -1.15); `redSkyCanvas` is
+  brick red to the top (was crimson-violet above the horizon). Paid G and P films not re-rendered.
